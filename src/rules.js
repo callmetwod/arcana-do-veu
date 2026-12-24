@@ -1,0 +1,134 @@
+// Regras puras: sem DOM e sem Three.js, por isso são fáceis de testar.
+import { HERBS, BATHS, CARDS, COMBOS, CRYSTALS, ALTAR } from './data.js';
+
+export const isUnlocked = (save, char) => !char.need || save[char.need[0]] >= char.need[1];
+
+export const xpForLevel = (level) => Math.round(4 + level * 3);
+
+const STAT_KEYS = [
+  'speed',
+  'dmg',
+  'rate',
+  'count',
+  'pierce',
+  'armor',
+  'regen',
+  'magnet',
+  'xp',
+  'coin',
+  'range',
+  'homing',
+  'leech',
+  'execute',
+  'ward',
+  'bolt',
+  'boltMul',
+  'nova',
+  'novaArea',
+  'aura',
+  'auraArea',
+  'orbit',
+  'orbitMul',
+  'moon',
+  'burn',
+  'slow',
+  'dodge',
+  'herbRate',
+  'thorns',
+  'chain',
+  'bathTime',
+  'shield',
+];
+
+export function computeStats({
+  char,
+  entity,
+  altar = {},
+  cards = {},
+  combos = [],
+  crystals = {},
+  bath = null,
+}) {
+  const stats = Object.fromEntries(STAT_KEYS.map((key) => [key, 0]));
+  stats.crit = 0.05;
+  stats.hp = char.base.hp;
+
+  const add = (effects, times = 1) => {
+    for (const [key, value] of Object.entries(effects)) {
+      if (key !== 'hp' && key !== 'heal') stats[key] += value * times;
+    }
+  };
+
+  add({ ...char.base, hp: 0 });
+  add(entity.fx);
+  stats.hp += entity.fx.hp || 0;
+
+  for (const upgrade of ALTAR) {
+    const level = altar[upgrade.id] || 0;
+    add(upgrade.fx, level);
+    stats.hp += (upgrade.fx.hp || 0) * level;
+  }
+  for (const [id, level] of Object.entries(cards)) {
+    const effects = CARDS[id].fx(level);
+    add(effects);
+    stats.hp += effects.hp || 0;
+  }
+  for (const combo of combos) add(combo.fx);
+  for (const [id, level] of Object.entries(crystals)) add(CRYSTALS[id].fx, level);
+
+  if (bath) {
+    const { shield, heal, ...timed } = bath.fx;
+    add(timed, bath.mul);
+    stats.count += bath.count || 0;
+  }
+
+  stats.hp = Math.max(30, stats.hp);
+  stats.armor = Math.min(0.6, stats.armor);
+  return stats;
+}
+
+export function bathFor(a, b) {
+  const key = [a, b].sort().join('+');
+  const special = BATHS[key];
+  const fx = {};
+  for (const herb of a === b ? [a] : [a, b]) {
+    for (const [stat, value] of Object.entries(HERBS[herb].fx)) fx[stat] = (fx[stat] || 0) + value;
+  }
+
+  let name = `Banho de ${HERBS[a].n} e ${HERBS[b].n}`;
+  if (a === b) name = `Banho forte de ${HERBS[a].n}`;
+  if (special) name = special.n;
+
+  let description =
+    a === b ? `Efeito reforçado de ${HERBS[a].d}` : `Une ${HERBS[a].d} e ${HERBS[b].d}`;
+  if (special) description += ` ${special.d}`;
+
+  return { key, fx, mul: a === b ? 1.7 : 1, extra: special?.extra, n: name, d: description };
+}
+
+export const completesCombo = (cards, combo, id) =>
+  combo.need.includes(id) && combo.need.some((other) => other !== id && cards[other]);
+
+export const newCombos = (cards, active) =>
+  COMBOS.filter((combo) => !active.includes(combo) && combo.need.every((id) => cards[id]));
+
+// Sorteia até 3 arcanos. Os que você já tem, ou que fecham um combo, pesam mais.
+export function drawArcana(cards, random = Math.random) {
+  const pool = Object.keys(CARDS).filter((id) => (cards[id] || 0) < CARDS[id].max);
+  const choices = [];
+  while (choices.length < 3 && pool.length) {
+    const weights = pool.map(
+      (id) => (cards[id] ? 2 : 1) + (COMBOS.some((c) => completesCombo(cards, c, id)) ? 1.5 : 0),
+    );
+    let roll = random() * weights.reduce((sum, w) => sum + w, 0);
+    let index = 0;
+    while (index < pool.length - 1 && (roll -= weights[index]) > 0) index++;
+    choices.push(...pool.splice(index, 1));
+  }
+  return choices;
+}
+
+export function runReward({ coins, time, won, coinBonus, random, night }) {
+  const base = coins + time / 6 + (won ? 100 : 0);
+  return Math.round(base * (1 + coinBonus) * (random ? 1.25 : 1) * (1 + 0.3 * (night - 1)));
+}
