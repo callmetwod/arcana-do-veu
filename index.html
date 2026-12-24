@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"
+    />
+    <title>Arcana do Véu</title>
+    <meta
+      name="claude:search"
+      content="Roguelite místico em voxel, na vertical, em que uma cartomante anda enquanto as cartas atacam sozinhas. Colhe ervas, prepara banhos, equipa cristais, monta builds com arcanos e desbloqueia personagens. Lembra jogos de sobrevivência como Vampire Survivors."
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="three"></canvas><canvas id="fx"></canvas>
+      <div id="vig"></div>
+      <div id="hud" hidden>
+        <div class="bar" id="xp"><i></i></div>
+        <div class="bar" id="hp"><i></i></div>
+        <div class="row" id="info"></div>
+        <div id="slots"></div>
+        <div id="bosswrap" hidden>
+          <div id="bossn"></div>
+          <div class="bar" id="boss"><i></i></div>
+        </div>
+        <button id="pause" aria-label="Pausar">II</button>
+      </div>
+      <div id="toast" aria-live="polite"></div>
+      <div id="joy" hidden><div id="knob"></div></div>
+      <div id="ctx"></div>
+      <div id="screen"></div>
+    </div>
+    <script type="importmap">
+      { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+    </script>
+    <script type="module" src="src/game.js"></script>
+  </body>
+</html>

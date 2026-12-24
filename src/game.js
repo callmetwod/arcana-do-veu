@@ -1,0 +1,1314 @@
+import * as THREE from 'three';
+import { HERBS, BATHS, CHARS, ENTITIES, CARDS, COMBOS, CRYSTALS, ALTAR } from './data.js';
+import { MODEL } from './models.js';
+import * as rules from './rules.js';
+import { exportCode, importCode, loadSave, storeSave } from './save.js';
+import { beep, chord, initAudio } from './audio.js';
+import { ARENA, M, actor, camera, fx, geo, glowMat, renderer, scene, view, vmat } from './world.js';
+import {
+  burst,
+  clearEffects,
+  drawTexts,
+  floatText,
+  ring,
+  ringGeo,
+  updateFx,
+  zap,
+} from './effects.js';
+import { endStick, initControls, keys, stick } from './controls.js';
+import { PORTRAIT } from './portraits.js';
+import { $, pickOne, rand } from './utils.js';
+
+/* ---------- progresso salvo ---------- */
+const storage = (() => {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+})();
+let save = loadSave(storage);
+const persist = () => storeSave(storage, save);
+const unlocked = (c) => rules.isUnlocked(save, c);
+initAudio(() => save.mute);
+
+/* ---------- estado da partida ---------- */
+let G = null,
+  state = 'menu';
+let enemies = [],
+  shots = [],
+  bullets = [],
+  drops = [],
+  orbiters = [],
+  player = null,
+  menuHero = null,
+  soul = null;
+
+function clearRun() {
+  clearEffects();
+  for (const l of [enemies, shots, bullets, drops, orbiters])
+    for (const e of l) scene.remove(e.m || e);
+  enemies = [];
+  shots = [];
+  bullets = [];
+  drops = [];
+  orbiters = [];
+  if (soul) {
+    scene.remove(soul.m);
+    soul = null;
+  }
+  if (player) {
+    scene.remove(player);
+    player = null;
+  }
+  if (menuHero) {
+    scene.remove(menuHero);
+    menuHero = null;
+  }
+}
+
+const stats = () =>
+  rules.computeStats({
+    char: G.ch,
+    entity: G.ent,
+    altar: save.altar,
+    cards: G.cards,
+    combos: G.combos,
+    crystals: G.crystals,
+    bath: G.bath,
+  });
+function refresh() {
+  const old = G.s ? G.s.hp : null;
+  G.s = stats();
+  if (old !== null && G.s.hp > old) G.hp += G.s.hp - old;
+  G.hp = Math.min(G.hp, G.s.hp);
+  while (orbiters.length < G.s.orbit) {
+    const m = M(geo('card', MODEL.card), glowMat);
+    scene.add(m);
+    orbiters.push({ m });
+  }
+  hudSlots();
+}
+
+function startRun() {
+  clearRun();
+  const ch = CHARS.find((c) => c.id === save.char),
+    ent = ENTITIES.find((e) => e.id === G_pick.ent);
+  G = {
+    ch,
+    ent,
+    random: G_pick.random,
+    night: save.night,
+    t: 0,
+    lvl: 1,
+    xp: 0,
+    need: 6,
+    kills: 0,
+    coins: 0,
+    helped: 0,
+    baths: 0,
+    cards: { ...ch.start },
+    combos: [],
+    crystals: {},
+    herbs: {},
+    bath: null,
+    shield: 0,
+    ward: 0,
+    cool: 0.3,
+    spawn: 1,
+    herbT: 3,
+    soulT: 40,
+    eliteT: 50,
+    boltT: 2,
+    novaT: 3,
+    hurt: 0,
+    inv: 0,
+    boss: null,
+    bossN: 0,
+    pending: 0,
+    rerolls: (ch.reroll || 0) + (save.altar.sorte || 0),
+    shake: 0,
+  };
+  for (const k in HERBS) G.herbs[k] = 0;
+  for (let i = 0; i < (ch.herbs || 0); i++) G.herbs[pickOne(Object.keys(HERBS))]++;
+  G.s = stats();
+  G.hp = G.s.hp;
+  G.ward = G.s.ward;
+  player = actor(
+    geo('hero-' + ch.id, () => MODEL.hero(ch)),
+    0,
+    0,
+  );
+  const halo = M(
+    ringGeo,
+    new THREE.MeshBasicMaterial({
+      color: ent.c,
+      transparent: true,
+      opacity: 0.75,
+      depthWrite: false,
+    }),
+  );
+  halo.scale.setScalar(0.85);
+  halo.position.y = 0.05;
+  player.add(halo);
+  refresh();
+  state = 'play';
+  $('screen').hidden = true;
+  $('hud').hidden = false;
+  $('bosswrap').hidden = true;
+  toast(G.random ? `Sua herança se revelou: ${ent.n}` : `Filiação: ${ent.n}`, 2600);
+}
+
+/* ---------- interface durante o jogo ---------- */
+let toastT;
+function toast(msg, ms = 2000) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.style.opacity = 1;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => (t.style.opacity = 0), ms);
+}
+const dot = (c) => `<span class="dot" style="background:${c}"></span>`;
+function hudSlots() {
+  let h = '';
+  for (const k in G.herbs)
+    if (G.herbs[k]) h += `<span class="chip">${dot(HERBS[k].c)}${HERBS[k].n} ${G.herbs[k]}</span>`;
+  for (const k in G.crystals)
+    h += `<span class="chip">◆ <span style="color:${CRYSTALS[k].c}">${CRYSTALS[k].n}</span>${G.crystals[k] > 1 ? ' ' + G.crystals[k] : ''}</span>`;
+  if (G.bath) h += `<span class="chip" id="bathchip"></span>`;
+  $('slots').innerHTML = h;
+}
+const ctxBtns = {};
+function ctxButton(id, label, show, fn) {
+  let b = ctxBtns[id];
+  if (!show) {
+    if (b) {
+      b.remove();
+      delete ctxBtns[id];
+    }
+    return;
+  }
+  if (!b) {
+    b = ctxBtns[id] = document.createElement('button');
+    b.className = 'main';
+    $('ctx').appendChild(b);
+  }
+  if (b.textContent !== label) b.textContent = label;
+  b.onclick = fn;
+}
+const herbTotal = () => Object.values(G.herbs).reduce((a, b) => a + b, 0);
+function hud() {
+  $('xp').firstChild.style.width = (100 * G.xp) / G.need + '%';
+  $('hp').firstChild.style.width = (100 * Math.max(0, G.hp)) / G.s.hp + '%';
+  const m = (G.t / 60) | 0,
+    sec = String((G.t % 60) | 0).padStart(2, '0');
+  const info = `<span>Nv ${G.lvl} · ${m}:${sec} · ✦ ${G.kills}${G.shield + G.ward ? ' · Escudo ' + (G.shield + G.ward) : ''}</span>`;
+  if ($('info').innerHTML !== info) $('info').innerHTML = info;
+  const bc = $('bathchip');
+  if (bc && G.bath) bc.textContent = `${G.bath.n} ${Math.ceil(G.bath.t)}s`;
+  if (G.boss) $('boss').firstChild.style.width = (100 * Math.max(0, G.boss.hp)) / G.boss.max + '%';
+  ctxButton('bath', 'Preparar banho', herbTotal() >= 2, openBath);
+  const near = soul && soul.m.position.distanceTo(player.position) < 2.6;
+  const can = near && G.herbs[soul.want] > 0;
+  ctxButton('soul', `Dar banho de ${soul ? HERBS[soul.want].n : ''}`, can, helpSoul);
+}
+
+/* ---------- combate ---------- */
+const TYPES = {
+  ghost: { hp: 20, sp: 1.7, dmg: 9, r: 0.55, xp: 1, g: () => MODEL.ghost('#9fead9') },
+  wisp: { hp: 12, sp: 3.1, dmg: 7, r: 0.4, xp: 1, g: MODEL.wisp },
+  brute: { hp: 85, sp: 1.1, dmg: 18, r: 0.8, xp: 4, g: MODEL.brute },
+  crier: { hp: 35, sp: 1.4, dmg: 8, r: 0.55, xp: 2, g: MODEL.crier, shoot: 3.2 },
+  widow: { hp: 750, sp: 1.2, dmg: 20, r: 1.4, xp: 30, g: MODEL.widow, boss: 'A Viúva do Véu' },
+  collector: {
+    hp: 2200,
+    sp: 1.5,
+    dmg: 26,
+    r: 1.7,
+    xp: 60,
+    g: MODEL.collector,
+    boss: 'O Colecionador de Sombras',
+  },
+};
+function spawnPoint(min = 9, max = 12) {
+  for (let i = 0; i < 20; i++) {
+    const a = Math.random() * 6.283,
+      r = rand(min, max),
+      x = player.position.x + Math.cos(a) * r,
+      z = player.position.z + Math.sin(a) * r * 1.25;
+    if (Math.abs(x) < ARENA && Math.abs(z) < ARENA) return [x, z];
+  }
+  return [-Math.sign(player.position.x || 1) * 9, -Math.sign(player.position.z || 1) * 9];
+}
+function spawn(type, pos, elite) {
+  const d = TYPES[type],
+    [x, z] = pos || spawnPoint();
+  const night = 1 + 0.35 * (G.night - 1),
+    scale = d.boss ? 1 : 1 + G.t / 110 + (G.t / 230) ** 2;
+  const m = actor(geo(type, d.g), x, z, vmat, d.r * 1.6);
+  if (elite) m.scale.setScalar(1.45);
+  const hp = d.hp * scale * night * (elite ? 7 : 1);
+  const e = {
+    m,
+    type,
+    d,
+    hp,
+    max: hp,
+    r: d.r * (elite ? 1.4 : 1),
+    elite,
+    cool: rand(1.5, 3),
+    flash: 0,
+    slow: 0,
+    burn: 0,
+    burnD: 0,
+    orbitCd: 0,
+    kx: 0,
+    kz: 0,
+    ph: Math.random() * 6,
+  };
+  enemies.push(e);
+  if (d.boss) {
+    G.boss = e;
+    $('bosswrap').hidden = false;
+    $('bossn').textContent = d.boss;
+    toast(d.boss + ' atravessou o Véu', 2800);
+    chord([196, 185, 147], 0.5);
+    G.shake = 0.5;
+  }
+  if (elite) toast('Um espírito ancestral carrega um cristal', 2200);
+  return e;
+}
+function nearest(from, max, skip) {
+  let best = null,
+    b = max;
+  for (const e of enemies) {
+    if (skip && skip.has(e)) continue;
+    const d = Math.hypot(e.m.position.x - from.x, e.m.position.z - from.z) * (e.d.boss ? 0.5 : 1);
+    if (d < b) {
+      b = d;
+      best = e;
+    }
+  }
+  return best;
+}
+function damage(e, amt, color = '#fff', noNum) {
+  if (e.hp <= 0) return;
+  e.hp -= amt;
+  e.flash = 0.08;
+  if (!noNum) floatText(e.m.position, Math.round(amt), color, color === '#ffd23f' ? 18 : 14);
+  if (G.s.execute && !e.d.boss && !e.elite && e.hp > 0 && e.hp < e.max * G.s.execute) {
+    e.hp = 0;
+    floatText(e.m.position, '☠', '#c79bff', 20);
+  }
+  if (e.hp <= 0) kill(e);
+}
+function kill(e) {
+  const p = e.m.position;
+  G.kills++;
+  save.kills++;
+  burst(
+    p.x,
+    0.7,
+    p.z,
+    e.type === 'wisp' ? '#8a55c8' : '#b9fff0',
+    e.d.boss ? 50 : 8,
+    e.d.boss ? 6 : 3,
+  );
+  beep(300 + rand(0, 120), 0.07, 'triangle', 0.03, 200);
+  dropItem('orb', p.x, p.z, e.d.xp * (e.elite ? 5 : 1));
+  if (Math.random() < 0.035 * (1 + G.s.herbRate)) dropItem('herb', p.x + 0.5, p.z);
+  if (Math.random() < 0.09 || e.d.boss || e.elite) G.coins += e.d.boss ? 40 : e.elite ? 8 : 1;
+  if (e.elite) dropItem('crystal', p.x - 0.6, p.z);
+  if (G.s.leech && Math.random() < G.s.leech) heal(4);
+  if (e.d.boss) {
+    G.boss = null;
+    $('bosswrap').hidden = true;
+    G.shake = 0.8;
+    chord([392, 494, 587, 784]);
+    for (const b of bullets) scene.remove(b.m);
+    bullets = [];
+    dropItem('crystal', p.x + 1, p.z);
+    if (e.type === 'widow') {
+      G.b1 = 1;
+      save.boss1++;
+      persist();
+      toast('A Viúva descansou. O Véu se abre ainda mais…', 2800);
+    } else G.won = true;
+  }
+  scene.remove(e.m);
+}
+const heal = (v) => {
+  G.hp = Math.min(G.s.hp, G.hp + v);
+};
+function hurt(amt) {
+  if (G.inv > 0) return;
+  if (Math.random() < G.s.dodge) {
+    G.inv = 0.4;
+    floatText(player.position, 'esquivou', '#c7b8ff');
+    return;
+  }
+  if (G.shield > 0 || G.ward > 0) {
+    if (G.shield > 0) G.shield--;
+    else G.ward--;
+    G.inv = 0.8;
+    ring('#8fd8ff', player.position.x, player.position.z, 0.5, 2, 0.35);
+    beep(700, 0.15, 'sine', 0.08);
+    return;
+  }
+  G.hp -= amt * (1 - G.s.armor) * (1 + 0.2 * (G.night - 1));
+  G.inv = 0.55;
+  G.shake = 0.3;
+  G.hurt = 0.2;
+  beep(150, 0.18, 'sawtooth', 0.07, -90);
+}
+function cardDamage() {
+  const crit = Math.random() < G.s.crit;
+  return [13 * (1 + G.s.dmg) * (crit ? 2.2 : 1) * rand(0.9, 1.1), crit];
+}
+function throwCards() {
+  const t = nearest(player.position, 7.5 + G.s.range);
+  if (!t) return false;
+  const p = player.position,
+    base = Math.atan2(t.m.position.x - p.x, t.m.position.z - p.z),
+    n = 1 + G.s.count;
+  for (let i = 0; i < n; i++) {
+    const a = base + (i - (n - 1) / 2) * 0.2,
+      m = M(geo('card', MODEL.card), glowMat);
+    m.position.set(p.x, 0.7, p.z);
+    m.rotation.set(-Math.PI / 2.4, a, 0, 'YXZ');
+    scene.add(m);
+    shots.push({ m, a, life: 0.75 + G.s.range * 0.09, pierce: G.s.pierce, hit: new Set() });
+  }
+  beep(620, 0.05, 'square', 0.018, -300);
+  return true;
+}
+function cardHit(s, e) {
+  const [dmg, crit] = cardDamage(),
+    p = e.m.position;
+  s.hit.add(e);
+  if (G.s.burn) {
+    e.burn = 3;
+    e.burnD = dmg * G.s.burn;
+  }
+  if (G.s.slow) e.slow = 1.5;
+  if (!e.d.boss) {
+    e.kx += Math.sin(s.a) * 4;
+    e.kz += Math.cos(s.a) * 4;
+  }
+  burst(p.x, 0.8, p.z, G.ent.c, 3, 2);
+  if (G.s.chain) {
+    const o = nearest(p, 4, s.hit);
+    if (o) {
+      zap(p, o.m.position, '#ffe45c');
+      damage(o, dmg * 0.5, '#ffe45c');
+    }
+  }
+  damage(e, dmg, crit ? '#ffd23f' : '#fff');
+}
+function areaHit(x, z, r, amt, color) {
+  for (const e of [...enemies])
+    if (Math.hypot(e.m.position.x - x, e.m.position.z - z) < r + e.r) damage(e, amt, color);
+}
+function enemyShot(x, z, a, sp = 4.5, dmg = 10) {
+  const m = M(geo('bullet', MODEL.bullet), glowMat);
+  m.position.set(x, 0.6, z);
+  scene.add(m);
+  bullets.push({ m, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, life: 4, dmg });
+}
+
+/* ---------- itens, almas, banhos ---------- */
+function dropItem(kind, x, z, v) {
+  x = Math.max(-ARENA, Math.min(ARENA, x));
+  z = Math.max(-ARENA, Math.min(ARENA, z));
+  let id, m;
+  if (kind === 'orb') {
+    if (drops.length > 140) {
+      const o = drops.find((d) => d.kind === 'orb');
+      if (o) {
+        o.v += v;
+        return;
+      }
+    }
+    m = M(geo('orb', MODEL.orb), glowMat);
+  } else if (kind === 'herb') {
+    id = v || pickOne(Object.keys(HERBS));
+    m = M(geo('herb-' + id, () => MODEL.herb(HERBS[id].c)));
+  } else {
+    id = pickOne(Object.keys(CRYSTALS));
+    m = M(
+      geo('cr-' + id, () => MODEL.crystal(CRYSTALS[id].c)),
+      glowMat,
+    );
+  }
+  m.position.set(x, 0.15, z);
+  scene.add(m);
+  drops.push({ m, kind, id, v, pull: 0 });
+}
+function collect(d) {
+  const p = d.m.position;
+  if (d.kind === 'orb') {
+    G.xp += d.v * (1 + G.s.xp);
+    beep(880, 0.04, 'sine', 0.02, 300);
+    while (G.xp >= G.need) {
+      G.xp -= G.need;
+      G.lvl++;
+      G.need = rules.xpForLevel(G.lvl);
+      G.pending++;
+    }
+  } else if (d.kind === 'herb') {
+    G.herbs[d.id]++;
+    floatText(p, '+' + HERBS[d.id].n, HERBS[d.id].c, 15);
+    beep(520, 0.12, 'triangle', 0.06, 260);
+    hudSlots();
+  } else {
+    const c = CRYSTALS[d.id];
+    if (G.crystals[d.id] && G.crystals[d.id] < 3) {
+      G.crystals[d.id]++;
+      toast(`${c.n} se fortaleceu`);
+    } else if (!G.crystals[d.id] && Object.keys(G.crystals).length < 3) {
+      G.crystals[d.id] = 1;
+      toast(`${c.n}: ${c.d}`, 2600);
+    } else {
+      G.coins += 10;
+      toast('Cristal extra virou 10 moedas');
+    }
+    chord([659, 880, 1047]);
+    refresh();
+  }
+}
+function takeBath(a, b) {
+  G.herbs[a]--;
+  G.herbs[b]--;
+  const r = rules.bathFor(a, b),
+    p = player.position;
+  r.t = 25 * (1 + G.s.bathTime);
+  if (r.extra === 'fury') r.count = 1;
+  G.bath = r;
+  G.shield = 0;
+  G.baths++;
+  save.baths++;
+  persist();
+  if (r.fx.heal) heal(G.s.hp * r.fx.heal * r.mul);
+  if (r.fx.shield) G.shield = Math.round(r.fx.shield * r.mul);
+  if (r.extra === 'heal') heal(G.s.hp * 0.25);
+  refresh();
+  if (r.extra === 'nova') {
+    areaHit(p.x, p.z, 8, 90 * (1 + G.s.dmg), '#b8ffb0');
+    ring('#b8ffb0', p.x, p.z, 1, 8, 0.6);
+  }
+  if (r.extra === 'essence') for (const d of drops) d.pull = 1;
+  ring(HERBS[a].c, p.x, p.z, 0.3, 3, 0.7);
+  ring(HERBS[b].c, p.x, p.z, 0.3, 2, 0.9);
+  burst(p.x, 1, p.z, HERBS[b].c, 24, 3);
+  chord([523, 659, 784, 1047]);
+}
+function spawnSoul() {
+  const [x, z] = spawnPoint(5, 7),
+    want = pickOne(Object.keys(HERBS));
+  soul = { m: actor(geo('soul', MODEL.soul), x, z, glowMat), want, t: 35 };
+  toast(`Uma alma pede um banho de ${HERBS[want].n}`, 3000);
+  dropItem('herb', ...spawnPoint(4, 7), want);
+}
+function helpSoul() {
+  if (!soul || G.herbs[soul.want] < 1) return;
+  G.herbs[soul.want]--;
+  const p = soul.m.position,
+    mul = G.ch.helpMul || 1;
+  G.helped++;
+  save.helped++;
+  persist();
+  G.coins += 12 * mul;
+  heal(20 * mul);
+  dropItem('crystal', p.x, p.z);
+  G.pending++;
+  burst(p.x, 1, p.z, '#ffe9a0', 30, 3);
+  chord([784, 988, 1175]);
+  toast(`A alma seguiu em paz. +${12 * mul} moedas e um presente`, 2600);
+  scene.remove(soul.m);
+  soul = null;
+  hudSlots();
+}
+
+/* ---------- atualização ---------- */
+function update(dt) {
+  G.t += dt;
+  const s = G.s,
+    p = player.position;
+  let x = stick.x + (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  let z = stick.y + (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
+  const l = Math.hypot(x, z);
+  if (l > 0.12) {
+    const v = (4.3 * (1 + s.speed) * dt * Math.min(1, l)) / l;
+    p.x = Math.max(-ARENA, Math.min(ARENA, p.x + x * v));
+    p.z = Math.max(-ARENA, Math.min(ARENA, p.z + z * v));
+    const a = Math.atan2(x, z),
+      b = player.body.rotation.y;
+    player.body.rotation.y =
+      b + Math.atan2(Math.sin(a - b), Math.cos(a - b)) * Math.min(1, dt * 14);
+  } else player.body.rotation.y *= 1 - Math.min(1, dt * 3);
+  player.body.position.y =
+    l > 0.12 ? Math.abs(Math.sin(G.t * 12)) * 0.14 : Math.sin(G.t * 2) * 0.03;
+  G.inv -= dt;
+  heal(s.regen * dt);
+  player.body.visible = !(G.inv > 0 && ((G.inv * 16) | 0) % 2);
+  if (s.ward) {
+    G.wardT = (G.wardT || 0) + dt;
+    if (G.ward < s.ward && G.wardT > 11) {
+      G.ward++;
+      G.wardT = 0;
+    }
+  }
+  if (G.bath) {
+    G.bath.t -= dt;
+    if (Math.random() < dt * 8)
+      burst(
+        p.x + rand(-0.5, 0.5),
+        0.3,
+        p.z + rand(-0.5, 0.5),
+        HERBS[G.bath.key.split('+')[0]].c,
+        1,
+        0.4,
+      );
+    if (G.bath.t <= 0) {
+      G.bath = null;
+      G.shield = 0;
+      refresh();
+      toast('O banho se desfez');
+    }
+  }
+
+  // ondas
+  G.spawn -= dt;
+  if (G.spawn <= 0) {
+    const n = 1 + ((G.t / 45) | 0);
+    G.spawn = (Math.max(0.75, 1.7 - G.t / 300) * (G.boss ? 2.4 : 1)) / (1 + 0.12 * (G.night - 1));
+    for (let i = 0; i < n && enemies.length < 70; i++) {
+      const r = Math.random();
+      spawn(
+        G.t > 100 && r < 0.1
+          ? 'brute'
+          : G.t > 65 && r < 0.22
+            ? 'crier'
+            : G.t > 30 && r < 0.45
+              ? 'wisp'
+              : 'ghost',
+      );
+    }
+  }
+  G.eliteT -= dt;
+  if (G.eliteT <= 0) {
+    G.eliteT = 55;
+    spawn(G.t > 100 ? 'brute' : 'ghost', null, true);
+  }
+  if (G.bossN === 0 && G.t >= 120) {
+    G.bossN = 1;
+    spawn('widow');
+  }
+  if (G.bossN === 1 && G.t >= 270 && !G.boss) {
+    G.bossN = 2;
+    spawn('collector');
+  }
+  G.herbT -= dt * (1 + s.herbRate);
+  if (G.herbT <= 0) {
+    G.herbT = 6;
+    if (drops.filter((d) => d.kind === 'herb').length < 7) dropItem('herb', ...spawnPoint(3, 9));
+  }
+  if (!soul) {
+    G.soulT -= dt;
+    if (G.soulT <= 0) {
+      G.soulT = 55;
+      spawnSoul();
+    }
+  } else {
+    soul.t -= dt;
+    soul.m.body.position.y = 0.3 + Math.sin(G.t * 2.5) * 0.18;
+    if (Math.random() < dt * 6) burst(soul.m.position.x, 0.2, soul.m.position.z, '#ffe9a0', 1, 0.6);
+    if (soul.t <= 0) {
+      scene.remove(soul.m);
+      soul = null;
+      toast('A alma se perdeu na névoa');
+    }
+  }
+
+  // ataques
+  G.cool -= dt;
+  if (G.cool <= 0 && throwCards()) G.cool = 0.62 / (1 + s.rate);
+  if (s.bolt) {
+    G.boltT -= dt;
+    if (G.boltT <= 0) {
+      G.boltT = 2.6;
+      const near = enemies.filter((e) => e.m.position.distanceTo(p) < 9);
+      for (let i = 0; i < s.bolt * (1 + s.boltMul) && near.length; i++) {
+        const e = near.splice((Math.random() * near.length) | 0, 1)[0],
+          q = e.m.position;
+        zap({ x: q.x - 0.5, z: q.z - 2.5 }, q, '#bfe4ff');
+        ring('#bfe4ff', q.x, q.z, 0.2, 1.4, 0.3);
+        areaHit(q.x, q.z, 0.9, 30 * (1 + s.dmg), '#bfe4ff');
+      }
+      beep(90, 0.2, 'sawtooth', 0.05, -40);
+    }
+  }
+  if (s.nova) {
+    G.novaT -= dt;
+    if (G.novaT <= 0) {
+      G.novaT = 4.2;
+      const r = (2.6 + s.nova * 0.45) * (1 + s.novaArea);
+      ring('#ffc14d', p.x, p.z, 0.5, r, 0.45, 0.95);
+      areaHit(p.x, p.z, r, 16 * (1 + s.nova * 0.35) * (1 + s.dmg), '#ffc14d');
+    }
+  }
+  if (s.aura) {
+    G.auraT = (G.auraT || 0) - dt;
+    if (G.auraT <= 0) {
+      G.auraT = 0.5;
+      const r = (1.5 + s.aura * 0.25) * (1 + s.auraArea);
+      ring('#ffe9a0', p.x, p.z, r * 0.9, r, 0.5, 0.45);
+      areaHit(p.x, p.z, r, 4 * s.aura * (1 + s.dmg), '#ffe9a0');
+    }
+  }
+  if (s.moon) {
+    G.moonT = (G.moonT || 0) - dt;
+    if (G.moonT <= 0) {
+      G.moonT = 1;
+      const r = 3 + s.moon * 0.7;
+      ring('#9fb4ff', p.x, p.z, r, r * 1.02, 0.9, 0.3);
+      for (const e of enemies) if (e.m.position.distanceTo(p) < r) e.slow = 1.2;
+    }
+  }
+  orbiters.forEach((o, i) => {
+    const a = G.t * 2.6 * (1 + s.orbitMul * 0.6) + (i * 6.283) / orbiters.length,
+      q = o.m.position;
+    q.set(p.x + Math.cos(a) * 2.1, 0.6, p.z + Math.sin(a) * 2.1);
+    o.m.rotation.set(-1, -a, 0, 'YXZ');
+    for (const e of [...enemies])
+      if (e.orbitCd <= 0 && Math.hypot(e.m.position.x - q.x, e.m.position.z - q.z) < e.r + 0.3) {
+        e.orbitCd = 0.45;
+        damage(e, 9 * (1 + s.dmg) * (1 + s.orbitMul * 0.5), '#ffd9f0');
+      }
+  });
+
+  // projéteis
+  for (const c of shots) {
+    if (s.homing) {
+      const t = nearest(c.m.position, 5, c.hit);
+      if (t) {
+        const w = Math.atan2(t.m.position.x - c.m.position.x, t.m.position.z - c.m.position.z);
+        c.a += Math.atan2(Math.sin(w - c.a), Math.cos(w - c.a)) * Math.min(1, s.homing * dt);
+      }
+    }
+    c.m.position.x += Math.sin(c.a) * 13 * dt;
+    c.m.position.z += Math.cos(c.a) * 13 * dt;
+    c.m.rotation.y += dt * 16;
+    c.life -= dt;
+    for (const e of enemies)
+      if (
+        !c.hit.has(e) &&
+        Math.hypot(e.m.position.x - c.m.position.x, e.m.position.z - c.m.position.z) < e.r + 0.3
+      ) {
+        cardHit(c, e);
+        if (c.pierce-- <= 0) c.life = 0;
+        break;
+      }
+  }
+  shots = shots.filter((c) => c.life > 0 || (scene.remove(c.m), false));
+
+  // inimigos
+  for (const e of enemies) {
+    const q = e.m.position,
+      dx = p.x - q.x,
+      dz = p.z - q.z,
+      d = Math.hypot(dx, dz) || 1;
+    e.slow -= dt;
+    e.orbitCd -= dt;
+    e.flash -= dt;
+    e.cool -= dt;
+    if (e.burn > 0) {
+      e.burn -= dt;
+      e.tick = (e.tick || 0) + dt;
+      if (e.tick > 0.5) {
+        e.tick = 0;
+        damage(e, e.burnD * 0.5, '#ff8a3d');
+        burst(q.x, 1, q.z, '#ff7a3d', 2, 1);
+        if (e.hp <= 0) continue;
+      }
+    }
+    let sp = e.d.sp * (e.slow > 0 ? 0.55 : 1) * (1 + Math.min(0.25, G.t / 1000));
+    if (e.d.shoot && d < 6) sp *= d < 4.5 ? -0.5 : 0;
+    if (e.type === 'collector') {
+      if (e.dash > 0) {
+        e.dash -= dt;
+        q.x += e.dx * 11 * dt;
+        q.z += e.dz * 11 * dt;
+        sp = 0;
+      } else if (e.wind > 0) {
+        e.wind -= dt;
+        sp = 0;
+        if (e.wind <= 0) {
+          e.dash = 0.7;
+          e.dx = dx / d;
+          e.dz = dz / d;
+        }
+      }
+    }
+    q.x += ((dx / d) * sp + e.kx) * dt;
+    q.z += ((dz / d) * sp + e.kz) * dt;
+    e.kx *= 1 - Math.min(1, dt * 9);
+    e.kz *= 1 - Math.min(1, dt * 9);
+    q.x = Math.max(-ARENA - 1, Math.min(ARENA + 1, q.x));
+    q.z = Math.max(-ARENA - 1, Math.min(ARENA + 1, q.z));
+    e.m.body.rotation.y = Math.atan2(dx, dz);
+    e.m.body.position.y =
+      e.type === 'brute'
+        ? Math.abs(Math.sin(G.t * 5 + e.ph)) * 0.12
+        : 0.2 + Math.sin(G.t * 4 + e.ph) * 0.12;
+    e.m.body.scale.setScalar(e.flash > 0 ? 1.18 : 1);
+    if (e.cool <= 0) {
+      if (e.d.shoot && d < 9) {
+        e.cool = e.d.shoot;
+        enemyShot(q.x, q.z, Math.atan2(dx, dz));
+      }
+      if (e.type === 'widow') {
+        e.cool = 3.4;
+        e.n = (e.n || 0) + 1;
+        if (e.n % 3 === 0) {
+          for (let i = 0; i < 4; i++) spawn('ghost', [q.x + rand(-2, 2), q.z + rand(-2, 2)]);
+        } else {
+          for (let i = 0; i < 14; i++) enemyShot(q.x, q.z, (i / 14) * 6.283 + e.n * 0.22, 3.6, 11);
+          ring('#ff4f86', q.x, q.z, 1, 3, 0.4);
+          beep(220, 0.3, 'sine', 0.07, 200);
+        }
+      }
+      if (e.type === 'collector') {
+        e.n = (e.n || 0) + 1;
+        if (e.n % 2) {
+          e.cool = 2.6;
+          e.wind = 0.8;
+          ring('#35e0c8', q.x, q.z, 3.5, 1, 0.8);
+          beep(110, 0.6, 'sawtooth', 0.06, 120);
+        } else {
+          e.cool = 2.8;
+          for (let i = 0; i < 22; i++)
+            enemyShot(q.x, q.z, (i / 22) * 6.283 + e.n * 0.4, i % 2 ? 3 : 4.4, 13);
+        }
+      }
+    }
+    if (d < e.r + 0.45) {
+      if (G.inv <= 0) {
+        hurt(e.d.dmg);
+        if (s.thorns) damage(e, s.thorns * (1 + s.dmg), '#7ddc6f');
+      }
+    }
+  }
+  enemies = enemies.filter((e) => e.hp > 0);
+  for (let i = 0; i < enemies.length; i++)
+    for (let j = i + 1; j < enemies.length; j++) {
+      const a = enemies[i],
+        b = enemies[j],
+        A = a.m.position,
+        B = b.m.position,
+        dx = B.x - A.x,
+        dz = B.z - A.z,
+        m = (a.r + b.r) * 0.8,
+        d2 = dx * dx + dz * dz;
+      if (d2 < m * m && d2 > 1e-4) {
+        const d = Math.sqrt(d2),
+          push = ((m - d) * 0.25) / d;
+        if (!a.d.boss) {
+          A.x -= dx * push;
+          A.z -= dz * push;
+        }
+        if (!b.d.boss) {
+          B.x += dx * push;
+          B.z += dz * push;
+        }
+      }
+    }
+  for (const b of bullets) {
+    b.m.position.x += b.vx * dt;
+    b.m.position.z += b.vz * dt;
+    b.m.rotation.y += dt * 6;
+    b.life -= dt;
+    if (Math.hypot(b.m.position.x - p.x, b.m.position.z - p.z) < 0.55) {
+      hurt(b.dmg);
+      b.life = 0;
+    }
+  }
+  bullets = bullets.filter((b) => b.life > 0 || (scene.remove(b.m), false));
+
+  // coleta
+  const reach = 2.3 * (1 + s.magnet);
+  drops = drops.filter((d) => {
+    const q = d.m.position,
+      dx = p.x - q.x,
+      dz = p.z - q.z,
+      dist = Math.hypot(dx, dz);
+    d.m.rotation.y += dt * 2;
+    if (dist < (d.kind === 'orb' ? reach : 1)) d.pull = 1;
+    if (d.pull) {
+      const v = Math.min(dist, (9 + d.pull) * dt);
+      d.pull += dt * 25;
+      q.x += (dx / (dist || 1)) * v;
+      q.z += (dz / (dist || 1)) * v;
+    }
+    if (dist < 0.5) {
+      scene.remove(d.m);
+      collect(d);
+      return false;
+    }
+    return true;
+  });
+
+  if (G.hp <= 0) return endRun(false);
+  if (G.won) return endRun(true);
+  if (G.pending > 0) openLevel();
+}
+/* ---------- desenho ---------- */
+const V = new THREE.Vector3();
+function draw(dt) {
+  const t = performance.now() / 1000;
+  if (player) {
+    const p = player.position;
+    G.shake = Math.max(0, G.shake - dt * 1.6);
+    G.hurt -= dt;
+    const k = G.shake * 0.35;
+    camera.position.set(
+      p.x + rand(-k, k),
+      view.camDist * 0.79,
+      p.z + view.camDist * 0.61 + rand(-k, k),
+    );
+    camera.lookAt(p.x, 0, p.z + 0.4);
+    $('vig').classList.toggle('hurt', G.hurt > 0);
+  } else {
+    camera.position.set(Math.sin(t * 0.15) * 3, 7.5, 13);
+    camera.lookAt(0, 1.3, 0);
+    if (menuHero) {
+      menuHero.body.rotation.y = Math.sin(t * 0.7) * 0.5;
+      menuHero.body.position.y = Math.sin(t * 2) * 0.06;
+    }
+  }
+  renderer.render(scene, camera);
+  fx.clearRect(0, 0, view.W, view.H);
+  fx.textAlign = 'center';
+  const project = (x, y, z) => {
+    V.set(x, y, z).project(camera);
+    return [((V.x + 1) * view.W) / 2, ((1 - V.y) * view.H) / 2];
+  };
+  drawTexts(fx, project, dt);
+  if (!player) return;
+  for (const e of enemies)
+    if (e.elite && e.hp < e.max) {
+      const [x, y] = project(e.m.position.x, 2.4, e.m.position.z);
+      fx.fillStyle = '#000a';
+      fx.fillRect(x - 20, y, 40, 5);
+      fx.fillStyle = '#ffd23f';
+      fx.fillRect(x - 20, y, (40 * e.hp) / e.max, 5);
+    }
+  // setas para alma, cristal e chefe fora da tela
+  const arrow = (q, color, label) => {
+    const [x, y] = project(q.x, 0.8, q.z);
+    if (x > 0 && x < view.W && y > 0 && y < view.H) return;
+    const cx = Math.max(22, Math.min(view.W - 22, x)),
+      cy = Math.max(110, Math.min(view.H - 110, y));
+    fx.fillStyle = color;
+    fx.beginPath();
+    fx.arc(cx, cy, 13, 0, 7);
+    fx.fill();
+    fx.fillStyle = '#140f27';
+    fx.font = 'bold 15px Georgia';
+    fx.fillText(label, cx, cy + 5);
+  };
+  if (soul) arrow(soul.m.position, '#ffe9a0', '?');
+  if (G.boss) arrow(G.boss.m.position, '#ff4f86', '!');
+  for (const d of drops) if (d.kind === 'crystal') arrow(d.m.position, CRYSTALS[d.id].c, '◆');
+}
+let prev = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - prev) / 1000);
+  prev = now;
+  if (state === 'play') {
+    update(dt);
+    if (state === 'play') hud();
+  }
+  if (state === 'play' || state === 'menu') updateFx(dt);
+  draw(state === 'play' || state === 'menu' ? dt : 0);
+}
+
+/* ---------- telas ---------- */
+const G_pick = { ent: 'mare', random: false };
+function screen(html, cls = '') {
+  const s = $('screen');
+  s.hidden = false;
+  s.className = cls;
+  s.innerHTML = html;
+  s.scrollTop = 0;
+  return s;
+}
+const on = (sel, fn) =>
+  $('screen')
+    .querySelectorAll(sel)
+    .forEach(
+      (b) =>
+        (b.onclick = () => {
+          beep(440, 0.05, 'triangle', 0.05);
+          fn(b);
+        }),
+    );
+function hideCtx() {
+  for (const k in ctxBtns) {
+    ctxBtns[k].remove();
+    delete ctxBtns[k];
+  }
+  endStick();
+  $('vig').className = '';
+  $('toast').style.opacity = 0;
+}
+
+function menu() {
+  state = 'menu';
+  clearRun();
+  G = null;
+  hideCtx();
+  $('hud').hidden = true;
+  $('vig').className = '';
+  const ch = CHARS.find((c) => c.id === save.char);
+  menuHero = actor(
+    geo('hero-' + ch.id, () => MODEL.hero(ch)),
+    0,
+    0,
+  );
+  menuHero.scale.setScalar(1.5);
+  screen(
+    `<h1>Arcana do Véu</h1><p>As cartas lutam. Você escolhe o caminho.</p><div class="spacer"></div>
+    <p>✦ ${save.coins} moedas · vitórias: ${save.wins}</p>
+    <button class="main" data-a="play">Atravessar o Véu</button>
+    <div class="grid2"><button data-a="altar">Altar</button><button data-a="book">Grimório</button></div>
+    ${save.maxNight > 1 ? `<button data-a="night">Noite ${save.night} de ${save.maxNight} (trocar)</button>` : ''}
+    <button data-a="code">Código de save</button>
+    <button data-a="mute">Som: ${save.mute ? 'desligado' : 'ligado'}</button>`,
+    'menu',
+  );
+  on('[data-a]', (b) => {
+    const a = b.dataset.a;
+    if (a === 'play') chooseChar();
+    if (a === 'altar') altar();
+    if (a === 'book') book();
+    if (a === 'code') saveCode();
+    if (a === 'mute') {
+      save.mute = !save.mute;
+      persist();
+      menu();
+    }
+    if (a === 'night') {
+      save.night = (save.night % save.maxNight) + 1;
+      persist();
+      menu();
+    }
+  });
+}
+function saveCode() {
+  screen(`<h2>Código de save</h2><p>O progresso fica salvo neste navegador. Para levar a outro aparelho, copie o código e cole lá.</p>
+    <textarea id="code" rows="6" aria-label="Código de save" spellcheck="false">${exportCode(save)}</textarea>
+    <button class="main" data-a="copy">Copiar meu código</button><button data-a="load">Carregar o código colado</button>
+    <p id="msg" aria-live="polite"></p><button data-back>Voltar</button>`);
+  on('[data-a]', async (b) => {
+    const box = $('code'),
+      msg = $('msg');
+    if (b.dataset.a === 'copy') {
+      box.value = exportCode(save);
+      box.select();
+      try {
+        await navigator.clipboard.writeText(box.value);
+        msg.textContent = 'Código copiado.';
+      } catch {
+        msg.textContent = 'Selecione o texto e copie manualmente.';
+      }
+      return;
+    }
+    const loaded = importCode(box.value);
+    if (!loaded) {
+      msg.textContent = 'Código inválido. Confira se copiou tudo.';
+      return;
+    }
+    save = loaded;
+    persist();
+    msg.textContent = 'Progresso carregado!';
+  });
+  on('[data-back]', menu);
+}
+function chooseChar() {
+  screen(
+    `<h2>Quem vai ler as cartas?</h2>` +
+      CHARS.map((c) => {
+        const ok = unlocked(c);
+        return `<button class="pick" data-id="${c.id}" ${ok ? '' : 'disabled'}><img src="${PORTRAIT[c.id]}" alt="" style="${ok ? '' : 'filter:brightness(0)'}"><span><b>${c.n} · ${c.role}</b><small>${ok ? c.d : `Bloqueada: ${c.need[2]} (${Math.min(save[c.need[0]], c.need[1])}/${c.need[1]})`}</small></span></button>`;
+      }).join('') +
+      `<button data-back>Voltar</button>`,
+  );
+  on('[data-id]', (b) => {
+    save.char = b.dataset.id;
+    persist();
+    chooseEnt();
+  });
+  on('[data-back]', menu);
+}
+function chooseEnt() {
+  screen(
+    `<h2>De quem você é filha ou filho?</h2><button class="pick arc" data-id="random"><span class="gem" style="background:conic-gradient(#4fc3ff,#ff7a3d,#ffe45c,#7ddc6f,#4fc3ff)"></span><span><b>Deixar o destino revelar</b><small>Sorteia a entidade e rende +25% de moedas</small></span></button>` +
+      ENTITIES.map(
+        (e) =>
+          `<button class="pick" data-id="${e.id}"><span class="gem" style="background:${e.c}"></span><span><b>${e.n}</b><small>${e.d}</small></span></button>`,
+      ).join('') +
+      `<button data-back>Voltar</button>`,
+  );
+  on('[data-id]', (b) => {
+    const r = b.dataset.id === 'random';
+    G_pick.random = r;
+    G_pick.ent = r ? pickOne(ENTITIES).id : b.dataset.id;
+    startRun();
+  });
+  on('[data-back]', chooseChar);
+}
+function altar() {
+  screen(
+    `<h2>Altar</h2><p>Melhorias permanentes. ✦ ${save.coins} moedas</p>` +
+      ALTAR.map((a) => {
+        const l = save.altar[a.id] || 0,
+          cost = a.cost * (l + 1),
+          full = l >= a.max;
+        return `<button class="pick" data-id="${a.id}" ${full || save.coins < cost ? 'disabled' : ''}><span class="num">${l}/${a.max}</span><span><b>${a.n}</b><small>${a.d} · ${full ? 'completo' : cost + ' moedas'}</small></span></button>`;
+      }).join('') +
+      `<button data-back>Voltar</button>`,
+  );
+  on('[data-id]', (b) => {
+    const a = ALTAR.find((x) => x.id === b.dataset.id),
+      l = save.altar[a.id] || 0,
+      cost = a.cost * (l + 1);
+    if (save.coins >= cost && l < a.max) {
+      save.coins -= cost;
+      save.altar[a.id] = l + 1;
+      persist();
+      chord([523, 784]);
+      altar();
+    }
+  });
+  on('[data-back]', menu);
+}
+function book() {
+  screen(`<h2>Grimório</h2>
+  <p>Arraste o dedo para andar. As cartas atacam sozinhas. Sobreviva até os dois chefes (2:00 e 4:30).</p>
+  <h2>Ervas e banhos</h2><p>${Object.values(HERBS)
+    .map((h) => `${dot(h.c)}${h.n}: ${h.d}`)
+    .join('<br>')}</p>
+  <p>Duas ervas fazem um banho. Iguais reforçam o efeito. Há 4 misturas especiais:<br>${Object.entries(
+    BATHS,
+  )
+    .map(
+      ([k, b]) =>
+        `${k
+          .split('+')
+          .map((x) => HERBS[x].n)
+          .join(' + ')}: <b>${b.n.replace('Banho ', '')}</b>`,
+    )
+    .join('<br>')}</p>
+  <h2>Combos de arcanos</h2><p>${COMBOS.map((c) => `${c.need.map((x) => CARDS[x].n).join(' + ')}<br><b>${c.n}</b>: ${c.d}`).join('<br><br>')}</p>
+  <h2>Cristais</h2><p>${Object.values(CRYSTALS)
+    .map((c) => `<span style="color:${c.c}">◆ ${c.n}</span>: ${c.d}`)
+    .join('<br>')}</p><button data-back>Voltar</button>`);
+  on('[data-back]', menu);
+}
+function resume() {
+  state = 'play';
+  $('screen').hidden = true;
+  G.inv = Math.max(G.inv, 0.6);
+}
+function openLevel() {
+  state = 'level';
+  hideCtx();
+  chord([440, 554, 659], 0.2);
+  const choices = rules.drawArcana(G.cards);
+  const done = () => {
+    G.pending--;
+    G.pending > 0 ? openLevel() : resume();
+  };
+  if (!choices.length) {
+    heal(30);
+    done();
+    return;
+  }
+  screen(
+    `<div class="spacer"></div><h2>Escolha um arcano</h2><p>Nível ${G.lvl}</p>` +
+      choices
+        .map((id) => {
+          const c = CARDS[id],
+            l = G.cards[id] || 0;
+          const combo = COMBOS.find(
+            (k) => rules.completesCombo(G.cards, k, id) && !G.combos.includes(k),
+          );
+          return `<button class="pick arc" data-id="${id}"><span class="num">${c.num}</span><span><b>${c.n} ${l ? `· nível ${l + 1}` : '· nova'}</b><small>${c.d}${combo ? `<br><span style="color:#8ff0ff">Combo: ${combo.n}</span>` : ''}</small></span></button>`;
+        })
+        .join('') +
+      `<button data-reroll ${G.rerolls ? '' : 'disabled'}>Embaralhar de novo (${G.rerolls})</button><div class="spacer"></div>`,
+  );
+  const shownAt = performance.now(),
+    ready = () => performance.now() - shownAt > 350;
+  on('[data-id]', (b) => {
+    if (!ready()) return;
+    const id = b.dataset.id;
+    G.cards[id] = (G.cards[id] || 0) + 1;
+    for (const c of rules.newCombos(G.cards, G.combos)) {
+      G.combos.push(c);
+      toast(`Combo desperto: ${c.n}`, 2800);
+      chord([523, 659, 784, 1047, 1319]);
+    }
+    if (id === 'imperatriz') heal(30);
+    if (id === 'temperanca') G.ward++;
+    refresh();
+    done();
+  });
+  on('[data-reroll]', () => {
+    if (ready() && G.rerolls > 0) {
+      G.rerolls--;
+      openLevel();
+    }
+  });
+}
+function openBath() {
+  state = 'bath';
+  hideCtx();
+  const sel = [];
+  const render = () => {
+    const left = (k) => G.herbs[k] - sel.filter((x) => x === k).length,
+      r = sel.length === 2 ? rules.bathFor(...sel) : null;
+    screen(
+      `<div class="spacer"></div><h2>Preparar banho</h2><p>Escolha duas ervas</p><div class="grid2">` +
+        Object.keys(HERBS)
+          .filter((k) => G.herbs[k])
+          .map(
+            (k) =>
+              `<button data-h="${k}" class="${sel.includes(k) ? 'sel' : ''}">${dot(HERBS[k].c)}${HERBS[k].n} (${left(k)})<br><small>${HERBS[k].d}</small></button>`,
+          )
+          .join('') +
+        `</div><p>${r ? `<b>${r.n}</b><br>${r.d}` : '&nbsp;<br>&nbsp;'}</p><button class="main" data-go ${r ? '' : 'disabled'}>Tomar banho</button>
+      <div class="grid2"><button data-clear>Limpar</button><button data-back>Voltar</button></div><div class="spacer"></div>`,
+    );
+    on('[data-h]', (b) => {
+      const k = b.dataset.h;
+      if (sel.length < 2 && left(k) > 0) {
+        sel.push(k);
+        render();
+      }
+    });
+    on('[data-go]', () => {
+      if (sel.length === 2) {
+        resume();
+        takeBath(...sel);
+      }
+    });
+    on('[data-clear]', () => {
+      sel.length = 0;
+      render();
+    });
+    on('[data-back]', resume);
+  };
+  render();
+}
+function pauseGame() {
+  if (state !== 'play') return;
+  state = 'pause';
+  hideCtx();
+  screen(`<div class="spacer"></div><h2>Pausa</h2><p>${G.ch.n} · ${G.ent.n}</p>
+   <p>${
+     Object.entries(G.cards)
+       .map(([k, l]) => `${CARDS[k].n} ${l}`)
+       .join(' · ') || 'Nenhum arcano ainda'
+   }</p>
+   ${G.combos.length ? `<p>Combos: ${G.combos.map((c) => c.n).join(', ')}</p>` : ''}
+   <button class="main" data-a="go">Continuar</button><button data-a="quit">Encerrar partida</button><div class="spacer"></div>`);
+  on('[data-a]', (b) => (b.dataset.a === 'go' ? resume() : endRun(false)));
+}
+function endRun(won) {
+  if (state === 'end') return;
+  state = 'end';
+  hideCtx();
+  const before = CHARS.filter(unlocked).map((c) => c.id);
+  const earned = rules.runReward({
+    coins: G.coins,
+    time: G.t,
+    won,
+    coinBonus: G.s.coin,
+    random: G.random,
+    night: G.night,
+  });
+  save.coins += earned;
+  save.best = Math.max(save.best, G.t);
+  if (won) {
+    save.wins++;
+    if (G.night === save.maxNight && save.maxNight < 5) {
+      save.maxNight++;
+      save.night = save.maxNight;
+    }
+  }
+  persist();
+  const news = CHARS.filter((c) => unlocked(c) && !before.includes(c.id));
+  // desbloqueios conquistados durante a partida
+  const during = CHARS.filter(
+    (c) =>
+      c.need &&
+      unlocked(c) &&
+      save[c.need[0]] -
+        ({ kills: G.kills, baths: G.baths, helped: G.helped, boss1: G.b1 || 0 }[c.need[0]] || 0) <
+        c.need[1],
+  );
+  const all = [...new Set([...news, ...during])];
+  chord(won ? [523, 659, 784, 1047] : [330, 262, 196], 0.4);
+  $('hud').hidden = true;
+  $('vig').className = '';
+  screen(`<div class="spacer"></div><h2>${won ? 'O Véu se fechou' : 'Sua leitura terminou'}</h2>
+    <p>Tempo ${(G.t / 60) | 0}:${String((G.t % 60) | 0).padStart(2, '0')} · nível ${G.lvl}<br>${G.kills} espíritos libertos · banhos: ${G.baths} · almas ajudadas: ${G.helped}<br><b>+${earned} moedas</b></p>
+    ${all.map((c) => `<div class="pick"><img src="${PORTRAIT[c.id]}" alt=""><span><b>Desbloqueada: ${c.n}</b><small>${c.d}</small></span></div>`).join('')}
+    ${won && G.night < 5 ? `<p>A Noite ${save.maxNight} está aberta: mais difícil, mais moedas.</p>` : ''}
+    <button class="main" data-a="again">Jogar de novo</button><button data-a="menu">Menu</button><div class="spacer"></div>`);
+  on('[data-a]', (b) => (b.dataset.a === 'again' ? chooseEnt() : menu()));
+}
+
+initControls({ canPlay: () => state === 'play', onPause: pauseGame });
+menu();
+requestAnimationFrame(loop);
+
+// Acesso para os testes de navegador: só existe com ?test na URL.
+if (new URLSearchParams(location.search).has('test')) {
+  window.arcana = {
+    resume,
+    get run() {
+      return G;
+    },
+    get state() {
+      return state;
+    },
+    get save() {
+      return save;
+    },
+    get enemies() {
+      return enemies;
+    },
+    get bullets() {
+      return bullets;
+    },
+    get player() {
+      return player;
+    },
+    stick,
+    update,
+    hud,
+    updateFx,
+    openLevel,
+    openBath,
+    takeBath,
+    spawnSoul,
+    endRun,
+    get soul() {
+      return soul;
+    },
+  };
+}
