@@ -96,3 +96,12 @@ test('o progresso sobrevive a recarregar e viaja por código', async ({ page }) 
   await expect(page.locator('#msg')).toHaveText('Progresso carregado!');
   expect(await page.evaluate(() => window.arcana.save.coins)).toBe(coins);
 });
+
+test('sem WebGL, mostra um aviso em vez de tela preta', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /sem gráficos 3D/ })).toBeVisible();
+  errors.length = 0; // o Three.js também registra a falha, e isso é esperado
+});

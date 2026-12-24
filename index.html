@@ -33,6 +33,14 @@
       <div id="ctx"></div>
       <div id="screen"></div>
     </div>
+    <script>
+      // Sem WebGL o jogo não desenha nada: melhor explicar do que mostrar tela preta.
+      if (!document.createElement('canvas').getContext('webgl2')) {
+        const notice = document.getElementById('screen');
+        notice.innerHTML =
+          '<h2>Seu navegador está sem gráficos 3D</h2><p>Abra o jogo no Chrome ou Safari atualizado, com a aceleração de hardware ligada.</p>';
+      }
+    </script>
     <script type="importmap">
       { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
     </script>
