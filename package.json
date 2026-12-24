@@ -1,0 +1,25 @@
+{
+  "name": "arcana-do-veu",
+  "version": "1.0.0",
+  "description": "Roguelite místico em voxel para celular",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node --test tests/unit/*.test.js",
+    "test:e2e": "playwright test",
+    "build": "node scripts/build.js",
+    "check": "npm run format:check && npm run lint && npm test && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "three": "^0.160.0"
+  }
+}
