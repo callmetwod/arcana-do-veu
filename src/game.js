@@ -1477,8 +1477,18 @@ function endRun(won) {
   on('[data-a]', (b) => (b.dataset.a === 'again' ? chooseEnt() : menu()));
 }
 
+// Tela de entrada: o navegador só libera a música depois de um toque.
+function welcome() {
+  menu();
+  screen(
+    `<div class="spacer"></div><header class="title">${moonArc}<h1>Arcana <span>do Véu</span></h1></header>
+    <div class="spacer"></div><button class="main" data-enter>Toque para começar</button>`,
+    'menu',
+  );
+  on('[data-enter]', menu);
+}
 initControls({ canPlay: () => state === 'play', onPause: pauseGame });
-menu();
+welcome();
 requestAnimationFrame(loop);
 
 // Acesso para os testes de navegador: só existe com ?test na URL.

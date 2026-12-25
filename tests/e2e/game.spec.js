@@ -12,8 +12,14 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/three.module.js', (route) =>
     route.fulfill({ body: three, contentType: 'text/javascript' }),
   );
-  await page.goto('/?test');
+  await open(page);
 });
+
+const enter = (page) => page.getByRole('button', { name: 'Toque para começar' }).tap();
+async function open(page) {
+  await page.goto('/?test');
+  await enter(page);
+}
 
 test.afterEach(() => expect(errors).toEqual([]));
 
@@ -90,12 +96,14 @@ test('o progresso sobrevive a recarregar e viaja por código', async ({ page }) 
   expect(coins).toBeGreaterThanOrEqual(50);
 
   await page.reload();
+  await enter(page);
   expect(await page.evaluate(() => window.arcana.save.coins)).toBe(coins);
 
   await openSaveCode(page);
   const code = await page.locator('#code').inputValue();
   await page.evaluate(() => localStorage.clear());
   await page.reload();
+  await enter(page);
   await openSaveCode(page);
   await page.locator('#code').fill(code);
   await page.getByRole('button', { name: 'Carregar o código colado' }).tap();
@@ -185,4 +193,14 @@ test('a vitória e a derrota têm telas diferentes', async ({ page }) => {
   await page.evaluate(() => window.arcana.endRun(true));
   await expect(page.getByRole('heading', { name: 'Vitória!' })).toBeVisible();
   await expect(page.locator('#fx span:visible')).toHaveCount(0);
+});
+
+test('a música começa no primeiro toque', async ({ page }) => {
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        performance.getEntriesByType('resource').some((r) => r.name.includes('musica/menu-')),
+      ),
+    )
+    .toBe(true);
 });

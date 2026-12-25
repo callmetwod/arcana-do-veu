@@ -1,24 +1,32 @@
-// Trilha sonora: uma faixa por momento, com troca suave. Créditos em CREDITS.md.
-const TRACKS = {
-  menu: 'assets/musica/menu.mp3',
-  partida: 'assets/musica/partida.mp3',
-  chefe: 'assets/musica/chefe.mp3',
+// Trilha sonora: uma lista por momento, que vai alternando. Créditos em CREDITS.md.
+export const PLAYLISTS = {
+  menu: ['menu-1', 'menu-2'],
+  partida: ['partida-1', 'partida-2', 'partida-3'],
+  chefe: ['chefe-1', 'chefe-2'],
 };
 const VOLUME = 0.4;
 const FADE_MS = 700;
 
 const players = {};
-let wanted = 'menu';
+const turn = { menu: 0, partida: 0, chefe: 0 };
+let context = 'menu';
 let enabled = () => true;
 let unlocked = false;
 let timer;
 
+const current = () => PLAYLISTS[context][turn[context] % PLAYLISTS[context].length];
+
 function player(name) {
   if (!players[name]) {
-    const audio = new Audio(TRACKS[name]);
-    audio.loop = true;
+    const audio = new Audio(`assets/musica/${name}.mp3`);
     audio.preload = 'none';
     audio.volume = 0;
+    // Acabou a faixa: passa para a próxima da mesma lista.
+    audio.addEventListener('ended', () => {
+      if (name !== current()) return;
+      turn[context]++;
+      refreshMusic();
+    });
     players[name] = audio;
   }
   return players[name];
@@ -29,7 +37,7 @@ function fade() {
   timer = setInterval(() => {
     let done = true;
     for (const [name, audio] of Object.entries(players)) {
-      const target = name === wanted && enabled() ? VOLUME : 0;
+      const target = name === current() && enabled() ? VOLUME : 0;
       const step = (VOLUME * 50) / FADE_MS;
       const next = audio.volume + Math.sign(target - audio.volume) * step;
       audio.volume = Math.abs(target - audio.volume) <= step ? target : next;
@@ -43,8 +51,8 @@ function fade() {
 export function refreshMusic() {
   if (!unlocked) return;
   if (enabled() && !document.hidden) {
-    // O navegador pode recusar o play; o jogo segue sem música.
-    player(wanted)
+    // O navegador pode recusar o play; o próximo toque tenta de novo.
+    player(current())
       .play()
       .catch(() => {});
   }
@@ -52,22 +60,28 @@ export function refreshMusic() {
 }
 
 export function playTrack(name) {
-  if (name === wanted) return;
-  wanted = name;
+  if (name === context) return;
+  // Ao voltar depois, a lista que ficou para trás começa na faixa seguinte.
+  const left = players[current()];
+  if (left) {
+    turn[context]++;
+  }
+  context = name;
+  const audio = players[current()];
+  if (audio) audio.currentTime = 0;
   refreshMusic();
 }
 
 export function initMusic(isEnabled) {
   enabled = isEnabled;
-  // Navegadores só liberam áudio depois de um toque.
-  addEventListener(
-    'pointerdown',
-    () => {
-      unlocked = true;
-      refreshMusic();
-    },
-    { once: true },
-  );
+  // Navegadores só liberam áudio depois de um toque completo: no celular,
+  // o "pointerdown" ainda não conta, por isso escutamos o fim do toque.
+  const unlock = () => {
+    unlocked = true;
+    if (players[current()]?.paused !== false) refreshMusic();
+  };
+  for (const event of ['pointerup', 'touchend', 'click', 'keydown'])
+    addEventListener(event, unlock, true);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) for (const audio of Object.values(players)) audio.pause();
     else refreshMusic();

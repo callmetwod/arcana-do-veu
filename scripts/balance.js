@@ -29,6 +29,7 @@ async function play({ altar, skill }) {
     );
   }, altar);
   await page.reload();
+  await page.click('[data-enter]');
   await page.click('[data-a=play]');
   await page.click('[data-id=celeste]');
   await page.click('[data-id=random]');
