@@ -24,7 +24,7 @@ export function comboHint(cards, id) {
     .join('');
 }
 
-const percent = (v) => `+${Math.round(v * 100)}%`;
+const percent = (v) => `${v < 0 ? '-' : '+'}${Math.abs(Math.round(v * 100))}%`;
 const number = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
 const plus = (v) => `+${number(v)}`;
 
@@ -73,6 +73,38 @@ export const levelChanges = (id, level) =>
     to: value(level + 1),
   }));
 
+// Como cada atributo de erva aparece para o jogador.
+const BUFFS = {
+  armor: (v) => `${percent(-v)} de dano recebido`,
+  shield: (v) => `${Math.round(v)} escudo${Math.round(v) > 1 ? 's' : ''} contra golpes`,
+  rate: (v) => `${percent(v)} de velocidade de ataque`,
+  speed: (v) => `${percent(v)} de velocidade ao andar`,
+  heal: (v) => `Cura ${Math.round(v * 100)}% da vida`,
+  regen: (v) => `${plus(v)} de vida por segundo`,
+  xp: (v) => `${percent(v)} de experiência`,
+  coin: (v) => `${percent(v)} de moedas`,
+  magnet: (v) => `${percent(v)} de alcance de coleta`,
+  dmg: (v) => `${percent(v)} de dano`,
+};
+const EXTRAS = {
+  nova: { now: 'Explosão que fere todos os espíritos próximos' },
+  heal: { now: 'Cura mais 25% da vida' },
+  essence: { now: 'Puxa toda a essência do mapa' },
+  fury: { during: '+1 carta por lance' },
+};
+const INSTANT = ['heal', 'shield'];
+
+// Separa o que o banho faz na hora do que vale enquanto ele dura.
+export function bathEffects({ fx, mul = 1, extra }) {
+  const now = [];
+  const during = [];
+  for (const [stat, value] of Object.entries(fx))
+    (INSTANT.includes(stat) ? now : during).push(BUFFS[stat](value * mul));
+  if (EXTRAS[extra]?.now) now.push(EXTRAS[extra].now);
+  if (EXTRAS[extra]?.during) during.push(EXTRAS[extra].during);
+  return { now, during };
+}
+
 const thumb = (id) =>
   `<figure><img src="${cardArt(id)}" alt="" loading="lazy"><figcaption>${CARDS[id].n}</figcaption></figure>`;
 
@@ -94,7 +126,10 @@ const arcana = () =>
 
 const baths = () => {
   const herbs = Object.values(HERBS)
-    .map((h) => `<li><i style="background:${h.c}"></i><b>${h.n}</b> ${h.d}</li>`)
+    .map((h) => {
+      const { now, during } = bathEffects(h);
+      return `<li><i style="background:${h.c}"></i><b>${h.n}</b> ${h.d}: ${[...now, ...during].join(', ')}</li>`;
+    })
     .join('');
   const special = Object.entries(BATHS)
     .map(([key, bath]) => {

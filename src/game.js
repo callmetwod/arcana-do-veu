@@ -22,7 +22,15 @@ import { beginMarks, endMarks, mark } from './overlay.js';
 import { initMusic, playTrack, refreshMusic } from './music.js';
 import { STEPS, isReading, nextStep } from './tutorial.js';
 import { icon, moonArc } from './icons.js';
-import { CREDITS, HOW_TO, PAGES, cardArt, comboHint, levelChanges } from './grimoire.js';
+import {
+  CREDITS,
+  HOW_TO,
+  PAGES,
+  bathEffects,
+  cardArt,
+  comboHint,
+  levelChanges,
+} from './grimoire.js';
 
 const discGeo = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
 
@@ -511,6 +519,7 @@ function enemyShot(x, z, a, sp = 4.5, dmg = 10) {
 }
 
 /* ---------- itens, almas, banhos ---------- */
+const BATH_TIME = 25;
 const BATH_REST = 20; // descanso depois que o efeito acaba
 const RITUAL = 4; // segundos dentro do círculo para banhar uma alma
 const RITUAL_R = 1.5;
@@ -578,7 +587,7 @@ function takeBath(a, b) {
   G.herbs[b]--;
   const r = rules.bathFor(a, b),
     p = player.position;
-  r.t = 25 * (1 + G.s.bathTime);
+  r.t = BATH_TIME * (1 + G.s.bathTime);
   if (r.extra === 'fury') r.count = 1;
   G.bath = r;
   G.bathCd = r.t + BATH_REST;
@@ -1343,6 +1352,14 @@ function openLevel() {
     }
   });
 }
+function bathPreview(bath) {
+  const { now, during } = bathEffects(bath),
+    time = Math.round(BATH_TIME * (1 + G.s.bathTime));
+  const list = (title, items) =>
+    items.length ? `<h4>${title}</h4><ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul>` : '';
+  return `<div class="preview"><b>${bath.n}</b>${list('Na hora', now)}${list(`Por ${time} segundos`, during)}
+    <small>Depois, ${BATH_REST} s até o próximo banho</small></div>`;
+}
 function openBath() {
   state = 'bath';
   hideCtx();
@@ -1359,7 +1376,7 @@ function openBath() {
               `<button data-h="${k}" class="${sel.includes(k) ? 'sel' : ''}">${dot(HERBS[k].c)}${HERBS[k].n} (${left(k)})<br><small>${HERBS[k].d}</small></button>`,
           )
           .join('') +
-        `</div><p>${r ? `<b>${r.n}</b><br>${r.d}` : '&nbsp;<br>&nbsp;'}</p><button class="main" data-go ${r ? '' : 'disabled'}>Tomar banho</button>
+        `</div>${r ? bathPreview(r) : '<p>O efeito aparece aqui.</p>'}<button class="main" data-go ${r ? '' : 'disabled'}>Tomar banho</button>
       <div class="grid2"><button data-clear>Limpar</button><button data-back>Voltar</button></div><div class="spacer"></div>`,
     );
     on('[data-h]', (b) => {

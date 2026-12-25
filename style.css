@@ -845,3 +845,20 @@ li i {
     animation: none;
   }
 }
+
+.preview {
+  border: 1px solid #e0c07877;
+  border-radius: 14px;
+  padding: 10px 14px;
+  text-align: center;
+}
+.preview h4 {
+  margin: 6px 0 0;
+  color: var(--gold);
+  font-weight: 400;
+}
+.preview ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
