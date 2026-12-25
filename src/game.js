@@ -22,7 +22,15 @@ import { beginMarks, endMarks, mark } from './overlay.js';
 import { initMusic, playTrack, refreshMusic } from './music.js';
 import { STEPS, isReading, nextStep } from './tutorial.js';
 import { icon, moonArc } from './icons.js';
-import { CREDITS, HOW_TO, PAGES, cardArt, comboHint, levelChanges } from './grimoire.js';
+import {
+  CREDITS,
+  HOW_TO,
+  PAGES,
+  bathEffects,
+  cardArt,
+  comboHint,
+  levelChanges,
+} from './grimoire.js';
 
 const discGeo = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
 
@@ -107,6 +115,7 @@ function startRun() {
     ent,
     random: G_pick.random,
     night: save.night,
+    locked: [...CHARS, ...ENTITIES].filter((x) => !unlocked(x)),
     t: 0,
     lvl: 1,
     xp: 0,
@@ -511,6 +520,7 @@ function enemyShot(x, z, a, sp = 4.5, dmg = 10) {
 }
 
 /* ---------- itens, almas, banhos ---------- */
+const BATH_TIME = 25;
 const BATH_REST = 20; // descanso depois que o efeito acaba
 const RITUAL = 4; // segundos dentro do círculo para banhar uma alma
 const RITUAL_R = 1.5;
@@ -578,7 +588,7 @@ function takeBath(a, b) {
   G.herbs[b]--;
   const r = rules.bathFor(a, b),
     p = player.position;
-  r.t = 25 * (1 + G.s.bathTime);
+  r.t = BATH_TIME * (1 + G.s.bathTime);
   if (r.extra === 'fury') r.count = 1;
   G.bath = r;
   G.bathCd = r.t + BATH_REST;
@@ -1100,6 +1110,8 @@ function menu() {
   hideCtx();
   playTrack('menu');
   $('hud').hidden = true;
+  // Se os requisitos mudaram e a escolhida voltou a trancar, volta para a primeira.
+  if (!unlocked(CHARS.find((c) => c.id === save.char))) save.char = CHARS[0].id;
   const ch = CHARS.find((c) => c.id === save.char);
   menuHero = actor(
     geo('hero-' + ch.id, () => MODEL.hero(ch)),
@@ -1215,17 +1227,20 @@ function chooseChar() {
 }
 function chooseEnt() {
   screen(
-    `<h2>De quem você é filha ou filho?</h2><button class="pick arc" data-id="random"><span class="gem" style="background:conic-gradient(#4fc3ff,#ff7a3d,#ffe45c,#7ddc6f,#4fc3ff)"></span><span><b>Deixar o destino revelar</b><small>Sorteia a entidade e rende +25% de moedas</small></span></button>` +
-      ENTITIES.map(
-        (e) =>
-          `<button class="pick" data-id="${e.id}"><span class="gem" style="background:${e.c}"></span><span><b>${e.n}</b><small>${e.d}</small></span></button>`,
-      ).join('') +
+    `<h2>De quem você é filha ou filho?</h2><button class="pick arc" data-id="random"><span class="gem" style="background:conic-gradient(#4fc3ff,#ff7a3d,#e5483f,#7ddc6f,#4fc3ff)"></span><span><b>Deixar o destino revelar</b><small>Sorteia o orixá e rende +25% de moedas</small></span></button>` +
+      ENTITIES.map((e) => {
+        const ok = unlocked(e);
+        const text = ok
+          ? e.d
+          : `Bloqueada: ${e.need[2]} (${Math.min(save[e.need[0]], e.need[1])}/${e.need[1]})`;
+        return `<button class="pick" data-id="${e.id}" ${ok ? '' : 'disabled'}><span class="gem" style="background:${ok ? e.c : '#3a3560'}"></span><span><b>${e.n}</b><small>${text}</small></span></button>`;
+      }).join('') +
       `<button data-back>Voltar</button>`,
   );
   on('[data-id]', (b) => {
     const r = b.dataset.id === 'random';
     G_pick.random = r;
-    G_pick.ent = r ? pickOne(ENTITIES).id : b.dataset.id;
+    G_pick.ent = r ? pickOne(ENTITIES.filter(unlocked)).id : b.dataset.id;
     startRun();
   });
   on('[data-back]', chooseChar);
@@ -1343,6 +1358,14 @@ function openLevel() {
     }
   });
 }
+function bathPreview(bath) {
+  const { now, during } = bathEffects(bath),
+    time = Math.round(BATH_TIME * (1 + G.s.bathTime));
+  const list = (title, items) =>
+    items.length ? `<h4>${title}</h4><ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul>` : '';
+  return `<div class="preview"><b>${bath.n}</b>${list('Na hora', now)}${list(`Por ${time} segundos`, during)}
+    <small>Depois, ${BATH_REST} s até o próximo banho</small></div>`;
+}
 function openBath() {
   state = 'bath';
   hideCtx();
@@ -1359,7 +1382,7 @@ function openBath() {
               `<button data-h="${k}" class="${sel.includes(k) ? 'sel' : ''}">${dot(HERBS[k].c)}${HERBS[k].n} (${left(k)})<br><small>${HERBS[k].d}</small></button>`,
           )
           .join('') +
-        `</div><p>${r ? `<b>${r.n}</b><br>${r.d}` : '&nbsp;<br>&nbsp;'}</p><button class="main" data-go ${r ? '' : 'disabled'}>Tomar banho</button>
+        `</div>${r ? bathPreview(r) : '<p>O efeito aparece aqui.</p>'}<button class="main" data-go ${r ? '' : 'disabled'}>Tomar banho</button>
       <div class="grid2"><button data-clear>Limpar</button><button data-back>Voltar</button></div><div class="spacer"></div>`,
     );
     on('[data-h]', (b) => {
@@ -1397,12 +1420,18 @@ function pauseGame() {
    <button class="main" data-a="go">Continuar</button><button data-a="quit">Encerrar partida</button><div class="spacer"></div>`);
   on('[data-a]', (b) => (b.dataset.a === 'go' ? resume() : endRun(false)));
 }
+const unlockCard = (x) => {
+  const art = PORTRAIT[x.id]
+    ? `<img src="${PORTRAIT[x.id]}" alt="">`
+    : `<span class="gem" style="background:${x.c}"></span>`;
+  const label = PORTRAIT[x.id] ? 'Personagem liberada' : 'Nova bênção';
+  return `<div class="pick">${art}<span><b>${label}: ${x.n}</b><small>${x.d}</small></span></div>`;
+};
 function endRun(won) {
   if (state === 'end') return;
   state = 'end';
   hideCtx();
   playTrack('menu');
-  const before = CHARS.filter(unlocked).map((c) => c.id);
   const earned = rules.runReward({
     coins: G.coins,
     time: G.t,
@@ -1421,17 +1450,8 @@ function endRun(won) {
     }
   }
   persist();
-  const news = CHARS.filter((c) => unlocked(c) && !before.includes(c.id));
-  // desbloqueios conquistados durante a partida
-  const during = CHARS.filter(
-    (c) =>
-      c.need &&
-      unlocked(c) &&
-      save[c.need[0]] -
-        ({ kills: G.kills, baths: G.baths, helped: G.helped, boss1: G.b1 || 0 }[c.need[0]] || 0) <
-        c.need[1],
-  );
-  const all = [...new Set([...news, ...during])];
+  // Tudo o que estava trancado no começo da partida e agora abriu.
+  const news = G.locked.filter(unlocked);
   if (won) {
     chord([523, 659, 784], 0.3);
     setTimeout(() => chord([784, 1047, 1319, 1568], 0.6), 320);
@@ -1452,7 +1472,7 @@ function endRun(won) {
   screen(
     `<div class="spacer"></div>${head}
     <ul class="stats">${stat(clock(G.t), 'tempo')}${stat(G.lvl, 'nível')}${stat(G.kills, 'espíritos')}${stat(G.baths, 'banhos')}${stat(G.helped, 'almas')}${stat('+' + earned, 'moedas')}</ul>
-    ${all.map((c) => `<div class="pick"><img src="${PORTRAIT[c.id]}" alt=""><span><b>Desbloqueada: ${c.n}</b><small>${c.d}</small></span></div>`).join('')}
+    ${news.map(unlockCard).join('')}
     ${won && G.night < 5 ? `<p>A Noite ${save.maxNight} está aberta: mais difícil, mais moedas.</p>` : ''}
     <button class="main" data-a="again">Jogar de novo</button><button data-a="menu">Menu</button><div class="spacer"></div>`,
     won ? 'end won' : 'end lost',
@@ -1460,8 +1480,18 @@ function endRun(won) {
   on('[data-a]', (b) => (b.dataset.a === 'again' ? chooseEnt() : menu()));
 }
 
+// Tela de entrada: o navegador só libera a música depois de um toque.
+function welcome() {
+  menu();
+  screen(
+    `<div class="spacer"></div><header class="title">${moonArc}<h1>Arcana <span>do Véu</span></h1></header>
+    <div class="spacer"></div><button class="main" data-enter>Toque para começar</button>`,
+    'menu',
+  );
+  on('[data-enter]', menu);
+}
 initControls({ canPlay: () => state === 'play', onPause: pauseGame });
-menu();
+welcome();
 requestAnimationFrame(loop);
 
 // Acesso para os testes de navegador: só existe com ?test na URL.

@@ -7,18 +7,24 @@ export const combosOf = (id) => COMBOS.filter((combo) => combo.need.includes(id)
 
 export const partnerOf = (combo, id) => combo.need.find((other) => other !== id);
 
-// Linha "Combina com…" mostrada ao escolher um arcano.
+// Linha mostrada ao escolher um arcano: já ativo, pronto para despertar ou a buscar.
 export function comboHint(cards, id) {
   return combosOf(id)
     .map((combo) => {
       const partner = partnerOf(combo, id);
-      const has = Boolean(cards[partner]);
-      return `<p class="hint ${has ? 'ready' : ''}">${has ? 'Desperta agora' : 'Combina com'} <b>${has ? combo.n : CARDS[partner].n}</b><br><small>${has ? combo.d : `${combo.n}: ${combo.d}`}</small></p>`;
+      let state = 'missing';
+      if (cards[partner]) state = cards[id] ? 'active' : 'ready';
+      const text = {
+        missing: `Combina com <b>${CARDS[partner].n}</b><br><small>${combo.n}: ${combo.d}</small>`,
+        ready: `Desperta agora <b>${combo.n}</b><br><small>${combo.d}</small>`,
+        active: `Combo já ativo: <b>${combo.n}</b>`,
+      }[state];
+      return `<p class="hint ${state}">${text}</p>`;
     })
     .join('');
 }
 
-const percent = (v) => `+${Math.round(v * 100)}%`;
+const percent = (v) => `${v < 0 ? '-' : '+'}${Math.abs(Math.round(v * 100))}%`;
 const number = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
 const plus = (v) => `+${number(v)}`;
 
@@ -67,6 +73,38 @@ export const levelChanges = (id, level) =>
     to: value(level + 1),
   }));
 
+// Como cada atributo de erva aparece para o jogador.
+const BUFFS = {
+  armor: (v) => `${percent(-v)} de dano recebido`,
+  shield: (v) => `${Math.round(v)} escudo${Math.round(v) > 1 ? 's' : ''} contra golpes`,
+  rate: (v) => `${percent(v)} de velocidade de ataque`,
+  speed: (v) => `${percent(v)} de velocidade ao andar`,
+  heal: (v) => `Cura ${Math.round(v * 100)}% da vida`,
+  regen: (v) => `${plus(v)} de vida por segundo`,
+  xp: (v) => `${percent(v)} de experiência`,
+  coin: (v) => `${percent(v)} de moedas`,
+  magnet: (v) => `${percent(v)} de alcance de coleta`,
+  dmg: (v) => `${percent(v)} de dano`,
+};
+const EXTRAS = {
+  nova: { now: 'Explosão que fere todos os espíritos próximos' },
+  heal: { now: 'Cura mais 25% da vida' },
+  essence: { now: 'Puxa toda a essência do mapa' },
+  fury: { during: '+1 carta por lance' },
+};
+const INSTANT = ['heal', 'shield'];
+
+// Separa o que o banho faz na hora do que vale enquanto ele dura.
+export function bathEffects({ fx, mul = 1, extra }) {
+  const now = [];
+  const during = [];
+  for (const [stat, value] of Object.entries(fx))
+    (INSTANT.includes(stat) ? now : during).push(BUFFS[stat](value * mul));
+  if (EXTRAS[extra]?.now) now.push(EXTRAS[extra].now);
+  if (EXTRAS[extra]?.during) during.push(EXTRAS[extra].during);
+  return { now, during };
+}
+
 const thumb = (id) =>
   `<figure><img src="${cardArt(id)}" alt="" loading="lazy"><figcaption>${CARDS[id].n}</figcaption></figure>`;
 
@@ -88,7 +126,10 @@ const arcana = () =>
 
 const baths = () => {
   const herbs = Object.values(HERBS)
-    .map((h) => `<li><i style="background:${h.c}"></i><b>${h.n}</b> ${h.d}</li>`)
+    .map((h) => {
+      const { now, during } = bathEffects(h);
+      return `<li><i style="background:${h.c}"></i><b>${h.n}</b> ${h.d}: ${[...now, ...during].join(', ')}</li>`;
+    })
     .join('');
   const special = Object.entries(BATHS)
     .map(([key, bath]) => {
@@ -125,7 +166,7 @@ export const HOW_TO = `<ul class="howto">
 </ul>`;
 
 export const CREDITS = `<ul class="howto">
-  <li><b>Música:</b> "Midnight Tale", "Darkest Child" e "Volatile Reaction", de Kevin MacLeod (incompetech.com). Licença Creative Commons BY 4.0.</li>
+  <li><b>Música:</b> "Meditation Impromptu 01", "Midnight Tale", "Darkest Child", "Shadowlands 1 - Horizon", "Ossuary 6 - Air", "Volatile Reaction" e "The Descent", de Kevin MacLeod (incompetech.com). Licença Creative Commons BY 4.0.</li>
   <li><b>Arcanos:</b> ilustrações de Pamela Colman Smith para o tarô Rider-Waite-Smith (1909), em domínio público.</li>
   <li><b>Fontes:</b> Marcellus, Jost e IM Fell English SC (SIL Open Font License).</li>
   <li><b>3D:</b> Three.js (licença MIT).</li>

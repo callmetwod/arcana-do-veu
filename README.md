@@ -11,7 +11,7 @@ atacam sozinhas, e a sua build nasce das escolhas que faz.
 
 ## O que tem no jogo
 
-- 5 cartomantes (4 para desbloquear) e 5 entidades, escolhidas ou sorteadas
+- 5 cartomantes (4 para desbloquear) e 5 orixás (3 para desbloquear), escolhidos ou sorteados
 - 18 arcanos do tarô, ilustrados, com 9 combos
 - Tutorial guiado e Grimório com tudo o que combina
 - Trilha sonora para menu, partida e chefes
@@ -54,6 +54,11 @@ npm run check                      # formatação, lint e todos os testes
 
 Feito com JavaScript puro, [Three.js](https://threejs.org) e WebAudio, sem etapa de
 compilação. Desenvolvido com ajuda de IA (Claude).
+
+## Fluxo de trabalho
+
+A `main` é o que está publicado. Mudanças entram numa branch, passam pelos testes no
+pull request e só vão para a `main` depois de jogadas e aprovadas.
 
 ## Próximos passos
 

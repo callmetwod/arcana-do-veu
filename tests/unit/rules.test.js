@@ -63,8 +63,8 @@ test('combo desperta uma única vez', () => {
 
 test('desbloqueio depende do progresso', () => {
   const nico = CHARS.find((c) => c.id === 'nico');
-  assert.equal(rules.isUnlocked({ kills: 399 }, nico), false);
-  assert.equal(rules.isUnlocked({ kills: 400 }, nico), true);
+  assert.equal(rules.isUnlocked({ kills: 1499 }, nico), false);
+  assert.equal(rules.isUnlocked({ kills: 1500 }, nico), true);
 });
 
 test('recompensa considera vitória, sorte e noite', () => {

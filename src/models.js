@@ -116,14 +116,18 @@ export const MODEL = {
     v.c(2, 0, 2, 2, '#2a1a2e', -2).c(2, 0, 2, 2, '#2a1a2e', 2);
     v.c(10, 2, 2, 8, ch.robe).c(10, 2, 1, 8, gold).c(8, 4, 3, 6, ch.robe).c(6, 7, 3, 5, ch.robe);
     v.c(2, 7, 3, 1, gold, 0, 3);
-    v.c(1, 6, 4, 2, ch.robe, -4)
-      .c(1, 6, 4, 2, ch.robe, 4)
-      .c(1, 5, 1, 2, ch.skin, -4)
-      .c(1, 5, 1, 2, ch.skin, 4);
+    // Braços e cabelo usam coordenadas exatas: peças de 1 voxel centradas saem tortas.
+    for (const [arm, hand] of [
+      [-5, -5],
+      [3, 4],
+    ])
+      v.box(arm, 6, -1, 2, 4, 2, ch.robe)
+        .box(arm, 6, -1, 2, 1, 2, gold)
+        .box(hand, 5, -1, 1, 1, 2, ch.skin);
     v.c(8, 10, 6, 7, ch.skin);
     v.c(8, 11, 6, 1, ch.hair, 0, -4)
-      .c(1, 11, 5, 6, ch.hair, -4)
-      .c(1, 11, 5, 6, ch.hair, 4)
+      .box(-5, 11, -3, 1, 5, 6, ch.hair)
+      .box(4, 11, -3, 1, 5, 6, ch.hair)
       .c(8, 15, 1, 7, ch.hair);
     v.box(-2, 12, 3, 1, 2, 1, '#20101c')
       .box(1, 12, 3, 1, 2, 1, '#20101c')
@@ -131,10 +135,10 @@ export const MODEL = {
       .box(2, 11, 3, 1, 1, 1, '#e98a86');
     v.c(14, 16, 1, 12, ch.hat)
       .c(8, 17, 1, 8, gold)
-      .c(7, 18, 2, 7, ch.hat)
-      .c(5, 20, 2, 5, ch.hat)
-      .c(3, 22, 2, 3, ch.hat, 0, -1)
-      .c(1, 24, 2, 2, ch.hat, 1, -2);
+      .c(6, 18, 2, 6, ch.hat)
+      .c(4, 20, 2, 4, ch.hat)
+      .c(2, 22, 2, 2, ch.hat, 0, -1)
+      .c(2, 24, 2, 2, ch.hat, 1, -2);
     return v.geo(0.1);
   },
   ghost(c, eye = '#122b33') {

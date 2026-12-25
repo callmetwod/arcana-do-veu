@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { access } from 'node:fs/promises';
 import test from 'node:test';
-import { CARDS, COMBOS } from '../../src/data.js';
-import { cardArt, comboHint } from '../../src/grimoire.js';
+import { CARDS, COMBOS, HERBS } from '../../src/data.js';
+import { bathEffects, cardArt, comboHint } from '../../src/grimoire.js';
 import { STEPS, isReading, nextStep } from '../../src/tutorial.js';
 import { levelChanges } from '../../src/grimoire.js';
-import { xpForLevel } from '../../src/rules.js';
+import { bathFor, xpForLevel } from '../../src/rules.js';
 
 test('todo arcano participa de algum combo', () => {
   for (const id of Object.keys(CARDS)) {
@@ -48,4 +48,21 @@ test('cada nível pede mais experiência que o anterior', () => {
   assert.equal(xpForLevel(1), 5);
   for (let level = 2; level < 40; level++)
     assert.equal(xpForLevel(level) - xpForLevel(level - 1), 8);
+});
+
+test('o aviso de combo diferencia falta, despertar e já ativo', () => {
+  assert.match(comboHint({}, 'torre'), /Combina com/);
+  assert.match(comboHint({ lua: 1 }, 'torre'), /Desperta agora/);
+  assert.match(comboHint({ lua: 1, torre: 1 }, 'torre'), /já ativo/);
+});
+
+test('o banho descreve cada efeito com números', () => {
+  const herbs = Object.keys(HERBS);
+  for (const a of herbs)
+    for (const b of herbs) {
+      const { now, during } = bathEffects(bathFor(a, b));
+      assert.ok(now.length + during.length > 0);
+      assert.ok([...now, ...during].every((text) => !/undefined|NaN/.test(text)));
+    }
+  assert.deepEqual(bathEffects(bathFor('guine', 'guine')).during, ['+60% de dano']);
 });

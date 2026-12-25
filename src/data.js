@@ -45,7 +45,7 @@ export const CHARS = [
     base: { hp: 110, bathTime: 0.5 },
     start: {},
     herbs: 2,
-    need: ['baths', 4, 'Prepare 4 banhos'],
+    need: ['baths', 12, 'Prepare 12 banhos'],
   },
   {
     id: 'nico',
@@ -58,7 +58,7 @@ export const CHARS = [
     hair: '#54301c',
     base: { hp: 75, speed: 0.18, crit: 0.2 },
     start: {},
-    need: ['kills', 400, 'Liberte 400 espíritos'],
+    need: ['kills', 1500, 'Liberte 1500 espíritos'],
   },
   {
     id: 'morgana',
@@ -71,7 +71,7 @@ export const CHARS = [
     hair: '#e8e4f5',
     base: { hp: 90 },
     start: { roda: 1 },
-    need: ['boss1', 1, 'Derrote a Viúva do Véu'],
+    need: ['boss1', 3, 'Derrote a Viúva do Véu 3 vezes'],
   },
   {
     id: 'zulmira',
@@ -85,44 +85,48 @@ export const CHARS = [
     base: { hp: 130, speed: -0.1 },
     start: { temperanca: 1 },
     helpMul: 2,
-    need: ['helped', 5, 'Ajude 5 almas'],
+    need: ['helped', 10, 'Ajude 10 almas'],
   },
 ];
 
+// Orixás. Os ids são internos e não mudam com os nomes.
 export const ENTITIES = [
   {
     id: 'mare',
-    n: 'Mãe das Marés',
+    n: 'Iemanjá',
     c: '#4fc3ff',
     d: 'Cura 1 de vida por segundo. +15 de vida.',
     fx: { regen: 1, hp: 15 },
   },
   {
     id: 'brasa',
-    n: 'Senhora das Brasas',
+    n: 'Iansã',
     c: '#ff7a3d',
     d: 'Cartas queimam os espíritos ao longo do tempo.',
     fx: { burn: 0.45 },
   },
   {
     id: 'nevoa',
-    n: 'Tecelã da Névoa',
+    n: 'Nanã',
     c: '#c7b8ff',
     d: 'Cartas deixam lentos. 15% de chance de esquiva.',
+    need: ['boss1', 1, 'Derrote a Viúva do Véu'],
     fx: { slow: 0.3, dodge: 0.15 },
   },
   {
     id: 'raiz',
-    n: 'Guardião das Raízes',
+    n: 'Ossain',
     c: '#7ddc6f',
     d: 'Ervas surgem o dobro. Espinhos ferem quem toca.',
+    need: ['baths', 6, 'Prepare 6 banhos'],
     fx: { herbRate: 1, thorns: 14 },
   },
   {
     id: 'trovao',
-    n: 'Andarilho do Trovão',
-    c: '#ffe45c',
+    n: 'Xangô',
+    c: '#e5483f',
     d: 'Cartas saltam em raio para um segundo alvo.',
+    need: ['wins', 1, 'Vença uma partida'],
     fx: { chain: 1 },
   },
 ];

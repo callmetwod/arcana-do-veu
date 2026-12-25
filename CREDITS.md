@@ -4,13 +4,17 @@
 
 Faixas de Kevin MacLeod ([incompetech.com](https://incompetech.com)), sob a licença
 [Creative Commons BY 4.0](https://creativecommons.org/licenses/by/4.0/). Os arquivos foram
-recomprimidos para 96 kbps.
+recomprimidos para 80 kbps, com volume igualado.
 
-| Momento | Faixa             | Arquivo                     |
-| ------- | ----------------- | --------------------------- |
-| Menu    | Midnight Tale     | `assets/musica/menu.mp3`    |
-| Partida | Darkest Child     | `assets/musica/partida.mp3` |
-| Chefes  | Volatile Reaction | `assets/musica/chefe.mp3`   |
+| Momento | Faixa                   | Arquivo                       |
+| ------- | ----------------------- | ----------------------------- |
+| Menu    | Meditation Impromptu 01 | `assets/musica/menu-1.mp3`    |
+| Menu    | Midnight Tale           | `assets/musica/menu-2.mp3`    |
+| Partida | Darkest Child           | `assets/musica/partida-1.mp3` |
+| Partida | Shadowlands 1 - Horizon | `assets/musica/partida-2.mp3` |
+| Partida | Ossuary 6 - Air         | `assets/musica/partida-3.mp3` |
+| Chefes  | Volatile Reaction       | `assets/musica/chefe-1.mp3`   |
+| Chefes  | The Descent             | `assets/musica/chefe-2.mp3`   |
 
 ## Arcanos
 

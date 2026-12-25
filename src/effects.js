@@ -82,7 +82,7 @@ export function drawTexts(project, dt) {
   for (const q of texts) {
     q.t += dt;
     const [x, y] = project(q.x, q.y + q.t * 1.4, q.z);
-    const el = mark('num', x, y, String(q.s));
+    const el = mark('dmg', x, y, String(q.s));
     el.style.color = q.c;
     el.style.fontSize = q.size + 'px';
     el.style.opacity = Math.max(0, 1 - q.t / 0.7);
