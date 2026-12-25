@@ -31,6 +31,7 @@ const STAT_KEYS = [
   'orbit',
   'orbitMul',
   'moon',
+  'freeze',
   'burn',
   'slow',
   'dodge',
@@ -112,6 +113,52 @@ export const completesCombo = (cards, combo, id) =>
 
 export const newCombos = (cards, active) =>
   COMBOS.filter((combo) => !active.includes(combo) && combo.need.every((id) => cards[id]));
+
+// Números de cada ataque, já com os bônus da partida.
+export function weaponSpec(id, s) {
+  const haste = 1 + s.rate;
+  const power = 1 + s.dmg;
+  const specs = {
+    cartas: {
+      cooldown: 0.62 / haste,
+      damage: 13,
+      amount: 1 + s.count,
+      pierce: s.pierce,
+      life: 0.75 + s.range * 0.09,
+    },
+    defumacao: {
+      cooldown: 1.9 / haste,
+      damage: 9,
+      amount: 1 + s.count,
+      radius: 1.5 + s.range * 0.2,
+      duration: 2.8 + s.pierce * 0.6,
+      drift: s.homing * 0.25,
+    },
+    dados: {
+      cooldown: 1.05 / haste,
+      damage: 13,
+      amount: 1 + s.count,
+      bounces: 1 + s.pierce,
+      reach: 7 + s.range,
+    },
+    orbita: {
+      cooldown: 0.4 / haste,
+      damage: 21,
+      amount: 3 + s.count + s.orbit,
+      radius: 2 + s.range * 0.2,
+      size: 0.5 + s.pierce * 0.12,
+      spin: 3.4 * (1 + s.rate * 0.5 + s.orbitMul * 0.6),
+    },
+    arruda: {
+      cooldown: 1.1 / haste,
+      damage: 22,
+      amount: 1 + s.count,
+      reach: 3.1 + s.range * 0.3,
+      arc: Math.min(Math.PI, 1.2 + s.pierce * 0.25),
+    },
+  };
+  return { ...specs[id], damage: specs[id].damage * power };
+}
 
 // Sorteia até 3 arcanos. Os que você já tem, ou que fecham um combo, pesam mais.
 export function drawArcana(cards, random = Math.random) {

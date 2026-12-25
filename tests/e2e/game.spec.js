@@ -126,10 +126,15 @@ test('o tutorial avança conforme o jogador aprende', async ({ page }) => {
   await page.locator('[data-id=mare]').tap();
   const coach = page.locator('#coach');
   await expect(coach).toContainText('Ande');
+  // Enquanto a explicação está aberta, o relógio não anda.
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => window.arcana.run.t)).toBe(0);
+  await page.getByRole('button', { name: 'Entendi, vou fazer' }).tap();
+  await expect(coach).toContainText('Agora faça');
   await page.evaluate(() => {
     window.arcana.run.moved = 6;
   });
-  await expect(coach).toContainText('As cartas lutam sozinhas');
+  await expect(coach).toContainText('Seu ataque age sozinho');
   await page.getByRole('button', { name: 'Pular tutorial' }).tap();
   await expect(coach).toBeHidden();
   expect(await page.evaluate(() => window.arcana.save.tutorial)).toBe(true);
@@ -212,4 +217,167 @@ test('bênçãos começam trancadas e a vitória libera uma', async ({ page }) =
   await page.locator('[data-id=mare]').tap();
   await page.evaluate(() => window.arcana.endRun(true));
   await expect(page.locator('#screen')).toContainText('Nova bênção: Xangô');
+});
+
+const HERO_IDS = ['celeste', 'benedita', 'nico', 'morgana', 'zulmira'];
+
+test('cada personagem ataca de um jeito e causa dano', async ({ page }) => {
+  await page.evaluate(() => {
+    const progress = { tutorial: true, kills: 9999, baths: 99, helped: 99, boss1: 9, wins: 9 };
+    localStorage.setItem('arcana-veu-v1', JSON.stringify(progress));
+  });
+  for (const id of HERO_IDS) {
+    await page.reload();
+    await enter(page);
+    await page.getByRole('button', { name: 'Atravessar o Véu' }).tap();
+    await page.locator(`[data-id=${id}]`).tap();
+    await page.locator('[data-id=mare]').tap();
+    const kills = await page.evaluate(() => {
+      const game = window.arcana;
+      for (let step = 0; step < 30 * 25 && game.state !== 'end'; step++) {
+        if (game.state === 'level') game.resume();
+        game.run.pending = 0;
+        game.run.hp = game.run.s.hp;
+        game.update(1 / 30);
+        game.updateFx(1 / 30);
+      }
+      return game.run.kills;
+    });
+    expect(kills, id).toBeGreaterThan(3);
+  }
+});
+
+test('os gráficos podem ficar leves nos ajustes', async ({ browser }) => {
+  // Tela densa, como a de um celular de verdade.
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 760 },
+    deviceScaleFactor: 2,
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await open(page);
+  const width = () => page.evaluate(() => document.getElementById('three').width);
+  await page.getByRole('button', { name: 'Ajustes' }).tap();
+  const sharp = await width();
+  await page.getByRole('button', { name: /Gráficos/ }).tap();
+  await page.getByRole('button', { name: /Gráficos/ }).tap();
+  await expect(page.getByRole('button', { name: /Gráficos/ })).toContainText('leve');
+  expect(await width()).toBeLessThan(sharp);
+  await context.close();
+});
+
+test('o Enforcado congela e a Lua confunde', async ({ page }) => {
+  await startRun(page);
+  const seen = await page.evaluate(() => {
+    const game = window.arcana;
+    game.takeCard('enforcado');
+    game.takeCard('lua');
+    const found = { frozen: false, confused: false };
+    for (let step = 0; step < 30 * 40; step++) {
+      if (game.state === 'level') game.resume();
+      game.run.pending = 0;
+      game.run.hp = game.run.s.hp;
+      // Mantém os espíritos ao lado da personagem, para o efeito alcançá-los.
+      for (const e of game.enemies) {
+        e.hp = 1e6;
+        e.m.position.set(game.player.position.x + 2, 0, game.player.position.z);
+      }
+      game.update(1 / 30);
+      found.frozen ||= game.enemies.some((e) => e.frozen > 0);
+      found.confused ||= game.enemies.some((e) => e.confused > 0);
+    }
+    return found;
+  });
+  expect(seen).toEqual({ frozen: true, confused: true });
+});
+
+test('o chefe chega sozinho e pode ser vencido sem arcanos', async ({ page }) => {
+  await startRun(page);
+  const result = await page.evaluate(() => {
+    const game = window.arcana;
+    const run = game.run;
+    run.t = 120;
+    game.update(1 / 30);
+    const arrived = game.enemies.length;
+    let crowd = 0;
+    for (let step = 0; step < 30 * 120 && run.boss; step++) {
+      if (game.state === 'level') game.resume();
+      run.pending = 0;
+      run.hp = run.s.hp;
+      // Fica perto da chefe, como quem dá a volta nela.
+      game.player.position.set(run.boss.m.position.x + 4, 0, run.boss.m.position.z);
+      game.update(1 / 30);
+      crowd = Math.max(crowd, game.enemies.length);
+    }
+    return { arrived, crowd, alive: Boolean(run.boss) };
+  });
+  expect(result.arrived).toBe(1);
+  expect(result.crowd).toBeLessThanOrEqual(12);
+  expect(result.alive).toBe(false);
+});
+
+test('a fase só acaba depois de purificar o local', async ({ page }) => {
+  await startRun(page);
+  const result = await page.evaluate(() => {
+    const game = window.arcana;
+    const run = game.run;
+    run.t = 270;
+    run.bossN = 1;
+    game.update(1 / 30);
+    run.boss.hp = 1;
+    let left = 0;
+    for (let step = 0; step < 30 * 90 && game.state !== 'end'; step++) {
+      if (game.state === 'level') game.resume();
+      run.pending = 0;
+      run.hp = run.s.hp;
+      const target = run.boss || game.enemies[0];
+      if (target) game.player.position.set(target.m.position.x + 3, 0, target.m.position.z);
+      game.update(1 / 30);
+      if (run.purify && !left) left = game.enemies.length;
+    }
+    return { left, remaining: game.enemies.length, won: run.won };
+  });
+  expect(result.left).toBeGreaterThan(5);
+  expect(result.remaining).toBe(0);
+  expect(result.won).toBe(true);
+});
+
+test('o nome entra no ranking ao fim da partida', async ({ page }) => {
+  await startRun(page);
+  await page.evaluate(() => window.arcana.endRun(false));
+  await page.getByRole('textbox', { name: 'Seu nome' }).fill('Bia');
+  await page.getByRole('button', { name: 'Entrar no ranking' }).tap();
+  await expect(page.locator('#placed')).toContainText('1º lugar no ranking da Noite 1');
+  await page.getByRole('button', { name: 'Menu' }).tap();
+  await page.getByRole('button', { name: 'Ranking' }).tap();
+  await expect(page.locator('.board')).toContainText('Bia');
+});
+
+test('no modo infinito os chefes voltam e não há vitória', async ({ page }) => {
+  await page.getByRole('button', { name: /Modo/ }).tap();
+  await startRun(page);
+  const result = await page.evaluate(() => {
+    const game = window.arcana;
+    const run = game.run;
+    run.t = 270;
+    run.bossN = 1;
+    game.update(1 / 30);
+    run.boss.hp = 0.1;
+    const bosses = [];
+    for (let step = 0; step < 30 * 200 && bosses.length < 1; step++) {
+      if (game.state === 'level') game.resume();
+      run.pending = 0;
+      run.hp = run.s.hp;
+      if (run.boss) {
+        game.player.position.set(run.boss.m.position.x + 3, 0, run.boss.m.position.z);
+        if (run.cycle) bosses.push(run.boss.max);
+      }
+      game.update(1 / 30);
+    }
+    return { bosses, won: Boolean(run.won), inf: run.inf };
+  });
+  expect(result.inf).toBe(true);
+  expect(result.won).toBe(false);
+  expect(result.bosses[0]).toBeGreaterThan(700);
 });

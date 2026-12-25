@@ -1,5 +1,5 @@
 // Textos do Grimório e das cartas: o que combina com o quê.
-import { BATHS, CARDS, COMBOS, CRYSTALS, HERBS } from './data.js';
+import { BATHS, CARDS, COMBOS, CRYSTALS, HERBS, WEAPONS } from './data.js';
 
 export const cardArt = (id) => `assets/arcanos/${id}.webp`;
 
@@ -7,19 +7,20 @@ export const combosOf = (id) => COMBOS.filter((combo) => combo.need.includes(id)
 
 export const partnerOf = (combo, id) => combo.need.find((other) => other !== id);
 
-// Linha mostrada ao escolher um arcano: já ativo, pronto para despertar ou a buscar.
+// Linha mostrada ao escolher um arcano, com a carta que faz par.
 export function comboHint(cards, id) {
   return combosOf(id)
     .map((combo) => {
       const partner = partnerOf(combo, id);
+      const name = CARDS[partner].n;
       let state = 'missing';
       if (cards[partner]) state = cards[id] ? 'active' : 'ready';
       const text = {
-        missing: `Combina com <b>${CARDS[partner].n}</b><br><small>${combo.n}: ${combo.d}</small>`,
-        ready: `Desperta agora <b>${combo.n}</b><br><small>${combo.d}</small>`,
-        active: `Combo já ativo: <b>${combo.n}</b>`,
+        missing: `Combina com <b>${name}</b>, que você <b>ainda não tem</b><br><small>${combo.n}: ${combo.d}</small>`,
+        ready: `<b>Combo disponível!</b> Você já tem <b>${name}</b><br><small>Aceite para despertar ${combo.n}: ${combo.d}</small>`,
+        active: `Combo já ativo: <b>${combo.n}</b>, com <b>${name}</b>`,
       }[state];
-      return `<p class="hint ${state}">${text}</p>`;
+      return `<div class="hint ${state}"><img src="${cardArt(partner)}" alt="${name}"><p>${text}</p></div>`;
     })
     .join('');
 }
@@ -30,12 +31,15 @@ const plus = (v) => `+${number(v)}`;
 
 // O que cada arcano muda, calculado com os mesmos valores usados na partida.
 const CHANGES = {
-  louco: [['Inimigos atravessados', (l) => plus(l)]],
+  louco: [['Atravessa inimigos', (l) => plus(l)]],
   mago: [
-    ['Força da perseguição', (l) => number(l)],
+    ['Velocidade de ataque', (l) => percent(l * 0.14)],
     ['Alcance', (l) => plus(l * 0.8)],
   ],
-  imperatriz: [['Vida máxima', (l) => plus(l * 25)]],
+  imperatriz: [
+    ['Vida máxima', (l) => plus(l * 25)],
+    ['Alcance de coleta', (l) => percent(l * 0.25)],
+  ],
   amantes: [['Chance de curar', (l) => percent(l * 0.08)]],
   carro: [['Velocidade', (l) => percent(l * 0.1)]],
   forca: [['Dano', (l) => percent(l * 0.22)]],
@@ -44,30 +48,72 @@ const CHANGES = {
     ['Raio', (l) => number(1.5 + l * 0.25)],
   ],
   roda: [['Cartas em órbita', (l) => number(l + 1)]],
-  justica: [['Chance de crítico', (l) => percent(l * 0.1)]],
+  justica: [['Chance de golpe forte', (l) => percent(l * 0.1)]],
   enforcado: [
-    ['Alcance de coleta', (l) => percent(l * 0.6)],
-    ['Experiência', (l) => percent(l * 0.1)],
+    ['Congela a cada', (l) => `${9 - l} s`],
+    ['Tempo congelado', (l) => `${number(1 + l * 0.4)} s`],
   ],
-  morte: [['Executa abaixo de', (l) => `${l * 10}% de vida`]],
+  morte: [['Derruba quem tem menos de', (l) => `${l * 10}% de vida`]],
   temperanca: [['Escudos', (l) => number(l)]],
   diabo: [
     ['Dano', (l) => percent(l * 0.4)],
     ['Vida máxima', (l) => `-${l * 15}`],
   ],
-  torre: [['Raios por vez', (l) => number(l)]],
-  estrela: [['Velocidade de ataque', (l) => percent(l * 0.18)]],
-  lua: [['Raio do luar', (l) => number(3 + l * 0.7)]],
+  torre: [['Raios que caem', (l) => number(l)]],
+  estrela: [['Vida por segundo', (l) => plus(l * 0.7)]],
+  lua: [
+    ['Raio do luar', (l) => number(4 + l * 0.7)],
+    ['Chance de confundir', (l) => `${35 + l * 15}%`],
+  ],
   sol: [
     ['Dano da explosão', (l) => number(16 * (1 + l * 0.35))],
     ['Raio', (l) => number(2.6 + l * 0.45)],
   ],
-  mundo: [['Cartas por lance', (l) => number(l + 1)]],
+  mundo: [['Cartas jogadas', (l) => number(l + 1)]],
 };
 
+// O Louco, O Mago e O Mundo mudam coisas diferentes em cada ataque.
+const BY_WEAPON = {
+  defumacao: {
+    louco: [['Duração da fumaça', (l) => `${number(2.8 + l * 0.6)} s`]],
+    mago: [
+      ['Velocidade de ataque', (l) => percent(l * 0.14)],
+      ['Raio da nuvem', (l) => number(1.5 + l * 0.16)],
+    ],
+    mundo: [['Nuvens criadas', (l) => number(l + 1)]],
+  },
+  dados: {
+    louco: [['Ricochetes', (l) => number(l + 1)]],
+    mago: [
+      ['Velocidade de ataque', (l) => percent(l * 0.14)],
+      ['Alcance', (l) => plus(l * 0.8)],
+    ],
+    mundo: [['Dados jogados', (l) => number(l + 1)]],
+  },
+  orbita: {
+    louco: [['Área de corte', (l) => percent(l * 0.3)]],
+    mago: [
+      ['Velocidade de ataque', (l) => percent(l * 0.14)],
+      ['Raio da órbita', (l) => number(2 + l * 0.16)],
+    ],
+    mundo: [['Cartas girando', (l) => number(l + 3)]],
+    roda: [['Cartas girando', (l) => number(l + 4)]],
+  },
+  arruda: {
+    louco: [['Abertura do golpe', (l) => `${Math.round(((1.2 + l * 0.25) * 360) / Math.PI)}°`]],
+    mago: [
+      ['Velocidade de ataque', (l) => percent(l * 0.14)],
+      ['Alcance do golpe', (l) => number(3.1 + l * 0.24)],
+    ],
+    mundo: [['Golpes dados', (l) => number(l + 1)]],
+  },
+};
+
+export const cardText = (id, weapon) => WEAPONS[weapon].extra[id] || CARDS[id].d;
+
 // level é o nível que a carta tem agora; 0 quer dizer arcano novo.
-export const levelChanges = (id, level) =>
-  CHANGES[id].map(([label, value]) => ({
+export const levelChanges = (id, level, weapon = 'cartas') =>
+  (BY_WEAPON[weapon]?.[id] || CHANGES[id]).map(([label, value]) => ({
     label,
     from: level ? value(level) : null,
     to: value(level + 1),
@@ -89,8 +135,8 @@ const BUFFS = {
 const EXTRAS = {
   nova: { now: 'Explosão que fere todos os espíritos próximos' },
   heal: { now: 'Cura mais 25% da vida' },
-  essence: { now: 'Puxa toda a essência do mapa' },
-  fury: { during: '+1 carta por lance' },
+  pull: { now: 'Puxa todos os itens do mapa' },
+  fury: { during: '+1 carta, dado, nuvem ou golpe' },
 };
 const INSTANT = ['heal', 'shield'];
 
@@ -120,7 +166,7 @@ const arcana = () =>
       const partners = combosOf(id)
         .map((combo) => CARDS[partnerOf(combo, id)].n)
         .join(', ');
-      return `<div class="entry"><img src="${cardArt(id)}" alt="" loading="lazy"><div><b>${card.num} · ${card.n}</b><small>${card.d}<br>Combina com: ${partners}</small></div></div>`;
+      return `<div class="entry"><img src="${cardArt(id)}" alt="" loading="lazy"><div><b>${card.num} · ${card.n}</b><small>${card.d}<br><i>No tarô: ${card.tarot}.</i><br>Combina com: ${partners}</small></div></div>`;
     })
     .join('');
 
@@ -157,12 +203,13 @@ export const PAGES = {
 
 export const HOW_TO = `<ul class="howto">
   <li><b>Andar:</b> arraste o dedo na tela, ou use WASD e setas.</li>
-  <li><b>Lutar:</b> as cartas atacam o inimigo mais próximo sozinhas.</li>
-  <li><b>Nível:</b> pegue essências azuis e escolha um arcano.</li>
+  <li><b>Lutar:</b> o ataque é automático, e cada personagem tem o seu.</li>
+  <li><b>Nível:</b> pegue os pontos de experiência azuis e escolha um arcano.</li>
   <li><b>Banho:</b> com duas ervas, toque em "Preparar banho". Há recarga depois do efeito.</li>
   <li><b>Almas:</b> com a erva pedida, fique 4 segundos dentro do círculo.</li>
   <li><b>Combos:</b> pares de arcanos que despertam um poder extra.</li>
-  <li><b>Vitória:</b> derrote a Viúva (2:00) e o Colecionador (4:30).</li>
+  <li><b>Modo infinito:</b> os chefes voltam cada vez mais fortes. Vale o tempo que você resistir.</li>
+  <li><b>Vitória:</b> derrote a Viúva (2:00) e o Colecionador (4:30), depois purifique o local acabando com os espíritos que sobrarem.</li>
 </ul>`;
 
 export const CREDITS = `<ul class="howto">

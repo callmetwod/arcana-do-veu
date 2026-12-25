@@ -15,13 +15,63 @@ export const BATHS = {
   // combinações especiais
   'arruda+guine': { n: 'Banho de Descarrego', extra: 'nova', d: 'e expurga tudo ao redor' },
   'alecrim+lavanda': { n: 'Banho do Renovo', extra: 'heal', d: 'e cura mais 25%' },
-  'guine+manjericao': { n: 'Banho da Fartura', extra: 'essence', d: 'e atrai toda a essência' },
-  'alecrim+guine': { n: 'Banho da Fúria', extra: 'fury', d: 'e +1 carta por lance' },
+  'guine+manjericao': { n: 'Banho da Fartura', extra: 'pull', d: 'e puxa todos os itens do mapa' },
+  'alecrim+guine': { n: 'Banho da Fúria', extra: 'fury', d: 'e reforça o ataque em +1' },
+};
+
+// Cada personagem ataca de um jeito. "extra" diz o que O Louco, O Mago e O Mundo mudam nele.
+export const WEAPONS = {
+  cartas: {
+    n: 'Cartas arremessadas',
+    d: 'Arremessa cartas no espírito mais próximo.',
+    extra: {
+      louco: 'Cartas atravessam +1 inimigo',
+      mago: 'Ataca mais rápido, persegue o alvo e alcança mais longe',
+      mundo: 'Joga +1 carta de cada vez',
+    },
+  },
+  defumacao: {
+    n: 'Defumação',
+    d: 'Nuvens de ervas queimando ferem quem fica dentro.',
+    extra: {
+      louco: 'A fumaça dura mais',
+      mago: 'Defuma mais rápido, em nuvens maiores que seguem os espíritos',
+      mundo: '+1 nuvem por vez',
+    },
+  },
+  dados: {
+    n: 'Dados viciados',
+    d: 'Um dado que ricocheteia de um espírito para outro.',
+    extra: {
+      louco: 'O dado ricocheteia +1 vez',
+      mago: 'Joga mais rápido e alcança mais longe',
+      mundo: 'Joga +1 dado de cada vez',
+    },
+  },
+  orbita: {
+    n: 'Cartas em órbita',
+    d: 'Cartas giram ao redor e cortam o que encostar.',
+    extra: {
+      louco: 'Cartas cortam uma área maior',
+      mago: 'A órbita fica mais larga e os golpes mais rápidos',
+      mundo: '+1 carta girando',
+    },
+  },
+  arruda: {
+    n: 'Galho de arruda',
+    d: 'Benze de perto: golpe largo que empurra os espíritos.',
+    extra: {
+      louco: 'O golpe fica mais largo',
+      mago: 'Benze mais rápido e alcança mais longe',
+      mundo: '+1 golpe, em outra direção',
+    },
+  },
 };
 
 export const CHARS = [
   {
     id: 'celeste',
+    weapon: 'cartas',
     n: 'Celeste',
     role: 'A Aprendiz',
     d: 'Equilibrada. Começa com 1 nova sorte por partida.',
@@ -35,6 +85,7 @@ export const CHARS = [
   },
   {
     id: 'benedita',
+    weapon: 'defumacao',
     n: 'Benedita',
     role: 'A Erveira',
     d: 'Banhos duram 50% mais. Começa com 2 ervas.',
@@ -49,6 +100,7 @@ export const CHARS = [
   },
   {
     id: 'nico',
+    weapon: 'dados',
     n: 'Nico',
     role: 'O Trapaceiro',
     d: 'Rápido e certeiro, porém frágil. Crítico alto.',
@@ -62,19 +114,21 @@ export const CHARS = [
   },
   {
     id: 'morgana',
+    weapon: 'orbita',
     n: 'Morgana',
     role: 'A Oráculo',
-    d: 'Começa com a Roda da Fortuna girando ao redor.',
+    d: 'Luta de perto, com as cartas girando ao redor.',
     hat: '#101018',
     robe: '#3a3fb0',
     skin: '#c98a62',
     hair: '#e8e4f5',
     base: { hp: 90 },
-    start: { roda: 1 },
+    start: {},
     need: ['boss1', 3, 'Derrote a Viúva do Véu 3 vezes'],
   },
   {
     id: 'zulmira',
+    weapon: 'arruda',
     n: 'Vó Zulmira',
     role: 'A Benzedeira',
     d: 'Começa protegida. Ajudar almas rende o dobro.',
@@ -102,14 +156,14 @@ export const ENTITIES = [
     id: 'brasa',
     n: 'Iansã',
     c: '#ff7a3d',
-    d: 'Cartas queimam os espíritos ao longo do tempo.',
+    d: 'Seu ataque queima os espíritos ao longo do tempo.',
     fx: { burn: 0.45 },
   },
   {
     id: 'nevoa',
     n: 'Nanã',
     c: '#c7b8ff',
-    d: 'Cartas deixam lentos. 15% de chance de esquiva.',
+    d: 'Seu ataque deixa lentos. 15% de chance de esquiva.',
     need: ['boss1', 1, 'Derrote a Viúva do Véu'],
     fx: { slow: 0.3, dodge: 0.15 },
   },
@@ -125,7 +179,7 @@ export const ENTITIES = [
     id: 'trovao',
     n: 'Xangô',
     c: '#e5483f',
-    d: 'Cartas saltam em raio para um segundo alvo.',
+    d: 'Seu ataque salta em raio para um segundo alvo.',
     need: ['wins', 1, 'Vença uma partida'],
     fx: { chain: 1 },
   },
@@ -136,27 +190,31 @@ export const CARDS = {
   louco: {
     num: '0',
     n: 'O Louco',
+    tarot: 'começos, liberdade e o salto no desconhecido',
     max: 3,
-    d: 'Cartas atravessam +1 inimigo',
+    d: 'Seu ataque atravessa, dura ou alcança mais',
     fx: (l) => ({ pierce: l }),
   },
   mago: {
     num: 'I',
     n: 'O Mago',
+    tarot: 'vontade, foco e poder de realizar',
     max: 3,
-    d: 'Cartas perseguem o alvo e voam mais longe',
-    fx: (l) => ({ homing: l * 2.5, range: l * 0.8 }),
+    d: 'Ataca mais rápido e alcança mais longe',
+    fx: (l) => ({ homing: l * 2.5, range: l * 0.8, rate: l * 0.14 }),
   },
   imperatriz: {
     num: 'III',
     n: 'A Imperatriz',
+    tarot: 'abundância, cuidado e fertilidade',
     max: 4,
-    d: '+25 de vida máxima e cura',
-    fx: (l) => ({ hp: l * 25 }),
+    d: '+25 de vida máxima, cura e atrai itens',
+    fx: (l) => ({ hp: l * 25, magnet: l * 0.25 }),
   },
   amantes: {
     num: 'VI',
     n: 'Os Enamorados',
+    tarot: 'amor, união e escolhas',
     max: 3,
     d: 'Chance de curar ao libertar espíritos',
     fx: (l) => ({ leech: l * 0.08 }),
@@ -164,14 +222,23 @@ export const CARDS = {
   carro: {
     num: 'VII',
     n: 'O Carro',
+    tarot: 'vitória, movimento e determinação',
     max: 4,
     d: '+10% de velocidade',
     fx: (l) => ({ speed: l * 0.1 }),
   },
-  forca: { num: 'VIII', n: 'A Força', max: 5, d: '+22% de dano', fx: (l) => ({ dmg: l * 0.22 }) },
+  forca: {
+    num: 'VIII',
+    n: 'A Força',
+    tarot: 'coragem e força interior',
+    max: 5,
+    d: '+22% de dano',
+    fx: (l) => ({ dmg: l * 0.22 }),
+  },
   eremita: {
     num: 'IX',
     n: 'O Eremita',
+    tarot: 'recolhimento e a luz que guia por dentro',
     max: 4,
     d: 'Aura de lanterna que fere quem chega perto',
     fx: (l) => ({ aura: l }),
@@ -179,6 +246,7 @@ export const CARDS = {
   roda: {
     num: 'X',
     n: 'Roda da Fortuna',
+    tarot: 'ciclos, sorte e mudança',
     max: 4,
     d: 'Cartas orbitam você',
     fx: (l) => ({ orbit: l + 1 }),
@@ -186,20 +254,23 @@ export const CARDS = {
   justica: {
     num: 'XI',
     n: 'A Justiça',
+    tarot: 'equilíbrio, verdade e decisão',
     max: 4,
-    d: '+10% de chance de crítico',
+    d: '+10% de chance de golpe forte',
     fx: (l) => ({ crit: l * 0.1 }),
   },
   enforcado: {
     num: 'XII',
     n: 'O Enforcado',
+    tarot: 'pausa, suspensão e um novo olhar',
     max: 3,
-    d: 'Atrai essência de mais longe e rende mais',
-    fx: (l) => ({ magnet: l * 0.6, xp: l * 0.1 }),
+    d: 'Congela os espíritos próximos de tempos em tempos',
+    fx: (l) => ({ freeze: l }),
   },
   morte: {
     num: 'XIII',
     n: 'A Morte',
+    tarot: 'fim de um ciclo e transformação',
     max: 3,
     d: 'Executa espíritos com pouca vida',
     fx: (l) => ({ execute: l * 0.1 }),
@@ -207,6 +278,7 @@ export const CARDS = {
   temperanca: {
     num: 'XIV',
     n: 'A Temperança',
+    tarot: 'equilíbrio, paciência e proteção',
     max: 3,
     d: 'Um escudo que se renova',
     fx: (l) => ({ ward: l }),
@@ -214,6 +286,7 @@ export const CARDS = {
   diabo: {
     num: 'XV',
     n: 'O Diabo',
+    tarot: 'tentação e apego: poder com um preço',
     max: 2,
     d: '+40% de dano, mas -15 de vida máxima',
     fx: (l) => ({ dmg: l * 0.4, hp: -l * 15 }),
@@ -221,6 +294,7 @@ export const CARDS = {
   torre: {
     num: 'XVI',
     n: 'A Torre',
+    tarot: 'ruptura súbita que derruba o que está de pé',
     max: 4,
     d: 'Raios caem sobre os inimigos',
     fx: (l) => ({ bolt: l }),
@@ -228,25 +302,35 @@ export const CARDS = {
   estrela: {
     num: 'XVII',
     n: 'A Estrela',
+    tarot: 'esperança, cura e renovação',
     max: 4,
-    d: '+18% de velocidade de ataque',
-    fx: (l) => ({ rate: l * 0.18 }),
+    d: 'Recupera vida sem parar',
+    fx: (l) => ({ regen: l * 0.7 }),
   },
   lua: {
     num: 'XVIII',
     n: 'A Lua',
+    tarot: 'ilusão, intuição e confusão',
     max: 3,
-    d: 'Luar que deixa os inimigos lentos',
+    d: 'Luar que confunde os espíritos',
     fx: (l) => ({ moon: l }),
   },
   sol: {
     num: 'XIX',
     n: 'O Sol',
+    tarot: 'alegria, sucesso e vitalidade',
     max: 4,
     d: 'Explosões solares periódicas',
     fx: (l) => ({ nova: l }),
   },
-  mundo: { num: 'XXI', n: 'O Mundo', max: 3, d: '+1 carta por lance', fx: (l) => ({ count: l }) },
+  mundo: {
+    num: 'XXI',
+    n: 'O Mundo',
+    tarot: 'conclusão e totalidade',
+    max: 3,
+    d: '+1 carta, dado, nuvem ou golpe',
+    fx: (l) => ({ count: l }),
+  },
 };
 export const COMBOS = [
   { n: 'Tempestade Lunar', need: ['torre', 'lua'], d: 'Raios em dobro', fx: { boltMul: 1 } },
@@ -256,7 +340,12 @@ export const COMBOS = [
     d: 'Explosões maiores e execução forte',
     fx: { novaArea: 0.6, execute: 0.12 },
   },
-  { n: 'Baralho Infinito', need: ['mundo', 'louco'], d: '+2 de perfuração', fx: { pierce: 2 } },
+  {
+    n: 'Baralho Infinito',
+    need: ['mundo', 'louco'],
+    d: 'O Louco vale 2 níveis a mais',
+    fx: { pierce: 2 },
+  },
   {
     n: 'Ciclo da Sorte',
     need: ['roda', 'justica'],
@@ -285,8 +374,8 @@ export const COMBOS = [
   {
     n: 'Alquimia',
     need: ['mago', 'temperanca'],
-    d: 'Um escudo extra e cartas certeiras',
-    fx: { ward: 1, homing: 3 },
+    d: 'Um escudo extra e mais alcance',
+    fx: { ward: 1, range: 1.5 },
   },
 ];
 export const CRYSTALS = {
@@ -295,7 +384,7 @@ export const CRYSTALS = {
   citrino: {
     n: 'Citrino',
     c: '#ffd23f',
-    d: '+25% de moedas e essência',
+    d: '+25% de moedas e experiência',
     fx: { coin: 0.25, xp: 0.15 },
   },
   turmalina: { n: 'Turmalina', c: '#4a4f66', d: '-12% de dano recebido', fx: { armor: 0.12 } },

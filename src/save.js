@@ -1,5 +1,6 @@
 // Progresso: localStorage + código de save para trocar de aparelho.
 import { ALTAR, CHARS, COMBOS, ENTITIES } from './data.js';
+import { cleanName, sanitizeScores } from './ranking.js';
 
 export const SAVE_KEY = 'arcana-veu-v1';
 const PREFIX = 'AV1';
@@ -18,6 +19,11 @@ export const freshSave = () => ({
   altar: {},
   mute: false,
   music: true,
+  quality: 'auto',
+  name: '',
+  infinite: false,
+  scores: [],
+  slow: false,
   tutorial: false,
   combos: [],
   char: 'celeste',
@@ -44,6 +50,11 @@ export function sanitize(input) {
   save.mute = input.mute === true;
   save.music = input.music !== false;
   save.tutorial = input.tutorial === true;
+  if (['auto', 'alta', 'leve'].includes(input.quality)) save.quality = input.quality;
+  save.slow = input.slow === true;
+  save.name = cleanName(input.name);
+  save.infinite = input.infinite === true;
+  save.scores = sanitizeScores(input.scores);
   if (Array.isArray(input.combos)) {
     save.combos = COMBOS.map((c) => c.n).filter((name) => input.combos.includes(name));
   }
