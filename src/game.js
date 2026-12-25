@@ -295,7 +295,7 @@ const TYPES = {
   wisp: { hp: 12, sp: 3.1, dmg: 7, r: 0.4, xp: 1, g: MODEL.wisp },
   brute: { hp: 85, sp: 1.1, dmg: 18, r: 0.8, xp: 4, g: MODEL.brute },
   crier: { hp: 35, sp: 1.4, dmg: 8, r: 0.55, xp: 2, g: MODEL.crier, shoot: 3.2 },
-  widow: { hp: 950, sp: 1.2, dmg: 20, r: 1.4, xp: 30, g: MODEL.widow, boss: 'A Viúva do Véu' },
+  widow: { hp: 800, sp: 1.2, dmg: 20, r: 1.4, xp: 30, g: MODEL.widow, boss: 'A Viúva do Véu' },
   collector: {
     hp: 3600,
     sp: 1.5,
