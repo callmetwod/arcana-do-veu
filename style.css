@@ -620,6 +620,9 @@ textarea {
   padding-top: 6px;
   margin-top: 8px;
 }
+.reading .hint.active {
+  opacity: 0.65;
+}
 .reading .hint.ready {
   color: var(--wine);
 }

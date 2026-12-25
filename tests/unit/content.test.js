@@ -49,3 +49,9 @@ test('cada nível pede mais experiência que o anterior', () => {
   for (let level = 2; level < 40; level++)
     assert.equal(xpForLevel(level) - xpForLevel(level - 1), 8);
 });
+
+test('o aviso de combo diferencia falta, despertar e já ativo', () => {
+  assert.match(comboHint({}, 'torre'), /Combina com/);
+  assert.match(comboHint({ lua: 1 }, 'torre'), /Desperta agora/);
+  assert.match(comboHint({ lua: 1, torre: 1 }, 'torre'), /já ativo/);
+});

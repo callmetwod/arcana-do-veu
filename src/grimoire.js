@@ -7,13 +7,19 @@ export const combosOf = (id) => COMBOS.filter((combo) => combo.need.includes(id)
 
 export const partnerOf = (combo, id) => combo.need.find((other) => other !== id);
 
-// Linha "Combina com…" mostrada ao escolher um arcano.
+// Linha mostrada ao escolher um arcano: já ativo, pronto para despertar ou a buscar.
 export function comboHint(cards, id) {
   return combosOf(id)
     .map((combo) => {
       const partner = partnerOf(combo, id);
-      const has = Boolean(cards[partner]);
-      return `<p class="hint ${has ? 'ready' : ''}">${has ? 'Desperta agora' : 'Combina com'} <b>${has ? combo.n : CARDS[partner].n}</b><br><small>${has ? combo.d : `${combo.n}: ${combo.d}`}</small></p>`;
+      let state = 'missing';
+      if (cards[partner]) state = cards[id] ? 'active' : 'ready';
+      const text = {
+        missing: `Combina com <b>${CARDS[partner].n}</b><br><small>${combo.n}: ${combo.d}</small>`,
+        ready: `Desperta agora <b>${combo.n}</b><br><small>${combo.d}</small>`,
+        active: `Combo já ativo: <b>${combo.n}</b>`,
+      }[state];
+      return `<p class="hint ${state}">${text}</p>`;
     })
     .join('');
 }
