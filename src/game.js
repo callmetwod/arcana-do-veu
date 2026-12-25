@@ -4,7 +4,7 @@ import { MODEL } from './models.js';
 import * as rules from './rules.js';
 import { exportCode, importCode, loadSave, storeSave } from './save.js';
 import { beep, chord, initAudio } from './audio.js';
-import { ARENA, M, actor, camera, fx, geo, glowMat, renderer, scene, view, vmat } from './world.js';
+import { ARENA, M, actor, camera, geo, glowMat, renderer, scene, view, vmat } from './world.js';
 import {
   burst,
   clearEffects,
@@ -18,10 +18,13 @@ import {
 import { endStick, initControls, keys, stick } from './controls.js';
 import { PORTRAIT } from './portraits.js';
 import { $, pickOne, rand } from './utils.js';
+import { beginMarks, endMarks, mark } from './overlay.js';
 import { initMusic, playTrack, refreshMusic } from './music.js';
 import { STEPS, isReading, nextStep } from './tutorial.js';
 import { icon, moonArc } from './icons.js';
-import { CREDITS, HOW_TO, PAGES, cardArt, comboHint } from './grimoire.js';
+import { CREDITS, HOW_TO, PAGES, cardArt, comboHint, levelChanges } from './grimoire.js';
+
+const discGeo = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
 
 /* ---------- progresso salvo ---------- */
 const storage = (() => {
@@ -107,7 +110,7 @@ function startRun() {
     t: 0,
     lvl: 1,
     xp: 0,
-    need: 6,
+    need: rules.xpForLevel(1),
     kills: 0,
     coins: 0,
     helped: 0,
@@ -117,6 +120,7 @@ function startRun() {
     crystals: {},
     herbs: {},
     bath: null,
+    bathCd: 0,
     shield: 0,
     ward: 0,
     cool: 0.3,
@@ -203,6 +207,7 @@ function ctxButton(id, label, show, fn) {
     $('ctx').appendChild(b);
   }
   if (b.textContent !== label) b.textContent = label;
+  b.disabled = false;
   b.onclick = fn;
 }
 const herbTotal = () => Object.values(G.herbs).reduce((a, b) => a + b, 0);
@@ -228,10 +233,15 @@ function hud() {
   const bc = $('bathchip');
   if (bc && G.bath) bc.textContent = `${G.bath.n} ${Math.ceil(G.bath.t)}s`;
   if (G.boss) $('boss').firstChild.style.width = (100 * Math.max(0, G.boss.hp)) / G.boss.max + '%';
-  ctxButton('bath', 'Preparar banho', herbTotal() >= 2, openBath);
-  const near = soul && soul.m.position.distanceTo(player.position) < 2.6;
-  const can = near && G.herbs[soul.want] > 0;
-  ctxButton('soul', `Dar banho de ${soul ? HERBS[soul.want].n : ''}`, can, helpSoul);
+  const rest = Math.ceil(G.bathCd);
+  ctxButton(
+    'bath',
+    rest > 0 ? `Novo banho em ${rest}s` : 'Preparar banho',
+    herbTotal() >= 2,
+    openBath,
+  );
+  if (ctxBtns.bath) ctxBtns.bath.disabled = rest > 0;
+  placeCoach();
 }
 
 /* ---------- tutorial ---------- */
@@ -242,12 +252,18 @@ function showCoach() {
   const step = STEPS[G.tut],
     read = isReading(G.tut),
     last = G.tut === STEPS.length - 1;
-  box.innerHTML = `<small>Tutorial ${G.tut + 1} de ${STEPS.length}</small><b>${step.title}</b><p>${step.text}</p>
-    <div>${last ? '' : '<button data-skip>Pular tutorial</button>'}${read ? `<button class="main" data-next>${last ? 'Começar' : 'Entendi'}</button>` : ''}</div>`;
+  box.innerHTML = `<header><small>Tutorial ${G.tut + 1}/${STEPS.length}</small>${last ? '' : '<button data-skip>Pular tutorial</button>'}</header>
+    <b>${step.title}</b><p>${step.text}</p>${read ? `<button class="main" data-next>${last ? 'Começar' : 'Entendi'}</button>` : ''}`;
+  placeCoach();
   const skip = box.querySelector('[data-skip]'),
     next = box.querySelector('[data-next]');
   if (skip) skip.onclick = endTutorial;
   if (next) next.onclick = () => (last ? endTutorial() : goToStep(G.tut + 1));
+}
+// Encosta a caixa logo abaixo do painel, que cresce conforme os itens aparecem.
+function placeCoach() {
+  const slots = $('slots');
+  $('coach').style.top = `${slots.offsetTop + slots.offsetHeight + 4}px`;
 }
 function goToStep(index) {
   G.tut = index;
@@ -295,9 +311,9 @@ const TYPES = {
   wisp: { hp: 12, sp: 3.1, dmg: 7, r: 0.4, xp: 1, g: MODEL.wisp },
   brute: { hp: 85, sp: 1.1, dmg: 18, r: 0.8, xp: 4, g: MODEL.brute },
   crier: { hp: 35, sp: 1.4, dmg: 8, r: 0.55, xp: 2, g: MODEL.crier, shoot: 3.2 },
-  widow: { hp: 800, sp: 1.2, dmg: 20, r: 1.4, xp: 30, g: MODEL.widow, boss: 'A Viúva do Véu' },
+  widow: { hp: 460, sp: 1.2, dmg: 20, r: 1.4, xp: 30, g: MODEL.widow, boss: 'A Viúva do Véu' },
   collector: {
-    hp: 3600,
+    hp: 1500,
     sp: 1.5,
     dmg: 26,
     r: 1.7,
@@ -320,7 +336,7 @@ function spawn(type, pos, elite) {
   const d = TYPES[type],
     [x, z] = pos || spawnPoint();
   const night = 1 + 0.35 * (G.night - 1),
-    scale = d.boss ? 1 : 1 + G.t / 115 + (G.t / 185) ** 2;
+    scale = d.boss ? 1 : 1 + G.t / 160 + (G.t / 280) ** 2;
   const m = actor(geo(type, d.g), x, z, vmat, d.r * 1.6);
   if (elite) m.scale.setScalar(1.45);
   const hp = d.hp * scale * night * (elite ? 7 : 1);
@@ -495,6 +511,9 @@ function enemyShot(x, z, a, sp = 4.5, dmg = 10) {
 }
 
 /* ---------- itens, almas, banhos ---------- */
+const BATH_REST = 20; // descanso depois que o efeito acaba
+const RITUAL = 4; // segundos dentro do círculo para banhar uma alma
+const RITUAL_R = 1.5;
 function dropItem(kind, x, z, v) {
   x = Math.max(-ARENA, Math.min(ARENA, x));
   z = Math.max(-ARENA, Math.min(ARENA, z));
@@ -562,6 +581,7 @@ function takeBath(a, b) {
   r.t = 25 * (1 + G.s.bathTime);
   if (r.extra === 'fury') r.count = 1;
   G.bath = r;
+  G.bathCd = r.t + BATH_REST;
   G.shield = 0;
   G.baths++;
   save.baths++;
@@ -583,9 +603,32 @@ function takeBath(a, b) {
 function spawnSoul() {
   const [x, z] = spawnPoint(5, 7),
     want = pickOne(Object.keys(HERBS));
-  soul = { m: actor(geo('soul', MODEL.soul), x, z, glowMat), want, t: 35 };
-  toast(`Uma alma pede um banho de ${HERBS[want].n}`, 3000);
+  const m = actor(geo('soul', MODEL.soul), x, z, glowMat);
+  const circle = (opacity) =>
+    new THREE.MeshBasicMaterial({
+      color: '#ffe9a0',
+      transparent: true,
+      opacity,
+      depthWrite: false,
+    });
+  const edge = M(ringGeo, circle(0.9)),
+    fill = M(discGeo, circle(0.3));
+  edge.scale.setScalar(RITUAL_R);
+  edge.position.y = 0.09;
+  fill.scale.setScalar(0.01);
+  fill.position.y = 0.08;
+  m.add(edge, fill);
+  soul = { m, fill, want, t: 35, progress: 0 };
+  toast(`Uma alma pede um banho de ${HERBS[want].n}. Fique no círculo com ela`, 3200);
   dropItem('herb', ...spawnPoint(4, 7), want);
+}
+// Dentro do círculo o banho avança; fora dele, escorre aos poucos.
+function soulRitual(dt) {
+  const inside = G.herbs[soul.want] > 0 && soul.m.position.distanceTo(player.position) < RITUAL_R;
+  soul.progress = Math.max(0, soul.progress + (inside ? dt : -dt * 0.75));
+  if (!inside) soul.t -= dt;
+  soul.fill.scale.setScalar(Math.max(0.01, (RITUAL_R * soul.progress) / RITUAL));
+  if (soul.progress >= RITUAL) helpSoul();
 }
 function helpSoul() {
   if (!soul || G.herbs[soul.want] < 1) return;
@@ -637,6 +680,7 @@ function update(dt) {
       G.wardT = 0;
     }
   }
+  G.bathCd -= dt;
   if (G.bath) {
     G.bath.t -= dt;
     if (Math.random() < dt * 8)
@@ -659,7 +703,7 @@ function update(dt) {
   // ondas
   G.spawn -= dt;
   if (G.spawn <= 0) {
-    const n = 1 + ((G.t / 45) | 0);
+    const n = 1 + ((G.t / 55) | 0);
     G.spawn = (Math.max(0.75, 1.7 - G.t / 300) * (G.boss ? 2.4 : 1)) / (1 + 0.12 * (G.night - 1));
     for (let i = 0; i < n && enemies.length < 70; i++) {
       const r = Math.random();
@@ -699,7 +743,9 @@ function update(dt) {
       spawnSoul();
     }
   } else {
-    soul.t -= dt;
+    soulRitual(dt);
+  }
+  if (soul) {
     soul.m.body.position.y = 0.3 + Math.sin(G.t * 2.5) * 0.18;
     if (Math.random() < dt * 6) burst(soul.m.position.x, 0.2, soul.m.position.z, '#ffe9a0', 1, 0.6);
     if (soul.t <= 0) {
@@ -967,35 +1013,37 @@ function draw(dt) {
     }
   }
   renderer.render(scene, camera);
-  fx.clearRect(0, 0, view.W, view.H);
-  fx.textAlign = 'center';
+  beginMarks();
+  if (state !== 'end' && state !== 'menu') drawMarks(dt);
+  endMarks();
+}
+function drawMarks(dt) {
   const project = (x, y, z) => {
     V.set(x, y, z).project(camera);
     return [((V.x + 1) * view.W) / 2, ((1 - V.y) * view.H) / 2];
   };
-  drawTexts(fx, project, dt);
+  drawTexts(project, dt);
   if (!player) return;
   for (const e of enemies)
     if (e.elite && e.hp < e.max) {
       const [x, y] = project(e.m.position.x, 2.4, e.m.position.z);
-      fx.fillStyle = '#000a';
-      fx.fillRect(x - 20, y, 40, 5);
-      fx.fillStyle = '#ffd23f';
-      fx.fillRect(x - 20, y, (40 * e.hp) / e.max, 5);
+      mark('life', x, y).style.setProperty('--hp', (100 * e.hp) / e.max + '%');
     }
+  if (soul) {
+    const [x, y] = project(soul.m.position.x, 2.3, soul.m.position.z);
+    const want = HERBS[soul.want].n;
+    let label = `Banho de ${want}: entre no círculo`;
+    if (!G.herbs[soul.want]) label = `Falta ${want}`;
+    else if (soul.progress > 0) label = `Banhando… ${Math.floor((100 * soul.progress) / RITUAL)}%`;
+    mark('tag', x, y, label);
+  }
   // setas para alma, cristal e chefe fora da tela
   const arrow = (q, color, label) => {
     const [x, y] = project(q.x, 0.8, q.z);
     if (x > 0 && x < view.W && y > 0 && y < view.H) return;
     const cx = Math.max(22, Math.min(view.W - 22, x)),
       cy = Math.max(110, Math.min(view.H - 110, y));
-    fx.fillStyle = color;
-    fx.beginPath();
-    fx.arc(cx, cy, 13, 0, 7);
-    fx.fill();
-    fx.fillStyle = '#140f27';
-    fx.font = 'bold 15px Georgia';
-    fx.fillText(label, cx, cy + 5);
+    mark('arrow', cx, cy, label).style.background = color;
   };
   if (soul) arrow(soul.m.position, '#ffe9a0', '?');
   if (G.boss) arrow(G.boss.m.position, '#ff4f86', '!');
@@ -1273,7 +1321,10 @@ function openLevel() {
     for (const card of $('screen').querySelectorAll('.tarot'))
       card.setAttribute('aria-pressed', String(card.dataset.id === id));
     $('screen').querySelector('.reading').innerHTML =
-      `<h3>${c.n}</h3><em>${l ? `nível ${l + 1} de ${c.max}` : 'arcano novo'}</em><p>${c.d}</p>${comboHint(G.cards, id)}`;
+      `<h3>${c.n}</h3><em>${l ? `nível ${l} → ${l + 1} (máximo ${c.max})` : 'arcano novo'}</em><p>${c.d}</p>
+      <ul>${levelChanges(id, l)
+        .map((x) => `<li>${x.label}<b>${x.from ? `${x.from} → ` : ''}${x.to}</b></li>`)
+        .join('')}</ul>${comboHint(G.cards, id)}`;
   };
   select(choices[Math.min(1, choices.length - 1)]);
   // Evita escolher sem querer com o dedo que ainda estava andando.
@@ -1381,14 +1432,31 @@ function endRun(won) {
         c.need[1],
   );
   const all = [...new Set([...news, ...during])];
-  chord(won ? [523, 659, 784, 1047] : [330, 262, 196], 0.4);
+  if (won) {
+    chord([523, 659, 784], 0.3);
+    setTimeout(() => chord([784, 1047, 1319, 1568], 0.6), 320);
+  } else chord([330, 262, 196], 0.4);
   $('hud').hidden = true;
   $('vig').className = '';
-  screen(`<div class="spacer"></div><h2>${won ? 'O Véu se fechou' : 'Sua leitura terminou'}</h2>
-    <p>Tempo ${(G.t / 60) | 0}:${String((G.t % 60) | 0).padStart(2, '0')} · nível ${G.lvl}<br>${G.kills} espíritos libertos · banhos: ${G.baths} · almas ajudadas: ${G.helped}<br><b>+${earned} moedas</b></p>
+  const stat = (value, label) => `<li><b>${value}</b>${label}</li>`;
+  const sparks = Array.from(
+    { length: 24 },
+    (_, i) =>
+      `<i style="left:${(i * 41) % 100}%;animation-delay:${((i * 7) % 24) / 8}s;animation-duration:${2.6 + (i % 5) * 0.4}s"></i>`,
+  ).join('');
+  const head = won
+    ? `<div class="sparks" aria-hidden="true">${sparks}</div>
+      <div class="trophy"><img src="${cardArt('carro')}" alt=""></div>
+      <h1>Vitória!</h1><p class="lead">Você fechou o Véu. A Viúva e o Colecionador foram vencidos.</p>`
+    : `<h2>Você caiu</h2><p class="lead">Sua leitura terminou antes do Véu se fechar.</p>`;
+  screen(
+    `<div class="spacer"></div>${head}
+    <ul class="stats">${stat(clock(G.t), 'tempo')}${stat(G.lvl, 'nível')}${stat(G.kills, 'espíritos')}${stat(G.baths, 'banhos')}${stat(G.helped, 'almas')}${stat('+' + earned, 'moedas')}</ul>
     ${all.map((c) => `<div class="pick"><img src="${PORTRAIT[c.id]}" alt=""><span><b>Desbloqueada: ${c.n}</b><small>${c.d}</small></span></div>`).join('')}
     ${won && G.night < 5 ? `<p>A Noite ${save.maxNight} está aberta: mais difícil, mais moedas.</p>` : ''}
-    <button class="main" data-a="again">Jogar de novo</button><button data-a="menu">Menu</button><div class="spacer"></div>`);
+    <button class="main" data-a="again">Jogar de novo</button><button data-a="menu">Menu</button><div class="spacer"></div>`,
+    won ? 'end won' : 'end lost',
+  );
   on('[data-a]', (b) => (b.dataset.a === 'again' ? chooseEnt() : menu()));
 }
 

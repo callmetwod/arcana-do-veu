@@ -69,6 +69,15 @@ async function play({ altar, skill }) {
           x += ((loot.x - me.x) / d) * 1.1;
           z += ((loot.z - me.z) / d) * 1.1;
         }
+        // Banhar uma alma: ir até ela e ficar no círculo.
+        const soul = game.soul;
+        if (soul && run.herbs[soul.want] > 0) {
+          const q = soul.m.position;
+          const d = q.distanceTo(me) || 1;
+          const pull = d > 0.8 ? 2.5 : 0.3;
+          x += ((q.x - me.x) / d) * pull;
+          z += ((q.z - me.z) / d) * pull;
+        }
         if (Math.abs(me.x) > 15) x -= Math.sign(me.x) * 3;
         if (Math.abs(me.z) > 15) z -= Math.sign(me.z) * 3;
         const d = Math.hypot(x, z) || 1;
@@ -77,7 +86,7 @@ async function play({ altar, skill }) {
       game.stick.x = aim.x;
       game.stick.y = aim.z;
       const herbs = Object.entries(run.herbs).flatMap(([k, n]) => Array(n).fill(k));
-      if (herbs.length >= 2 && !run.bath) game.takeBath(herbs[0], herbs[1]);
+      if (herbs.length >= 2 && !run.bath && run.bathCd <= 0) game.takeBath(herbs[0], herbs[1]);
       game.update(1 / 20);
       game.updateFx(1 / 20);
     }

@@ -147,3 +147,42 @@ test('o grimório lista todos os combos', async ({ page }) => {
   await page.getByRole('button', { name: 'Arcanos' }).tap();
   await expect(page.locator('.entry')).toHaveCount(18);
 });
+
+test('a alma só é banhada ficando dentro do círculo', async ({ page }) => {
+  await startRun(page);
+  const result = await page.evaluate(() => {
+    const game = window.arcana;
+    game.spawnSoul();
+    game.run.herbs[game.soul.want] = 1;
+    const stay = (seconds) => {
+      for (let step = 0; step < seconds * 30 && game.soul; step++) {
+        game.run.hp = game.run.s.hp;
+        game.player.position.copy(game.soul.m.position);
+        game.update(1 / 30);
+      }
+    };
+    stay(2);
+    const halfway = game.run.helped;
+    stay(2.5);
+    return { halfway, helped: game.run.helped, soul: Boolean(game.soul) };
+  });
+  expect(result).toEqual({ halfway: 0, helped: 1, soul: false });
+});
+
+test('depois de um banho, o próximo precisa esperar', async ({ page }) => {
+  await startRun(page);
+  await page.evaluate(() => {
+    const game = window.arcana;
+    game.run.herbs.arruda = 2;
+    game.run.herbs.guine = 2;
+    game.takeBath('arruda', 'guine');
+  });
+  await expect(page.getByRole('button', { name: /Novo banho em/ })).toBeDisabled();
+});
+
+test('a vitória e a derrota têm telas diferentes', async ({ page }) => {
+  await startRun(page);
+  await page.evaluate(() => window.arcana.endRun(true));
+  await expect(page.getByRole('heading', { name: 'Vitória!' })).toBeVisible();
+  await expect(page.locator('#fx span:visible')).toHaveCount(0);
+});

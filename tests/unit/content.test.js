@@ -4,6 +4,8 @@ import test from 'node:test';
 import { CARDS, COMBOS } from '../../src/data.js';
 import { cardArt, comboHint } from '../../src/grimoire.js';
 import { STEPS, isReading, nextStep } from '../../src/tutorial.js';
+import { levelChanges } from '../../src/grimoire.js';
+import { xpForLevel } from '../../src/rules.js';
 
 test('todo arcano participa de algum combo', () => {
   for (const id of Object.keys(CARDS)) {
@@ -27,4 +29,23 @@ test('o tutorial só avança quando o passo é cumprido', () => {
   assert.equal(nextStep(0, { moved: 1 }), 0);
   assert.equal(nextStep(0, { moved: 5 }), 1);
   assert.ok(isReading(STEPS.length - 1));
+});
+
+test('todo arcano explica o que muda em cada nível', () => {
+  for (const [id, card] of Object.entries(CARDS)) {
+    for (let level = 0; level < card.max; level++) {
+      const changes = levelChanges(id, level);
+      assert.ok(changes.length, id);
+      for (const change of changes) {
+        assert.equal(change.from === null, level === 0);
+        assert.notEqual(change.from, change.to);
+      }
+    }
+  }
+});
+
+test('cada nível pede mais experiência que o anterior', () => {
+  assert.equal(xpForLevel(1), 5);
+  for (let level = 2; level < 40; level++)
+    assert.equal(xpForLevel(level) - xpForLevel(level - 1), 8);
 });

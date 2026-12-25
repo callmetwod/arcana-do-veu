@@ -18,6 +18,55 @@ export function comboHint(cards, id) {
     .join('');
 }
 
+const percent = (v) => `+${Math.round(v * 100)}%`;
+const number = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
+const plus = (v) => `+${number(v)}`;
+
+// O que cada arcano muda, calculado com os mesmos valores usados na partida.
+const CHANGES = {
+  louco: [['Inimigos atravessados', (l) => plus(l)]],
+  mago: [
+    ['Força da perseguição', (l) => number(l)],
+    ['Alcance', (l) => plus(l * 0.8)],
+  ],
+  imperatriz: [['Vida máxima', (l) => plus(l * 25)]],
+  amantes: [['Chance de curar', (l) => percent(l * 0.08)]],
+  carro: [['Velocidade', (l) => percent(l * 0.1)]],
+  forca: [['Dano', (l) => percent(l * 0.22)]],
+  eremita: [
+    ['Dano da aura', (l) => number(l * 4)],
+    ['Raio', (l) => number(1.5 + l * 0.25)],
+  ],
+  roda: [['Cartas em órbita', (l) => number(l + 1)]],
+  justica: [['Chance de crítico', (l) => percent(l * 0.1)]],
+  enforcado: [
+    ['Alcance de coleta', (l) => percent(l * 0.6)],
+    ['Experiência', (l) => percent(l * 0.1)],
+  ],
+  morte: [['Executa abaixo de', (l) => `${l * 10}% de vida`]],
+  temperanca: [['Escudos', (l) => number(l)]],
+  diabo: [
+    ['Dano', (l) => percent(l * 0.4)],
+    ['Vida máxima', (l) => `-${l * 15}`],
+  ],
+  torre: [['Raios por vez', (l) => number(l)]],
+  estrela: [['Velocidade de ataque', (l) => percent(l * 0.18)]],
+  lua: [['Raio do luar', (l) => number(3 + l * 0.7)]],
+  sol: [
+    ['Dano da explosão', (l) => number(16 * (1 + l * 0.35))],
+    ['Raio', (l) => number(2.6 + l * 0.45)],
+  ],
+  mundo: [['Cartas por lance', (l) => number(l + 1)]],
+};
+
+// level é o nível que a carta tem agora; 0 quer dizer arcano novo.
+export const levelChanges = (id, level) =>
+  CHANGES[id].map(([label, value]) => ({
+    label,
+    from: level ? value(level) : null,
+    to: value(level + 1),
+  }));
+
 const thumb = (id) =>
   `<figure><img src="${cardArt(id)}" alt="" loading="lazy"><figcaption>${CARDS[id].n}</figcaption></figure>`;
 
@@ -69,8 +118,8 @@ export const HOW_TO = `<ul class="howto">
   <li><b>Andar:</b> arraste o dedo na tela, ou use WASD e setas.</li>
   <li><b>Lutar:</b> as cartas atacam o inimigo mais próximo sozinhas.</li>
   <li><b>Nível:</b> pegue essências azuis e escolha um arcano.</li>
-  <li><b>Banho:</b> com duas ervas, toque em "Preparar banho".</li>
-  <li><b>Almas:</b> chegue perto com a erva pedida e toque em "Dar banho".</li>
+  <li><b>Banho:</b> com duas ervas, toque em "Preparar banho". Há recarga depois do efeito.</li>
+  <li><b>Almas:</b> com a erva pedida, fique 4 segundos dentro do círculo.</li>
   <li><b>Combos:</b> pares de arcanos que despertam um poder extra.</li>
   <li><b>Vitória:</b> derrote a Viúva (2:00) e o Colecionador (4:30).</li>
 </ul>`;

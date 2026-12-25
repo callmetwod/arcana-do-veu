@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { M, scene } from './world.js';
 import { rand } from './utils.js';
+import { mark } from './overlay.js';
 
 let parts = [];
 let texts = [];
@@ -77,18 +78,14 @@ export function clearEffects() {
   texts = [];
 }
 
-export function drawTexts(ctx, project, dt) {
+export function drawTexts(project, dt) {
   for (const q of texts) {
     q.t += dt;
     const [x, y] = project(q.x, q.y + q.t * 1.4, q.z);
-    ctx.globalAlpha = Math.max(0, 1 - q.t / 0.7);
-    ctx.font = `bold ${q.size}px Georgia`;
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = '#000b';
-    ctx.strokeText(q.s, x, y);
-    ctx.fillStyle = q.c;
-    ctx.fillText(q.s, x, y);
+    const el = mark('num', x, y, String(q.s));
+    el.style.color = q.c;
+    el.style.fontSize = q.size + 'px';
+    el.style.opacity = Math.max(0, 1 - q.t / 0.7);
   }
   texts = texts.filter((q) => q.t < 0.7);
-  ctx.globalAlpha = 1;
 }

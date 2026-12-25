@@ -3,7 +3,8 @@ import { HERBS, BATHS, CARDS, COMBOS, CRYSTALS, ALTAR } from './data.js';
 
 export const isUnlocked = (save, char) => !char.need || save[char.need[0]] >= char.need[1];
 
-export const xpForLevel = (level) => Math.round(4 + level * 3);
+// Como em Vampire Survivors: começa em 5 e cada nível pede um tanto fixo a mais.
+export const xpForLevel = (level) => 5 + (level - 1) * 8;
 
 const STAT_KEYS = [
   'speed',

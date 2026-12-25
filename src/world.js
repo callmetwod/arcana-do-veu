@@ -17,7 +17,6 @@ sun.position.set(-6, 12, 7);
 scene.add(sun);
 export const vmat = new THREE.MeshLambertMaterial({ vertexColors: true });
 export const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
-export const fx = $('fx').getContext('2d');
 // Medidas atuais da tela, lidas pelo desenho.
 const view = { W: 1, H: 1, camDist: 40 };
 function resize() {
@@ -28,9 +27,6 @@ function resize() {
   const dpr = Math.min(devicePixelRatio || 1, 2);
   renderer.setPixelRatio(dpr);
   renderer.setSize(W, H, false);
-  $('fx').width = W * dpr;
-  $('fx').height = H * dpr;
-  fx.setTransform(dpr, 0, 0, dpr, 0, 0);
   camera.aspect = W / H;
   camera.updateProjectionMatrix();
   view.camDist = Math.min(48, 15.5 / (2 * Math.tan((19 * Math.PI) / 180) * camera.aspect));

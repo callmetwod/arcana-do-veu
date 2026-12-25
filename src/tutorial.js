@@ -23,13 +23,13 @@ export const STEPS = [
   },
   {
     title: 'Prepare um banho',
-    text: 'Toque em "Preparar banho" e junte duas ervas. O efeito dura alguns segundos.',
+    text: 'Toque em "Preparar banho" e junte duas ervas. Depois do efeito, há uma recarga.',
     done: (s) => s.baths >= 1,
     herbs: true,
   },
   {
     title: 'Cristais, almas e combos',
-    text: 'Inimigos grandes deixam cristais. Almas pedem um banho em troca de presentes. Certos pares de arcanos despertam combos: veja no Grimório.',
+    text: 'Inimigos grandes deixam cristais. Para banhar uma alma, fique no círculo dela com a erva pedida. Certos pares de arcanos despertam combos: veja no Grimório.',
   },
   {
     title: 'Os chefes',
