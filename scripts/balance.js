@@ -1,0 +1,98 @@
+// Mede a dificuldade: um jogador automático simples joga várias partidas.
+// Uso: npm start em outro terminal e depois node scripts/balance.js [partidas]
+import { readFile } from 'node:fs/promises';
+import { chromium } from '@playwright/test';
+
+const RUNS = Number(process.argv[2]) || 30;
+const PROFILES = [
+  { name: 'iniciante', altar: {}, skill: 0.5 },
+  { name: 'experiente', altar: {}, skill: 1 },
+  { name: 'experiente com altar', altar: { vigor: 5, poder: 5, ima: 3, sorte: 3 }, skill: 1 },
+];
+
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || undefined,
+  args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'],
+});
+const page = await browser.newPage();
+const three = await readFile('node_modules/three/build/three.module.js', 'utf8');
+await page.route('**/three.module.js', (route) =>
+  route.fulfill({ body: three, contentType: 'text/javascript' }),
+);
+
+async function play({ altar, skill }) {
+  await page.goto('http://localhost:4173/?test');
+  await page.evaluate((levels) => {
+    localStorage.setItem(
+      'arcana-veu-v1',
+      JSON.stringify({ tutorial: true, mute: true, music: false, altar: levels }),
+    );
+  }, altar);
+  await page.reload();
+  await page.click('[data-a=play]');
+  await page.click('[data-id=celeste]');
+  await page.click('[data-id=random]');
+  return page.evaluate((ability) => {
+    const game = window.arcana;
+    const ids = () => [...document.querySelectorAll('.tarot')].map((b) => b.dataset.id);
+    let aim = { x: 1, z: 0 };
+    for (let step = 0; step < 20 * 600; step++) {
+      if (game.state === 'level') {
+        const options = ids();
+        game.takeCard(options[(Math.random() * options.length) | 0]);
+        game.run.pending--;
+        game.resume();
+      }
+      if (game.state !== 'play') break;
+      const run = game.run;
+      const me = game.player.position;
+      // Um iniciante reage mais devagar.
+      if (step % (ability < 1 ? 8 : 3) === 0) {
+        let x = 0;
+        let z = 0;
+        const flee = (q, range, weight) => {
+          const dx = me.x - q.x;
+          const dz = me.z - q.z;
+          const d = Math.hypot(dx, dz) || 0.1;
+          if (d < range) {
+            x += (dx / d) * (range - d) * weight;
+            z += (dz / d) * (range - d) * weight;
+          }
+        };
+        for (const e of game.enemies) flee(e.m.position, 2.4 + e.r + ability, 1);
+        for (const b of game.bullets) flee(b.m.position, 1 + ability, 2);
+        const loot = game.drops
+          .map((d) => d.m.position)
+          .sort((a, b) => a.distanceTo(me) - b.distanceTo(me))[0];
+        if (loot) {
+          const d = loot.distanceTo(me) || 1;
+          x += ((loot.x - me.x) / d) * 1.1;
+          z += ((loot.z - me.z) / d) * 1.1;
+        }
+        if (Math.abs(me.x) > 15) x -= Math.sign(me.x) * 3;
+        if (Math.abs(me.z) > 15) z -= Math.sign(me.z) * 3;
+        const d = Math.hypot(x, z) || 1;
+        aim = { x: x / d, z: z / d };
+      }
+      game.stick.x = aim.x;
+      game.stick.y = aim.z;
+      const herbs = Object.entries(run.herbs).flatMap(([k, n]) => Array(n).fill(k));
+      if (herbs.length >= 2 && !run.bath) game.takeBath(herbs[0], herbs[1]);
+      game.update(1 / 20);
+      game.updateFx(1 / 20);
+    }
+    const run = game.run;
+    return { time: run.t, level: run.lvl, won: !!run.won, widow: !!run.b1 };
+  }, skill);
+}
+
+for (const profile of PROFILES) {
+  const results = [];
+  for (let i = 0; i < RUNS; i++) results.push(await play(profile));
+  const times = results.map((r) => r.time).sort((a, b) => a - b);
+  const pct = (test) => Math.round((100 * results.filter(test).length) / RUNS) + '%';
+  console.log(
+    `${profile.name.padEnd(22)} mediana ${Math.round(times[RUNS >> 1])}s · chegou ao 1º chefe ${pct((r) => r.time >= 120)} · venceu a Viúva ${pct((r) => r.widow)} · venceu tudo ${pct((r) => r.won)}`,
+  );
+}
+await browser.close();
