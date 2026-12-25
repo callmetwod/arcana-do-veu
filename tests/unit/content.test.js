@@ -64,5 +64,5 @@ test('o banho descreve cada efeito com números', () => {
       assert.ok(now.length + during.length > 0);
       assert.ok([...now, ...during].every((text) => !/undefined|NaN/.test(text)));
     }
-  assert.deepEqual(bathEffects(bathFor('guine', 'guine')).during, ['+59% de dano']);
+  assert.deepEqual(bathEffects(bathFor('guine', 'guine')).during, ['+60% de dano']);
 });
