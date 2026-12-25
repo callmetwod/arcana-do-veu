@@ -6,7 +6,9 @@
 - Trilha sonora para menu, partida e chefes
 - Grimório com todos os combos, e aviso de combo em cada carta
 - Tutorial da primeira partida
-- Primeira rodada de balanceamento, medida por simulação
+- Balanceamento medido por simulação, com níveis mais lentos
+- Recarga nos banhos e ritual em círculo para ajudar almas
+- Tela de vitória e cartas que mostram o que muda a cada nível
 
 ## Próximo
 
