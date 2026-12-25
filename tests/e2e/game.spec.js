@@ -22,6 +22,12 @@ async function startRun(page) {
   await page.locator('[data-id=celeste]').tap();
   await page.locator('[data-id=mare]').tap();
   await expect(page.locator('#screen')).toBeHidden();
+  await page.getByRole('button', { name: 'Pular tutorial' }).tap();
+}
+
+async function openSaveCode(page) {
+  await page.getByRole('button', { name: 'Ajustes' }).tap();
+  await page.getByRole('button', { name: 'Código de save' }).tap();
 }
 
 test('menu, partida, arrastar para andar e pausa', async ({ page }) => {
@@ -86,11 +92,11 @@ test('o progresso sobrevive a recarregar e viaja por código', async ({ page }) 
   await page.reload();
   expect(await page.evaluate(() => window.arcana.save.coins)).toBe(coins);
 
-  await page.getByRole('button', { name: 'Código de save' }).tap();
+  await openSaveCode(page);
   const code = await page.locator('#code').inputValue();
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await page.getByRole('button', { name: 'Código de save' }).tap();
+  await openSaveCode(page);
   await page.locator('#code').fill(code);
   await page.getByRole('button', { name: 'Carregar o código colado' }).tap();
   await expect(page.locator('#msg')).toHaveText('Progresso carregado!');
@@ -104,4 +110,40 @@ test('sem WebGL, mostra um aviso em vez de tela preta', async ({ page }) => {
   await page.reload();
   await expect(page.getByRole('heading', { name: /sem gráficos 3D/ })).toBeVisible();
   errors.length = 0; // o Three.js também registra a falha, e isso é esperado
+});
+
+test('o tutorial avança conforme o jogador aprende', async ({ page }) => {
+  await page.getByRole('button', { name: 'Atravessar o Véu' }).tap();
+  await page.locator('[data-id=celeste]').tap();
+  await page.locator('[data-id=mare]').tap();
+  const coach = page.locator('#coach');
+  await expect(coach).toContainText('Ande');
+  await page.evaluate(() => {
+    window.arcana.run.moved = 6;
+  });
+  await expect(coach).toContainText('As cartas lutam sozinhas');
+  await page.getByRole('button', { name: 'Pular tutorial' }).tap();
+  await expect(coach).toBeHidden();
+  expect(await page.evaluate(() => window.arcana.save.tutorial)).toBe(true);
+});
+
+test('o arcano mostra com o que combina e só vale ao aceitar', async ({ page }) => {
+  await startRun(page);
+  await page.evaluate(() => {
+    window.arcana.run.pending = 1;
+    window.arcana.openLevel();
+  });
+  await expect(page.locator('.reading')).toContainText('Combina com');
+  const id = await page.locator('.tarot').first().getAttribute('data-id');
+  await page.locator('.tarot').first().tap();
+  await page.waitForTimeout(400);
+  await page.getByRole('button', { name: 'Aceitar destino' }).tap();
+  expect(await page.evaluate((card) => window.arcana.run.cards[card], id)).toBe(1);
+});
+
+test('o grimório lista todos os combos', async ({ page }) => {
+  await page.getByRole('button', { name: 'Grimório' }).tap();
+  await expect(page.locator('.combo')).toHaveCount(9);
+  await page.getByRole('button', { name: 'Arcanos' }).tap();
+  await expect(page.locator('.entry')).toHaveCount(18);
 });

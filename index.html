@@ -18,16 +18,26 @@
       <canvas id="three"></canvas><canvas id="fx"></canvas>
       <div id="vig"></div>
       <div id="hud" hidden>
-        <div class="bar" id="xp"><i></i></div>
-        <div class="bar" id="hp"><i></i></div>
-        <div class="row" id="info"></div>
+        <div id="top">
+          <svg id="ring" viewBox="0 0 68 68" aria-hidden="true">
+            <circle cx="34" cy="34" r="30" />
+            <circle id="hpring" cx="34" cy="34" r="30" />
+            <text id="lvl" x="34" y="42">1</text>
+          </svg>
+          <div id="mid">
+            <div class="line"><span id="clock">0:00</span><span id="kills"></span></div>
+            <div class="bar" id="xp"><i></i></div>
+            <div class="line small"><span id="vida"></span><span id="next"></span></div>
+          </div>
+          <button id="pause" aria-label="Pausar">II</button>
+        </div>
         <div id="slots"></div>
         <div id="bosswrap" hidden>
           <div id="bossn"></div>
           <div class="bar" id="boss"><i></i></div>
         </div>
-        <button id="pause" aria-label="Pausar">II</button>
       </div>
+      <div id="coach" hidden></div>
       <div id="toast" aria-live="polite"></div>
       <div id="joy" hidden><div id="knob"></div></div>
       <div id="ctx"></div>

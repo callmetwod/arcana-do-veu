@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { HERBS, BATHS, CHARS, ENTITIES, CARDS, COMBOS, CRYSTALS, ALTAR } from './data.js';
+import { HERBS, CHARS, ENTITIES, CARDS, CRYSTALS, ALTAR } from './data.js';
 import { MODEL } from './models.js';
 import * as rules from './rules.js';
 import { exportCode, importCode, loadSave, storeSave } from './save.js';
@@ -18,6 +18,10 @@ import {
 import { endStick, initControls, keys, stick } from './controls.js';
 import { PORTRAIT } from './portraits.js';
 import { $, pickOne, rand } from './utils.js';
+import { initMusic, playTrack, refreshMusic } from './music.js';
+import { STEPS, isReading, nextStep } from './tutorial.js';
+import { icon, moonArc } from './icons.js';
+import { CREDITS, HOW_TO, PAGES, cardArt, comboHint } from './grimoire.js';
 
 /* ---------- progresso salvo ---------- */
 const storage = (() => {
@@ -31,6 +35,7 @@ let save = loadSave(storage);
 const persist = () => storeSave(storage, save);
 const unlocked = (c) => rules.isUnlocked(save, c);
 initAudio(() => save.mute);
+initMusic(() => save.music);
 
 /* ---------- estado da partida ---------- */
 let G = null,
@@ -128,6 +133,8 @@ function startRun() {
     pending: 0,
     rerolls: (ch.reroll || 0) + (save.altar.sorte || 0),
     shake: 0,
+    moved: 0,
+    tut: save.tutorial ? null : 0,
   };
   for (const k in HERBS) G.herbs[k] = 0;
   for (let i = 0; i < (ch.herbs || 0); i++) G.herbs[pickOne(Object.keys(HERBS))]++;
@@ -157,6 +164,8 @@ function startRun() {
   $('hud').hidden = false;
   $('bosswrap').hidden = true;
   toast(G.random ? `Sua herança se revelou: ${ent.n}` : `Filiação: ${ent.n}`, 2600);
+  playTrack('partida');
+  showCoach();
 }
 
 /* ---------- interface durante o jogo ---------- */
@@ -197,13 +206,25 @@ function ctxButton(id, label, show, fn) {
   b.onclick = fn;
 }
 const herbTotal = () => Object.values(G.herbs).reduce((a, b) => a + b, 0);
+const clock = (t) => `${(t / 60) | 0}:${String((t % 60) | 0).padStart(2, '0')}`;
+const RING = 2 * Math.PI * 30;
+const setText = (id, text) => {
+  if ($(id).textContent !== text) $(id).textContent = text;
+};
 function hud() {
+  const hp = Math.max(0, G.hp) / G.s.hp;
+  $('hpring').style.strokeDasharray = `${RING * hp} ${RING}`;
+  setText('lvl', String(G.lvl));
+  setText('clock', clock(G.t));
+  setText('kills', `✦ ${G.kills}`);
+  const shield = G.shield + G.ward;
+  setText('vida', `Vida ${Math.ceil(Math.max(0, G.hp))}${shield ? ` · escudo ${shield}` : ''}`);
+  const boss = G.bossN === 0 ? ['Viúva', 120] : G.bossN === 1 ? ['Colecionador', 270] : null;
+  setText(
+    'next',
+    boss && !G.boss && G.tut === null ? `${boss[0]} em ${clock(Math.max(0, boss[1] - G.t))}` : '',
+  );
   $('xp').firstChild.style.width = (100 * G.xp) / G.need + '%';
-  $('hp').firstChild.style.width = (100 * Math.max(0, G.hp)) / G.s.hp + '%';
-  const m = (G.t / 60) | 0,
-    sec = String((G.t % 60) | 0).padStart(2, '0');
-  const info = `<span>Nv ${G.lvl} · ${m}:${sec} · ✦ ${G.kills}${G.shield + G.ward ? ' · Escudo ' + (G.shield + G.ward) : ''}</span>`;
-  if ($('info').innerHTML !== info) $('info').innerHTML = info;
   const bc = $('bathchip');
   if (bc && G.bath) bc.textContent = `${G.bath.n} ${Math.ceil(G.bath.t)}s`;
   if (G.boss) $('boss').firstChild.style.width = (100 * Math.max(0, G.boss.hp)) / G.boss.max + '%';
@@ -211,6 +232,61 @@ function hud() {
   const near = soul && soul.m.position.distanceTo(player.position) < 2.6;
   const can = near && G.herbs[soul.want] > 0;
   ctxButton('soul', `Dar banho de ${soul ? HERBS[soul.want].n : ''}`, can, helpSoul);
+}
+
+/* ---------- tutorial ---------- */
+function showCoach() {
+  const box = $('coach');
+  box.hidden = G.tut === null;
+  if (G.tut === null) return;
+  const step = STEPS[G.tut],
+    read = isReading(G.tut),
+    last = G.tut === STEPS.length - 1;
+  box.innerHTML = `<small>Tutorial ${G.tut + 1} de ${STEPS.length}</small><b>${step.title}</b><p>${step.text}</p>
+    <div>${last ? '' : '<button data-skip>Pular tutorial</button>'}${read ? `<button class="main" data-next>${last ? 'Começar' : 'Entendi'}</button>` : ''}</div>`;
+  const skip = box.querySelector('[data-skip]'),
+    next = box.querySelector('[data-next]');
+  if (skip) skip.onclick = endTutorial;
+  if (next) next.onclick = () => (last ? endTutorial() : goToStep(G.tut + 1));
+}
+function goToStep(index) {
+  G.tut = index;
+  chord([659, 880], 0.15);
+  showCoach();
+}
+// Terminado o tutorial, o relógio volta a zero e a partida passa a valer.
+function endTutorial() {
+  G.tut = null;
+  G.t = 0;
+  G.spawn = 1;
+  G.soulT = 40;
+  G.eliteT = 50;
+  save.tutorial = true;
+  persist();
+  showCoach();
+  toast('Agora é pra valer', 2000);
+}
+function tutorialTick(dt) {
+  // Aprendendo: a dificuldade não sobe e a vida não zera.
+  if (G.t > 30) G.t = 12;
+  G.soulT = 40;
+  G.hp = Math.max(G.hp, G.s.hp * 0.4);
+  if (STEPS[G.tut].herbs) {
+    G.tutHerbT = (G.tutHerbT || 0) - dt;
+    if (G.tutHerbT <= 0 && herbTotal() < 2 && G.baths < 1) {
+      G.tutHerbT = 4;
+      dropItem('herb', ...spawnPoint(2, 3.5));
+    }
+  }
+  const progress = {
+    moved: G.moved,
+    kills: G.kills,
+    level: G.lvl,
+    herbs: herbTotal(),
+    baths: G.baths,
+  };
+  const index = nextStep(G.tut, progress);
+  if (index !== G.tut) goToStep(index);
 }
 
 /* ---------- combate ---------- */
@@ -274,6 +350,7 @@ function spawn(type, pos, elite) {
     toast(d.boss + ' atravessou o Véu', 2800);
     chord([196, 185, 147], 0.5);
     G.shake = 0.5;
+    playTrack('chefe');
   }
   if (elite) toast('Um espírito ancestral carrega um cristal', 2200);
   return e;
@@ -324,6 +401,7 @@ function kill(e) {
     G.boss = null;
     $('bosswrap').hidden = true;
     G.shake = 0.8;
+    playTrack('partida');
     chord([392, 494, 587, 784]);
     for (const b of bullets) scene.remove(b.m);
     bullets = [];
@@ -541,6 +619,7 @@ function update(dt) {
     const v = (4.3 * (1 + s.speed) * dt * Math.min(1, l)) / l;
     p.x = Math.max(-ARENA, Math.min(ARENA, p.x + x * v));
     p.z = Math.max(-ARENA, Math.min(ARENA, p.z + z * v));
+    G.moved += Math.hypot(x, z) * v;
     const a = Math.atan2(x, z),
       b = player.body.rotation.y;
     player.body.rotation.y =
@@ -858,6 +937,7 @@ function update(dt) {
     return true;
   });
 
+  if (G.tut !== null) tutorialTick(dt);
   if (G.hp <= 0) return endRun(false);
   if (G.won) return endRun(true);
   if (G.pending > 0) openLevel();
@@ -960,6 +1040,7 @@ function hideCtx() {
     delete ctxBtns[k];
   }
   endStick();
+  $('coach').hidden = true;
   $('vig').className = '';
   $('toast').style.opacity = 0;
 }
@@ -969,8 +1050,8 @@ function menu() {
   clearRun();
   G = null;
   hideCtx();
+  playTrack('menu');
   $('hud').hidden = true;
-  $('vig').className = '';
   const ch = CHARS.find((c) => c.id === save.char);
   menuHero = actor(
     geo('hero-' + ch.id, () => MODEL.hero(ch)),
@@ -979,13 +1060,17 @@ function menu() {
   );
   menuHero.scale.setScalar(1.5);
   screen(
-    `<h1>Arcana do Véu</h1><p>As cartas lutam. Você escolhe o caminho.</p><div class="spacer"></div>
-    <p>✦ ${save.coins} moedas · vitórias: ${save.wins}</p>
+    `<header class="title">${moonArc}<h1>Arcana <span>do Véu</span></h1></header><div class="spacer"></div>
     <button class="main" data-a="play">Atravessar o Véu</button>
-    <div class="grid2"><button data-a="altar">Altar</button><button data-a="book">Grimório</button></div>
-    ${save.maxNight > 1 ? `<button data-a="night">Noite ${save.night} de ${save.maxNight} (trocar)</button>` : ''}
-    <button data-a="code">Código de save</button>
-    <button data-a="mute">Som: ${save.mute ? 'desligado' : 'ligado'}</button>`,
+    ${save.maxNight > 1 ? `<button class="quiet" data-a="night">Noite ${save.night} de ${save.maxNight} · trocar</button>` : ''}
+    <nav>${[
+      ['altar', 'Altar'],
+      ['book', 'Grimório'],
+      ['gear', 'Ajustes'],
+    ]
+      .map(([a, label]) => `<button data-a="${a}">${icon(a)}${label}</button>`)
+      .join('')}</nav>
+    <p class="wallet">${save.coins} moedas · ${save.wins} vitórias</p>`,
     'menu',
   );
   on('[data-a]', (b) => {
@@ -993,18 +1078,46 @@ function menu() {
     if (a === 'play') chooseChar();
     if (a === 'altar') altar();
     if (a === 'book') book();
-    if (a === 'code') saveCode();
-    if (a === 'mute') {
-      save.mute = !save.mute;
-      persist();
-      menu();
-    }
+    if (a === 'gear') settings();
     if (a === 'night') {
       save.night = (save.night % save.maxNight) + 1;
       persist();
       menu();
     }
   });
+}
+function settings(message = '') {
+  const toggle = (label, isOn) => `${label}: <b>${isOn ? 'ligado' : 'desligado'}</b>`;
+  screen(`<h2>Ajustes</h2>
+    <button data-a="music">${toggle('Música', save.music)}</button>
+    <button data-a="mute">${toggle('Efeitos sonoros', !save.mute)}</button>
+    <button data-a="howto">Como jogar</button>
+    <button data-a="tutorial">Rever tutorial</button>
+    <button data-a="code">Código de save</button>
+    <button data-a="credits">Créditos</button>
+    <p aria-live="polite">${message}</p><button data-back>Voltar</button>`);
+  on('[data-a]', (b) => {
+    const a = b.dataset.a;
+    if (a === 'music' || a === 'mute') {
+      save[a] = !save[a];
+      persist();
+      refreshMusic();
+      settings();
+    }
+    if (a === 'tutorial') {
+      save.tutorial = false;
+      persist();
+      settings('O tutorial volta na próxima partida.');
+    }
+    if (a === 'howto') page('Como jogar', HOW_TO, settings);
+    if (a === 'credits') page('Créditos', CREDITS, settings);
+    if (a === 'code') saveCode();
+  });
+  on('[data-back]', menu);
+}
+function page(title, body, back) {
+  screen(`<h2>${title}</h2>${body}<button data-back>Voltar</button>`);
+  on('[data-back]', () => back());
 }
 function saveCode() {
   screen(`<h2>Código de save</h2><p>O progresso fica salvo neste navegador. Para levar a outro aparelho, copie o código e cole lá.</p>
@@ -1034,7 +1147,7 @@ function saveCode() {
     persist();
     msg.textContent = 'Progresso carregado!';
   });
-  on('[data-back]', menu);
+  on('[data-back]', () => settings());
 }
 function chooseChar() {
   screen(
@@ -1094,33 +1207,36 @@ function altar() {
   });
   on('[data-back]', menu);
 }
-function book() {
-  screen(`<h2>Grimório</h2>
-  <p>Arraste o dedo para andar. As cartas atacam sozinhas. Sobreviva até os dois chefes (2:00 e 4:30).</p>
-  <h2>Ervas e banhos</h2><p>${Object.values(HERBS)
-    .map((h) => `${dot(h.c)}${h.n}: ${h.d}`)
-    .join('<br>')}</p>
-  <p>Duas ervas fazem um banho. Iguais reforçam o efeito. Há 4 misturas especiais:<br>${Object.entries(
-    BATHS,
-  )
+function book(tab = 'combos') {
+  const tabs = Object.entries(PAGES)
     .map(
-      ([k, b]) =>
-        `${k
-          .split('+')
-          .map((x) => HERBS[x].n)
-          .join(' + ')}: <b>${b.n.replace('Banho ', '')}</b>`,
+      ([id, [label]]) => `<button data-tab="${id}" aria-pressed="${id === tab}">${label}</button>`,
     )
-    .join('<br>')}</p>
-  <h2>Combos de arcanos</h2><p>${COMBOS.map((c) => `${c.need.map((x) => CARDS[x].n).join(' + ')}<br><b>${c.n}</b>: ${c.d}`).join('<br><br>')}</p>
-  <h2>Cristais</h2><p>${Object.values(CRYSTALS)
-    .map((c) => `<span style="color:${c.c}">◆ ${c.n}</span>: ${c.d}`)
-    .join('<br>')}</p><button data-back>Voltar</button>`);
+    .join('');
+  screen(
+    `<h2>Grimório</h2><div class="tabs">${tabs}</div>${PAGES[tab][1](save.combos)}<button data-back>Voltar</button>`,
+  );
+  on('[data-tab]', (b) => book(b.dataset.tab));
   on('[data-back]', menu);
 }
 function resume() {
   state = 'play';
   $('screen').hidden = true;
+  $('coach').hidden = G.tut === null;
   G.inv = Math.max(G.inv, 0.6);
+}
+function takeCard(id) {
+  G.cards[id] = (G.cards[id] || 0) + 1;
+  for (const c of rules.newCombos(G.cards, G.combos)) {
+    G.combos.push(c);
+    if (!save.combos.includes(c.n)) save.combos.push(c.n);
+    persist();
+    toast(`Combo desperto: ${c.n}`, 2800);
+    chord([523, 659, 784, 1047, 1319]);
+  }
+  if (id === 'imperatriz') heal(30);
+  if (id === 'temperanca') G.ward++;
+  refresh();
 }
 function openLevel() {
   state = 'level';
@@ -1137,33 +1253,36 @@ function openLevel() {
     return;
   }
   screen(
-    `<div class="spacer"></div><h2>Escolha um arcano</h2><p>Nível ${G.lvl}</p>` +
-      choices
-        .map((id) => {
-          const c = CARDS[id],
-            l = G.cards[id] || 0;
-          const combo = COMBOS.find(
-            (k) => rules.completesCombo(G.cards, k, id) && !G.combos.includes(k),
-          );
-          return `<button class="pick arc" data-id="${id}"><span class="num">${c.num}</span><span><b>${c.n} ${l ? `· nível ${l + 1}` : '· nova'}</b><small>${c.d}${combo ? `<br><span style="color:#8ff0ff">Combo: ${combo.n}</span>` : ''}</small></span></button>`;
-        })
-        .join('') +
-      `<button data-reroll ${G.rerolls ? '' : 'disabled'}>Embaralhar de novo (${G.rerolls})</button><div class="spacer"></div>`,
+    `<h2>Escolha um arcano</h2><p>Nível ${G.lvl} · toque numa carta para ler</p>
+    <div class="fan">${choices
+      .map(
+        (id) =>
+          `<button class="tarot" data-id="${id}" aria-label="${CARDS[id].n}"><img src="${cardArt(id)}" alt=""><span>${CARDS[id].n}</span></button>`,
+      )
+      .join('')}</div>
+    <div class="reading" aria-live="polite"></div>
+    <button class="main" data-accept>Aceitar destino</button>
+    <button data-reroll ${G.rerolls ? '' : 'disabled'}>Embaralhar (${G.rerolls})</button>`,
+    'arcana',
   );
+  let chosen;
+  const select = (id) => {
+    chosen = id;
+    const c = CARDS[id],
+      l = G.cards[id] || 0;
+    for (const card of $('screen').querySelectorAll('.tarot'))
+      card.setAttribute('aria-pressed', String(card.dataset.id === id));
+    $('screen').querySelector('.reading').innerHTML =
+      `<h3>${c.n}</h3><em>${l ? `nível ${l + 1} de ${c.max}` : 'arcano novo'}</em><p>${c.d}</p>${comboHint(G.cards, id)}`;
+  };
+  select(choices[Math.min(1, choices.length - 1)]);
+  // Evita escolher sem querer com o dedo que ainda estava andando.
   const shownAt = performance.now(),
     ready = () => performance.now() - shownAt > 350;
-  on('[data-id]', (b) => {
+  on('[data-id]', (b) => select(b.dataset.id));
+  on('[data-accept]', () => {
     if (!ready()) return;
-    const id = b.dataset.id;
-    G.cards[id] = (G.cards[id] || 0) + 1;
-    for (const c of rules.newCombos(G.cards, G.combos)) {
-      G.combos.push(c);
-      toast(`Combo desperto: ${c.n}`, 2800);
-      chord([523, 659, 784, 1047, 1319]);
-    }
-    if (id === 'imperatriz') heal(30);
-    if (id === 'temperanca') G.ward++;
-    refresh();
+    takeCard(chosen);
     done();
   });
   on('[data-reroll]', () => {
@@ -1231,6 +1350,7 @@ function endRun(won) {
   if (state === 'end') return;
   state = 'end';
   hideCtx();
+  playTrack('menu');
   const before = CHARS.filter(unlocked).map((c) => c.id);
   const earned = rules.runReward({
     coins: G.coins,
@@ -1292,6 +1412,9 @@ if (new URLSearchParams(location.search).has('test')) {
     get enemies() {
       return enemies;
     },
+    get drops() {
+      return drops;
+    },
     get bullets() {
       return bullets;
     },
@@ -1303,6 +1426,7 @@ if (new URLSearchParams(location.search).has('test')) {
     hud,
     updateFx,
     openLevel,
+    takeCard,
     openBath,
     takeBath,
     spawnSoul,
