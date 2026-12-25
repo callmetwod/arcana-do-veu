@@ -342,3 +342,42 @@ test('a fase só acaba depois de purificar o local', async ({ page }) => {
   expect(result.remaining).toBe(0);
   expect(result.won).toBe(true);
 });
+
+test('o nome entra no ranking ao fim da partida', async ({ page }) => {
+  await startRun(page);
+  await page.evaluate(() => window.arcana.endRun(false));
+  await page.getByRole('textbox', { name: 'Seu nome' }).fill('Bia');
+  await page.getByRole('button', { name: 'Entrar no ranking' }).tap();
+  await expect(page.locator('#placed')).toContainText('1º lugar no ranking da Noite 1');
+  await page.getByRole('button', { name: 'Menu' }).tap();
+  await page.getByRole('button', { name: 'Ranking' }).tap();
+  await expect(page.locator('.board')).toContainText('Bia');
+});
+
+test('no modo infinito os chefes voltam e não há vitória', async ({ page }) => {
+  await page.getByRole('button', { name: /Modo/ }).tap();
+  await startRun(page);
+  const result = await page.evaluate(() => {
+    const game = window.arcana;
+    const run = game.run;
+    run.t = 270;
+    run.bossN = 1;
+    game.update(1 / 30);
+    run.boss.hp = 0.1;
+    const bosses = [];
+    for (let step = 0; step < 30 * 200 && bosses.length < 1; step++) {
+      if (game.state === 'level') game.resume();
+      run.pending = 0;
+      run.hp = run.s.hp;
+      if (run.boss) {
+        game.player.position.set(run.boss.m.position.x + 3, 0, run.boss.m.position.z);
+        if (run.cycle) bosses.push(run.boss.max);
+      }
+      game.update(1 / 30);
+    }
+    return { bosses, won: Boolean(run.won), inf: run.inf };
+  });
+  expect(result.inf).toBe(true);
+  expect(result.won).toBe(false);
+  expect(result.bosses[0]).toBeGreaterThan(700);
+});

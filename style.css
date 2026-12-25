@@ -439,7 +439,8 @@ nav {
   justify-content: space-between;
 }
 nav button {
-  width: 96px;
+  width: 0;
+  flex: 1;
   border: 0;
   background: transparent;
   display: flex;
@@ -895,4 +896,63 @@ li i {
   font:
     600 13px Jost,
     sans-serif;
+}
+
+/* ---------- nome e ranking ---------- */
+input#name {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  font: inherit;
+  text-align: center;
+  color: #f4eede;
+  background: #1d1638;
+  border: 1px solid #8a6d3b;
+  border-radius: 999px;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+#screen .tabs button {
+  width: auto;
+  padding: 6px 12px;
+}
+#screen .tabs button[aria-pressed='true'] {
+  background: #e0bd6e;
+  color: #1d1638;
+}
+.board {
+  list-style: none;
+  padding: 0;
+  width: 100%;
+}
+.board li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 8px 4px;
+  border-bottom: 1px solid #ffffff22;
+}
+.board li span {
+  flex: 1;
+}
+.board li small {
+  display: block;
+  opacity: 0.7;
+}
+.board li em {
+  font-style: normal;
+}
+.hint.missing img {
+  filter: grayscale(1) brightness(0.8);
+}
+
+#screen.menu button.quiet {
+  min-height: 34px;
+  margin-block: -6px 0;
+  padding-block: 2px;
 }

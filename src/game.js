@@ -32,6 +32,7 @@ import { PORTRAIT } from './portraits.js';
 import { $, pickOne, rand } from './utils.js';
 import { beginMarks, endMarks, mark } from './overlay.js';
 import { createArsenal } from './weapons.js';
+import { INFINITE, addScore, boardOf, cleanName } from './ranking.js';
 import { createMonitor, decideLite, perf } from './perf.js';
 import { initMusic, playTrack, refreshMusic } from './music.js';
 import { STEPS, isReading, nextStep } from './tutorial.js';
@@ -130,7 +131,11 @@ function startRun() {
     ch,
     ent,
     random: G_pick.random,
-    night: save.night,
+    // O infinito é sempre na dificuldade base, para o ranking ser justo.
+    night: save.infinite ? 1 : save.night,
+    inf: save.infinite,
+    cycle: 0,
+    nextBoss: 0,
     locked: [...CHARS, ...ENTITIES].filter((x) => !unlocked(x)),
     t: 0,
     lvl: 1,
@@ -258,7 +263,9 @@ function hud() {
       ? `Purifique: faltam ${enemies.length}`
       : boss && !G.boss && G.tut === null
         ? `${boss[0]} em ${clock(Math.max(0, boss[1] - G.t))}`
-        : '',
+        : G.nextBoss
+          ? `Chefe em ${clock(Math.max(0, G.nextBoss - G.t))}`
+          : '',
   );
   $('xp').firstChild.style.width = (100 * G.xp) / G.need + '%';
   const bc = $('bathchip');
@@ -383,7 +390,8 @@ function spawn(type, pos, elite) {
     [x, z] = pos || spawnPoint();
   const night = 1 + 0.35 * (G.night - 1),
     // A vida dos espíritos para de crescer em 3x, senão viram muralha no fim.
-    scale = d.boss ? 1 : Math.min(3, 1 + G.t / 160 + (G.t / 280) ** 2);
+    // No infinito o teto sobe a cada chefe, e os chefes voltam mais fortes.
+    scale = d.boss ? 1 + 0.7 * G.cycle : Math.min(3 + G.cycle, 1 + G.t / 160 + (G.t / 280) ** 2);
   const m = actor(geo(type, d.g), x, z, vmat, d.r * 1.6);
   if (elite) m.scale.setScalar(1.45);
   const hp = d.hp * scale * night * (elite ? 5 : 1);
@@ -503,7 +511,11 @@ function kill(e) {
     for (const b of bullets) scene.remove(b.m);
     bullets = [];
     dropItem('crystal', p.x + 1, p.z);
-    if (e.type === 'widow') {
+    if (G.inf && G.bossN === 2) {
+      G.cycle++;
+      G.nextBoss = G.t + 90;
+      toast('O Véu se refaz. Outro chefe está vindo…', 2800);
+    } else if (e.type === 'widow') {
       G.b1 = 1;
       save.boss1++;
       persist();
@@ -787,6 +799,10 @@ function update(dt) {
   if (G.bossN === 1 && G.t >= 270 && !G.boss) {
     G.bossN = 2;
     spawn('collector');
+  }
+  if (G.nextBoss && G.t >= G.nextBoss && !G.boss) {
+    G.nextBoss = 0;
+    spawn(G.cycle % 2 ? 'widow' : 'collector');
   }
   G.herbT -= dt * (1 + s.herbRate);
   if (G.herbT <= 0) {
@@ -1188,8 +1204,11 @@ function menu() {
   screen(
     `<header class="title">${moonArc}<h1>Arcana <span>do Véu</span></h1></header><div class="spacer"></div>
     <button class="main" data-a="play">Atravessar o Véu</button>
-    ${save.maxNight > 1 ? `<button class="quiet" data-a="night">Noite ${save.night} de ${save.maxNight} · trocar</button>` : ''}
+    <button class="quiet" data-a="mode">Modo: <b>${save.infinite ? 'infinito' : 'normal'}</b> · trocar</button>
+    ${save.maxNight > 1 && !save.infinite ? `<button class="quiet" data-a="night">Noite ${save.night} de ${save.maxNight} · trocar</button>` : ''}
+    <button class="quiet" data-a="name">${save.name ? `Jogando como <b>${save.name}</b> · trocar` : 'Escrever meu nome'}</button>
     <nav>${[
+      ['rank', 'Ranking'],
       ['altar', 'Altar'],
       ['book', 'Grimório'],
       ['gear', 'Ajustes'],
@@ -1203,6 +1222,13 @@ function menu() {
     const a = b.dataset.a;
     if (a === 'play') chooseChar();
     if (a === 'altar') altar();
+    if (a === 'rank') ranking(save.infinite ? INFINITE : save.night);
+    if (a === 'name') askName(menu);
+    if (a === 'mode') {
+      save.infinite = !save.infinite;
+      persist();
+      menu();
+    }
     if (a === 'book') book();
     if (a === 'gear') settings();
     if (a === 'night') {
@@ -1211,6 +1237,35 @@ function menu() {
       menu();
     }
   });
+}
+const nameField = () =>
+  `<input id="name" maxlength="12" value="${save.name}" placeholder="Seu nome" aria-label="Seu nome" autocomplete="off">`;
+function saveName() {
+  save.name = cleanName($('name').value);
+  persist();
+  return save.name;
+}
+function askName(back) {
+  screen(`<h2>Como te chamam?</h2><p>É o nome que aparece no ranking.</p>${nameField()}
+    <button class="main" data-a="ok">Guardar nome</button><button data-back>Voltar</button>`);
+  on('[data-a]', () => saveName() && back());
+  on('[data-back]', () => back());
+}
+function ranking(board) {
+  const tabs = [1, 2, 3, 4, 5].slice(0, save.maxNight).concat(INFINITE);
+  const rows = boardOf(save.scores, board)
+    .map(
+      (s, i) =>
+        `<li><b>${i + 1}º</b><span>${s.name}<small>${s.won ? 'venceu' : board === INFINITE ? 'resistiu' : 'caiu'} · ${s.kills} espíritos</small></span><em>${clock(s.time)}</em></li>`,
+    )
+    .join('');
+  screen(`<h2>Ranking</h2>
+    <div class="tabs">${tabs.map((t) => `<button data-board="${t}" aria-pressed="${t === board}">${t === INFINITE ? 'Infinito' : `Noite ${t}`}</button>`).join('')}</div>
+    <p>${board === INFINITE ? 'Quem resiste mais tempo fica na frente.' : 'Quem vence mais rápido fica na frente.'}</p>
+    ${rows ? `<ol class="board">${rows}</ol>` : '<p>Ninguém por aqui ainda. Seja a primeira pessoa!</p>'}
+    <button data-back>Voltar</button>`);
+  on('[data-board]', (b) => ranking(Number(b.dataset.board)));
+  on('[data-back]', menu);
 }
 const QUALITY = { auto: 'automático', alta: 'bonito', leve: 'leve' };
 function settings(message = '') {
@@ -1526,6 +1581,22 @@ function endRun(won) {
       save.night = save.maxNight;
     }
   }
+  const entry = {
+    board: G.inf ? INFINITE : G.night,
+    won,
+    time: Math.floor(G.t),
+    kills: G.kills,
+  };
+  // Entra no ranking; sem nome, pergunta na própria tela de fim.
+  const record = () => {
+    const result = addScore(save.scores, { name: save.name, ...entry });
+    save.scores = result.scores;
+    persist();
+    return result.place
+      ? `${save.name}: ${result.place}º lugar no ranking ${G.inf ? 'infinito' : `da Noite ${G.night}`}`
+      : `Ainda não foi dessa vez que entrou no ranking.`;
+  };
+  const placed = save.name ? record() : '';
   persist();
   // Tudo o que estava trancado no começo da partida e agora abriu.
   const news = G.locked.filter(unlocked);
@@ -1545,16 +1616,25 @@ function endRun(won) {
     ? `<div class="sparks" aria-hidden="true">${sparks}</div>
       <div class="trophy"><img src="${cardArt('carro')}" alt=""></div>
       <h1>Vitória!</h1><p class="lead">Você fechou o Véu. A Viúva e o Colecionador foram vencidos.</p>`
-    : `<h2>Você caiu</h2><p class="lead">Sua leitura terminou antes do Véu se fechar.</p>`;
+    : G.inf
+      ? `<h2>Fim da jornada</h2><p class="lead">Você resistiu ${clock(G.t)} no modo infinito.</p>`
+      : `<h2>Você caiu</h2><p class="lead">Sua leitura terminou antes do Véu se fechar.</p>`;
   screen(
     `<div class="spacer"></div>${head}
     <ul class="stats">${stat(clock(G.t), 'tempo')}${stat(G.lvl, 'nível')}${stat(G.kills, 'espíritos')}${stat(G.baths, 'banhos')}${stat(G.helped, 'almas')}${stat('+' + earned, 'moedas')}</ul>
+    <div id="placed">${placed ? `<p class="lead">${placed}</p>` : `${nameField()}<button data-a="rank">Entrar no ranking</button>`}</div>
     ${news.map(unlockCard).join('')}
     ${won && G.night < 5 ? `<p>A Noite ${save.maxNight} está aberta: mais difícil, mais moedas.</p>` : ''}
     <button class="main" data-a="again">Jogar de novo</button><button data-a="menu">Menu</button><div class="spacer"></div>`,
     won ? 'end won' : 'end lost',
   );
-  on('[data-a]', (b) => (b.dataset.a === 'again' ? chooseEnt() : menu()));
+  on('[data-a]', (b) => {
+    if (b.dataset.a === 'rank') {
+      if (saveName()) $('placed').innerHTML = `<p class="lead">${record()}</p>`;
+      return;
+    }
+    b.dataset.a === 'again' ? chooseEnt() : menu();
+  });
 }
 
 // Tela de entrada: o navegador só libera a música depois de um toque.
@@ -1575,6 +1655,7 @@ requestAnimationFrame(loop);
 if (new URLSearchParams(location.search).has('test')) {
   window.arcana = {
     resume,
+    ranking,
     get run() {
       return G;
     },

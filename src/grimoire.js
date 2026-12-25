@@ -16,8 +16,8 @@ export function comboHint(cards, id) {
       let state = 'missing';
       if (cards[partner]) state = cards[id] ? 'active' : 'ready';
       const text = {
-        missing: `Combina com <b>${name}</b><br><small>${combo.n}: ${combo.d}</small>`,
-        ready: `Desperta agora <b>${combo.n}</b> com <b>${name}</b><br><small>${combo.d}</small>`,
+        missing: `Combina com <b>${name}</b>, que você <b>ainda não tem</b><br><small>${combo.n}: ${combo.d}</small>`,
+        ready: `<b>Combo disponível!</b> Você já tem <b>${name}</b><br><small>Aceite para despertar ${combo.n}: ${combo.d}</small>`,
         active: `Combo já ativo: <b>${combo.n}</b>, com <b>${name}</b>`,
       }[state];
       return `<div class="hint ${state}"><img src="${cardArt(partner)}" alt="${name}"><p>${text}</p></div>`;
@@ -208,6 +208,7 @@ export const HOW_TO = `<ul class="howto">
   <li><b>Banho:</b> com duas ervas, toque em "Preparar banho". Há recarga depois do efeito.</li>
   <li><b>Almas:</b> com a erva pedida, fique 4 segundos dentro do círculo.</li>
   <li><b>Combos:</b> pares de arcanos que despertam um poder extra.</li>
+  <li><b>Modo infinito:</b> os chefes voltam cada vez mais fortes. Vale o tempo que você resistir.</li>
   <li><b>Vitória:</b> derrote a Viúva (2:00) e o Colecionador (4:30), depois purifique o local acabando com os espíritos que sobrarem.</li>
 </ul>`;
 

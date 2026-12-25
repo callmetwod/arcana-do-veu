@@ -1,4 +1,5 @@
 import { createMonitor, decideLite } from '../../src/perf.js';
+import { addScore, boardOf, cleanName, sanitizeScores } from '../../src/ranking.js';
 import assert from 'node:assert/strict';
 import { access } from 'node:fs/promises';
 import test from 'node:test';
@@ -22,8 +23,8 @@ test('todo arcano tem ilustração', async () => {
 });
 
 test('a dica do combo diz qual carta falta, ou avisa que desperta', () => {
-  assert.match(comboHint({}, 'torre'), /Combina com <b>A Lua/);
-  assert.match(comboHint({ lua: 1 }, 'torre'), /Desperta agora <b>Tempestade Lunar/);
+  assert.match(comboHint({}, 'torre'), /Combina com <b>A Lua<\/b>, que você <b>ainda não tem/);
+  assert.match(comboHint({ lua: 1 }, 'torre'), /Combo disponível!.*despertar Tempestade Lunar/s);
 });
 
 test('o tutorial só avança quando o passo é cumprido', () => {
@@ -53,7 +54,7 @@ test('cada nível pede mais experiência que o anterior', () => {
 
 test('o aviso de combo diferencia falta, despertar e já ativo', () => {
   assert.match(comboHint({}, 'torre'), /Combina com/);
-  assert.match(comboHint({ lua: 1 }, 'torre'), /Desperta agora/);
+  assert.match(comboHint({ lua: 1 }, 'torre'), /Combo disponível/);
   assert.match(comboHint({ lua: 1, torre: 1 }, 'torre'), /já ativo/);
 });
 
@@ -116,4 +117,35 @@ test('o monitor só reclama quando a lentidão persiste', () => {
 
 test('todo arcano ensina o significado no tarô', () => {
   for (const card of Object.values(CARDS)) assert.ok(card.tarot.length > 10, card.n);
+});
+
+test('o ranking separa Noites e infinito, e limpa o nome', () => {
+  assert.equal(cleanName('  <img src=x> Ana  Clara Souza'), 'img srcx Ana');
+  const entry = (name, board, won, time) => ({ name, board, won, time, kills: 0 });
+  let scores = [];
+  for (const e of [
+    entry('lenta', 1, true, 400),
+    entry('caiu', 1, false, 500),
+    entry('rapida', 1, true, 300),
+    entry('curta', 0, false, 100),
+    entry('longa', 0, false, 900),
+  ])
+    scores = addScore(scores, e).scores;
+  assert.deepEqual(
+    boardOf(scores, 1).map((s) => s.name),
+    ['rapida', 'lenta', 'caiu'],
+  );
+  assert.deepEqual(
+    boardOf(scores, 0).map((s) => s.name),
+    ['longa', 'curta'],
+  );
+  for (let i = 0; i < 15; i++) scores = addScore(scores, entry(`p${i}`, 2, false, i)).scores;
+  assert.equal(boardOf(scores, 2).length, 10);
+  assert.equal(
+    sanitizeScores([
+      { name: '<>', board: 1 },
+      { name: 'ok', board: 99 },
+    ]).length,
+    0,
+  );
 });
