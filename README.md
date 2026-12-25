@@ -14,7 +14,9 @@ atacam sozinhas, e a sua build nasce das escolhas que faz.
 - 5 cartomantes (4 para desbloquear) e 5 orixás (3 para desbloquear), escolhidos ou sorteados
 - 5 ataques automáticos, um por personagem
 - 18 arcanos do tarô, ilustrados, com 9 combos
-- Tutorial guiado e Grimório com tudo o que combina
+- Tutorial que pausa para explicar e Grimório com tudo o que combina
+- Cada arcano segue o significado no tarô (o Enforcado congela, a Lua confunde)
+- Modo leve automático para celulares modestos, também nos Ajustes
 - Trilha sonora para menu, partida e chefes
 - 5 ervas que viram banhos, com 4 misturas especiais
 - 5 cristais, 2 chefes, melhorias permanentes e 5 níveis de dificuldade
