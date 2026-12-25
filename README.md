@@ -11,7 +11,7 @@ atacam sozinhas, e a sua build nasce das escolhas que faz.
 
 ## O que tem no jogo
 
-- 5 cartomantes (4 para desbloquear) e 5 entidades (3 para desbloquear), escolhidas ou sorteadas
+- 5 cartomantes (4 para desbloquear) e 5 orixás (3 para desbloquear), escolhidos ou sorteados
 - 18 arcanos do tarô, ilustrados, com 9 combos
 - Tutorial guiado e Grimório com tudo o que combina
 - Trilha sonora para menu, partida e chefes

@@ -89,24 +89,25 @@ export const CHARS = [
   },
 ];
 
+// Orixás. Os ids são internos e não mudam com os nomes.
 export const ENTITIES = [
   {
     id: 'mare',
-    n: 'Mãe das Marés',
+    n: 'Iemanjá',
     c: '#4fc3ff',
     d: 'Cura 1 de vida por segundo. +15 de vida.',
     fx: { regen: 1, hp: 15 },
   },
   {
     id: 'brasa',
-    n: 'Senhora das Brasas',
+    n: 'Iansã',
     c: '#ff7a3d',
     d: 'Cartas queimam os espíritos ao longo do tempo.',
     fx: { burn: 0.45 },
   },
   {
     id: 'nevoa',
-    n: 'Tecelã da Névoa',
+    n: 'Nanã',
     c: '#c7b8ff',
     d: 'Cartas deixam lentos. 15% de chance de esquiva.',
     need: ['boss1', 1, 'Derrote a Viúva do Véu'],
@@ -114,7 +115,7 @@ export const ENTITIES = [
   },
   {
     id: 'raiz',
-    n: 'Guardião das Raízes',
+    n: 'Ossain',
     c: '#7ddc6f',
     d: 'Ervas surgem o dobro. Espinhos ferem quem toca.',
     need: ['baths', 6, 'Prepare 6 banhos'],
@@ -122,8 +123,8 @@ export const ENTITIES = [
   },
   {
     id: 'trovao',
-    n: 'Andarilho do Trovão',
-    c: '#ffe45c',
+    n: 'Xangô',
+    c: '#e5483f',
     d: 'Cartas saltam em raio para um segundo alvo.',
     need: ['wins', 1, 'Vença uma partida'],
     fx: { chain: 1 },

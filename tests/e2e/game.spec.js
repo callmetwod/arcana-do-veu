@@ -211,5 +211,5 @@ test('bênçãos começam trancadas e a vitória libera uma', async ({ page }) =
   await expect(page.locator('[data-id=trovao]')).toBeDisabled();
   await page.locator('[data-id=mare]').tap();
   await page.evaluate(() => window.arcana.endRun(true));
-  await expect(page.locator('#screen')).toContainText('Nova bênção: Andarilho do Trovão');
+  await expect(page.locator('#screen')).toContainText('Nova bênção: Xangô');
 });

@@ -1227,7 +1227,7 @@ function chooseChar() {
 }
 function chooseEnt() {
   screen(
-    `<h2>De quem você é filha ou filho?</h2><button class="pick arc" data-id="random"><span class="gem" style="background:conic-gradient(#4fc3ff,#ff7a3d,#ffe45c,#7ddc6f,#4fc3ff)"></span><span><b>Deixar o destino revelar</b><small>Sorteia a entidade e rende +25% de moedas</small></span></button>` +
+    `<h2>De quem você é filha ou filho?</h2><button class="pick arc" data-id="random"><span class="gem" style="background:conic-gradient(#4fc3ff,#ff7a3d,#e5483f,#7ddc6f,#4fc3ff)"></span><span><b>Deixar o destino revelar</b><small>Sorteia o orixá e rende +25% de moedas</small></span></button>` +
       ENTITIES.map((e) => {
         const ok = unlocked(e);
         const text = ok
