@@ -2,11 +2,15 @@
 import * as THREE from 'three';
 import { MODEL } from './models.js';
 import { $, rand, pickOne } from './utils.js';
+import { perf } from './perf.js';
 
 export const ARENA = 20;
 
 /* ---------- cena ---------- */
-export const renderer = new THREE.WebGLRenderer({ canvas: $('three'), antialias: true });
+export const renderer = new THREE.WebGLRenderer({
+  canvas: $('three'),
+  antialias: !perf.lite,
+});
 export const scene = new THREE.Scene();
 scene.background = new THREE.Color('#150f2b');
 scene.fog = new THREE.Fog('#150f2b', 44, 70);
@@ -19,12 +23,12 @@ export const vmat = new THREE.MeshLambertMaterial({ vertexColors: true });
 export const glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
 // Medidas atuais da tela, lidas pelo desenho.
 const view = { W: 1, H: 1, camDist: 40 };
-function resize() {
+export function resize() {
   const app = $('app');
   view.W = app.clientWidth;
   view.H = app.clientHeight;
   const { W, H } = view;
-  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const dpr = perf.lite ? 1 : Math.min(devicePixelRatio || 1, 2);
   renderer.setPixelRatio(dpr);
   renderer.setSize(W, H, false);
   camera.aspect = W / H;

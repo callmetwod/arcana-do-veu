@@ -126,6 +126,11 @@ test('o tutorial avança conforme o jogador aprende', async ({ page }) => {
   await page.locator('[data-id=mare]').tap();
   const coach = page.locator('#coach');
   await expect(coach).toContainText('Ande');
+  // Enquanto a explicação está aberta, o relógio não anda.
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => window.arcana.run.t)).toBe(0);
+  await page.getByRole('button', { name: 'Entendi, vou fazer' }).tap();
+  await expect(coach).toContainText('Agora faça');
   await page.evaluate(() => {
     window.arcana.run.moved = 6;
   });
@@ -240,4 +245,100 @@ test('cada personagem ataca de um jeito e causa dano', async ({ page }) => {
     });
     expect(kills, id).toBeGreaterThan(3);
   }
+});
+
+test('os gráficos podem ficar leves nos ajustes', async ({ browser }) => {
+  // Tela densa, como a de um celular de verdade.
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 760 },
+    deviceScaleFactor: 2,
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await open(page);
+  const width = () => page.evaluate(() => document.getElementById('three').width);
+  await page.getByRole('button', { name: 'Ajustes' }).tap();
+  const sharp = await width();
+  await page.getByRole('button', { name: /Gráficos/ }).tap();
+  await page.getByRole('button', { name: /Gráficos/ }).tap();
+  await expect(page.getByRole('button', { name: /Gráficos/ })).toContainText('leve');
+  expect(await width()).toBeLessThan(sharp);
+  await context.close();
+});
+
+test('o Enforcado congela e a Lua confunde', async ({ page }) => {
+  await startRun(page);
+  const seen = await page.evaluate(() => {
+    const game = window.arcana;
+    game.takeCard('enforcado');
+    game.takeCard('lua');
+    const found = { frozen: false, confused: false };
+    for (let step = 0; step < 30 * 40; step++) {
+      if (game.state === 'level') game.resume();
+      game.run.pending = 0;
+      game.run.hp = game.run.s.hp;
+      // Mantém os espíritos ao lado da personagem, para o efeito alcançá-los.
+      for (const e of game.enemies) {
+        e.hp = 1e6;
+        e.m.position.set(game.player.position.x + 2, 0, game.player.position.z);
+      }
+      game.update(1 / 30);
+      found.frozen ||= game.enemies.some((e) => e.frozen > 0);
+      found.confused ||= game.enemies.some((e) => e.confused > 0);
+    }
+    return found;
+  });
+  expect(seen).toEqual({ frozen: true, confused: true });
+});
+
+test('o chefe chega sozinho e pode ser vencido sem arcanos', async ({ page }) => {
+  await startRun(page);
+  const result = await page.evaluate(() => {
+    const game = window.arcana;
+    const run = game.run;
+    run.t = 120;
+    game.update(1 / 30);
+    const arrived = game.enemies.length;
+    let crowd = 0;
+    for (let step = 0; step < 30 * 120 && run.boss; step++) {
+      if (game.state === 'level') game.resume();
+      run.pending = 0;
+      run.hp = run.s.hp;
+      // Fica perto da chefe, como quem dá a volta nela.
+      game.player.position.set(run.boss.m.position.x + 4, 0, run.boss.m.position.z);
+      game.update(1 / 30);
+      crowd = Math.max(crowd, game.enemies.length);
+    }
+    return { arrived, crowd, alive: Boolean(run.boss) };
+  });
+  expect(result.arrived).toBe(1);
+  expect(result.crowd).toBeLessThanOrEqual(12);
+  expect(result.alive).toBe(false);
+});
+
+test('a fase só acaba depois de purificar o local', async ({ page }) => {
+  await startRun(page);
+  const result = await page.evaluate(() => {
+    const game = window.arcana;
+    const run = game.run;
+    run.t = 270;
+    run.bossN = 1;
+    game.update(1 / 30);
+    run.boss.hp = 1;
+    let left = 0;
+    for (let step = 0; step < 30 * 90 && game.state !== 'end'; step++) {
+      if (game.state === 'level') game.resume();
+      run.pending = 0;
+      run.hp = run.s.hp;
+      const target = run.boss || game.enemies[0];
+      if (target) game.player.position.set(target.m.position.x + 3, 0, target.m.position.z);
+      game.update(1 / 30);
+      if (run.purify && !left) left = game.enemies.length;
+    }
+    return { left, remaining: game.enemies.length, won: run.won };
+  });
+  expect(result.left).toBeGreaterThan(5);
+  expect(result.remaining).toBe(0);
+  expect(result.won).toBe(true);
 });

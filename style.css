@@ -616,9 +616,35 @@ textarea {
   margin-top: 6px;
 }
 .reading .hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   border-top: 1px solid #8a6d3b;
   padding-top: 6px;
   margin-top: 8px;
+  text-align: left;
+}
+.reading .hint img {
+  width: 40px;
+  aspect-ratio: 360 / 560;
+  object-fit: cover;
+  object-position: top;
+  border: 1px solid #8a6d3b;
+  border-radius: 3px;
+  flex: none;
+}
+.reading .hint p {
+  margin: 0;
+  text-align: left;
+}
+.reading .meaning {
+  display: block;
+  font-family: 'IM Fell Texto', serif;
+  color: #6d5530;
+}
+#coach.mini {
+  opacity: 0.9;
+  padding-bottom: 6px;
 }
 .reading .hint.active {
   opacity: 0.65;

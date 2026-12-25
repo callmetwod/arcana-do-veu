@@ -18,7 +18,7 @@ const flat = (color, opacity) =>
   });
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-// game: { player, stats, color, enemies, nearest, damage }
+// game: { player, stats, color, enemies, nearest, damage, boss }
 export function createArsenal(game) {
   let shots = [];
   let clouds = [];
@@ -109,7 +109,10 @@ export function createArsenal(game) {
     const near = game
       .enemies()
       .filter((e) => dist(e.m.position, p) < 8)
-      .sort((a, b) => dist(a.m.position, p) - dist(b.m.position, p));
+      .sort(
+        (a, b) =>
+          Boolean(b.d.boss) - Boolean(a.d.boss) || dist(a.m.position, p) - dist(b.m.position, p),
+      );
     if (!near.length) return false;
     for (let i = 0; i < spec.amount; i++) {
       const at = near[(i * 3) % near.length].m.position;
@@ -222,6 +225,8 @@ export function createArsenal(game) {
         if (e.hp > 0 && !c.hit.has(e) && dist(e.m.position, q) < e.r + 0.3) {
           c.hit.add(e);
           hit(e, spec.damage, { dir: c.a, seen: c.hit });
+          // Com um chefe em cena, os menores não seguram cartas nem dados.
+          if (game.boss() && !e.d.boss) continue;
           if (c.die) {
             const next = c.bounces-- > 0 && game.nearest(q, 5 + s.range, c.hit);
             if (next) {

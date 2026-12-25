@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { M, scene } from './world.js';
 import { rand } from './utils.js';
 import { mark } from './overlay.js';
+import { perf } from './perf.js';
 
 let parts = [];
 let texts = [];
@@ -21,7 +22,7 @@ const cube = new THREE.BoxGeometry(0.13, 0.13, 0.13),
   cubeMats = {};
 export function burst(x, y, z, color, n = 8, sp = 3) {
   const mat = cubeMats[color] || (cubeMats[color] = new THREE.MeshBasicMaterial({ color }));
-  for (let i = 0; i < n && parts.length < 260; i++) {
+  for (let i = 0; i < n && parts.length < (perf.lite ? 70 : 260); i++) {
     const m = M(cube, mat);
     m.position.set(x, y, z);
     scene.add(m);
@@ -50,7 +51,8 @@ export function zap(a, b, color) {
   }
 }
 export function floatText(p, s, c, size = 14) {
-  if (texts.length < 50) texts.push({ x: p.x + rand(-0.3, 0.3), y: 1.6, z: p.z, s, c, t: 0, size });
+  if (texts.length < (perf.lite ? 16 : 50))
+    texts.push({ x: p.x + rand(-0.3, 0.3), y: 1.6, z: p.z, s, c, t: 0, size });
 }
 export function updateFx(dt) {
   for (const q of parts) {

@@ -31,6 +31,7 @@ const STAT_KEYS = [
   'orbit',
   'orbitMul',
   'moon',
+  'freeze',
   'burn',
   'slow',
   'dodge',

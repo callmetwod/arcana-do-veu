@@ -4,7 +4,19 @@ import { MODEL } from './models.js';
 import * as rules from './rules.js';
 import { exportCode, importCode, loadSave, storeSave } from './save.js';
 import { beep, chord, initAudio } from './audio.js';
-import { ARENA, M, actor, camera, geo, glowMat, renderer, scene, view, vmat } from './world.js';
+import {
+  ARENA,
+  M,
+  actor,
+  camera,
+  geo,
+  glowMat,
+  renderer,
+  resize,
+  scene,
+  view,
+  vmat,
+} from './world.js';
 import {
   burst,
   clearEffects,
@@ -20,6 +32,7 @@ import { PORTRAIT } from './portraits.js';
 import { $, pickOne, rand } from './utils.js';
 import { beginMarks, endMarks, mark } from './overlay.js';
 import { createArsenal } from './weapons.js';
+import { createMonitor, decideLite, perf } from './perf.js';
 import { initMusic, playTrack, refreshMusic } from './music.js';
 import { STEPS, isReading, nextStep } from './tutorial.js';
 import { icon, moonArc } from './icons.js';
@@ -68,6 +81,7 @@ const arsenal = createArsenal({
   enemies: () => enemies,
   nearest: (...args) => nearest(...args),
   damage: (...args) => damage(...args),
+  boss: () => G.boss,
 });
 function clearRun() {
   clearEffects();
@@ -143,12 +157,15 @@ function startRun() {
     hurt: 0,
     inv: 0,
     boss: null,
+    purify: false,
+    bossAge: 0,
     bossN: 0,
     pending: 0,
     rerolls: (ch.reroll || 0) + (save.altar.sorte || 0),
     shake: 0,
     moved: 0,
     tut: save.tutorial ? null : 0,
+    tutRead: true,
   };
   for (const k in HERBS) G.herbs[k] = 0;
   for (let i = 0; i < (ch.herbs || 0); i++) G.herbs[pickOne(Object.keys(HERBS))]++;
@@ -237,7 +254,11 @@ function hud() {
   const boss = G.bossN === 0 ? ['Viúva', 120] : G.bossN === 1 ? ['Colecionador', 270] : null;
   setText(
     'next',
-    boss && !G.boss && G.tut === null ? `${boss[0]} em ${clock(Math.max(0, boss[1] - G.t))}` : '',
+    G.purify
+      ? `Purifique: faltam ${enemies.length}`
+      : boss && !G.boss && G.tut === null
+        ? `${boss[0]} em ${clock(Math.max(0, boss[1] - G.t))}`
+        : '',
   );
   $('xp').firstChild.style.width = (100 * G.xp) / G.need + '%';
   const bc = $('bathchip');
@@ -262,13 +283,26 @@ function showCoach() {
   const step = STEPS[G.tut],
     read = isReading(G.tut),
     last = G.tut === STEPS.length - 1;
-  box.innerHTML = `<header><small>Tutorial ${G.tut + 1}/${STEPS.length}</small>${last ? '' : '<button data-skip>Pular tutorial</button>'}</header>
-    <b>${step.title}</b><p>${step.text}</p>${read ? `<button class="main" data-next>${last ? 'Começar' : 'Entendi'}</button>` : ''}`;
+  const skipButton = last ? '' : '<button data-skip>Pular tutorial</button>';
+  box.classList.toggle('mini', !G.tutRead);
+  if (G.tutRead) {
+    const label = last ? 'Começar' : read ? 'Próximo' : 'Entendi, vou fazer';
+    box.innerHTML = `<header><small>Tutorial ${G.tut + 1}/${STEPS.length} · jogo pausado</small>${skipButton}</header>
+      <b>${step.title}</b><p>${step.text}</p><button class="main" data-next>${label}</button>`;
+  } else {
+    box.innerHTML = `<header><small>Agora faça (${G.tut + 1}/${STEPS.length})</small>${skipButton}</header><b>${step.title}</b>`;
+  }
   placeCoach();
   const skip = box.querySelector('[data-skip]'),
     next = box.querySelector('[data-next]');
   if (skip) skip.onclick = endTutorial;
-  if (next) next.onclick = () => (last ? endTutorial() : goToStep(G.tut + 1));
+  if (next)
+    next.onclick = () => {
+      if (last) return endTutorial();
+      if (read) return goToStep(G.tut + 1);
+      G.tutRead = false;
+      showCoach();
+    };
 }
 // Encosta a caixa logo abaixo do painel, que cresce conforme os itens aparecem.
 function placeCoach() {
@@ -277,6 +311,8 @@ function placeCoach() {
 }
 function goToStep(index) {
   G.tut = index;
+  G.tutRead = true;
+  endStick();
   chord([659, 880], 0.15);
   showCoach();
 }
@@ -346,10 +382,11 @@ function spawn(type, pos, elite) {
   const d = TYPES[type],
     [x, z] = pos || spawnPoint();
   const night = 1 + 0.35 * (G.night - 1),
-    scale = d.boss ? 1 : 1 + G.t / 160 + (G.t / 280) ** 2;
+    // A vida dos espíritos para de crescer em 3x, senão viram muralha no fim.
+    scale = d.boss ? 1 : Math.min(3, 1 + G.t / 160 + (G.t / 280) ** 2);
   const m = actor(geo(type, d.g), x, z, vmat, d.r * 1.6);
   if (elite) m.scale.setScalar(1.45);
-  const hp = d.hp * scale * night * (elite ? 7 : 1);
+  const hp = d.hp * scale * night * (elite ? 5 : 1);
   const e = {
     m,
     type,
@@ -361,6 +398,8 @@ function spawn(type, pos, elite) {
     cool: rand(1.5, 3),
     flash: 0,
     slow: 0,
+    frozen: 0,
+    confused: 0,
     burn: 0,
     burnD: 0,
     orbitCd: 0,
@@ -368,6 +407,10 @@ function spawn(type, pos, elite) {
     kz: 0,
     ph: Math.random() * 6,
   };
+  if (d.boss) {
+    scatter();
+    G.bossAge = 0;
+  }
   enemies.push(e);
   if (d.boss) {
     G.boss = e;
@@ -381,13 +424,28 @@ function spawn(type, pos, elite) {
   if (elite) toast('Um espírito ancestral carrega um cristal', 2200);
   return e;
 }
+// Na chegada de um chefe os espíritos menores se desfazem e deixam o que carregavam.
+function scatter() {
+  for (const e of enemies) {
+    const p = e.m.position;
+    burst(p.x, 0.7, p.z, '#b9fff0', 5, 2);
+    dropItem('orb', p.x, p.z, e.d.xp);
+    if (e.elite) dropItem('crystal', p.x - 0.6, p.z);
+    scene.remove(e.m);
+  }
+  enemies = [];
+}
+// Durante a luta cabem poucos espíritos, para sobrar espaço até o chefe.
+const BOSS_CROWD = 10;
 function nearest(from, max, skip) {
   let best = null,
     b = max;
   for (const e of enemies) {
     if (skip && skip.has(e)) continue;
-    const d = Math.hypot(e.m.position.x - from.x, e.m.position.z - from.z) * (e.d.boss ? 0.5 : 1);
-    if (d < b) {
+    const real = Math.hypot(e.m.position.x - from.x, e.m.position.z - from.z);
+    // Ao alcance, o chefe tem preferência sobre os menores.
+    const d = real * (e.d.boss ? 0.3 : 1);
+    if (real < max && d < b) {
       b = d;
       best = e;
     }
@@ -396,6 +454,8 @@ function nearest(from, max, skip) {
 }
 function damage(e, amt, color = '#fff', noNum) {
   if (e.hp <= 0) return;
+  // Luta longa enfraquece o chefe: depois de 40 s ele sofre cada vez mais (até o dobro).
+  if (e.d.boss) amt *= 1 + Math.min(1, Math.max(0, G.bossAge - 40) / 40);
   e.hp -= amt;
   e.flash = 0.08;
   if (!noNum) floatText(e.m.position, Math.round(amt), color, color === '#ffd23f' ? 18 : 14);
@@ -404,6 +464,17 @@ function damage(e, amt, color = '#fff', noNum) {
     floatText(e.m.position, '☠', '#c79bff', 20);
   }
   if (e.hp <= 0) kill(e);
+}
+// Vencido o último chefe, a fase só termina quando não sobrar nenhum espírito.
+function startPurification(at) {
+  G.purify = true;
+  const missing = 16 - enemies.filter((e) => e.hp > 0).length;
+  for (let i = 0; i < missing; i++)
+    spawn(i % 3 ? 'ghost' : 'wisp', [
+      Math.max(-ARENA, Math.min(ARENA, at.x + rand(-6, 6))),
+      Math.max(-ARENA, Math.min(ARENA, at.z + rand(-6, 6))),
+    ]);
+  toast('Purifique o local: não deixe nenhum espírito', 3200);
 }
 function kill(e) {
   const p = e.m.position;
@@ -437,7 +508,7 @@ function kill(e) {
       save.boss1++;
       persist();
       toast('A Viúva descansou. O Véu se abre ainda mais…', 2800);
-    } else G.won = true;
+    } else startPurification(p);
   }
   scene.remove(e.m);
 }
@@ -481,12 +552,20 @@ const BATH_TIME = 25;
 const BATH_REST = 20; // descanso depois que o efeito acaba
 const RITUAL = 4; // segundos dentro do círculo para banhar uma alma
 const RITUAL_R = 1.5;
+const halos = {};
+const herbHalo = (id) =>
+  (halos[id] ||= new THREE.MeshBasicMaterial({
+    color: HERBS[id].c,
+    transparent: true,
+    opacity: 0.85,
+    depthWrite: false,
+  }));
 function dropItem(kind, x, z, v) {
   x = Math.max(-ARENA, Math.min(ARENA, x));
   z = Math.max(-ARENA, Math.min(ARENA, z));
   let id, m;
   if (kind === 'orb') {
-    if (drops.length > 140) {
+    if (drops.length > (perf.lite ? 70 : 140)) {
       const o = drops.find((d) => d.kind === 'orb');
       if (o) {
         o.v += v;
@@ -505,6 +584,14 @@ function dropItem(kind, x, z, v) {
     );
   }
   m.position.set(x, 0.15, z);
+  // Planta de banho maior e com um aro da própria cor, para achar de longe.
+  if (kind === 'herb') {
+    m.scale.setScalar(1.35);
+    const halo = M(ringGeo, herbHalo(id));
+    halo.scale.setScalar(0.55);
+    halo.position.y = -0.06;
+    m.add(halo);
+  }
   scene.add(m);
   drops.push({ m, kind, id, v, pull: 0 });
 }
@@ -561,7 +648,7 @@ function takeBath(a, b) {
     areaHit(p.x, p.z, 8, 90 * (1 + G.s.dmg), '#b8ffb0');
     ring('#b8ffb0', p.x, p.z, 1, 8, 0.6);
   }
-  if (r.extra === 'essence') for (const d of drops) d.pull = 1;
+  if (r.extra === 'pull') for (const d of drops) d.pull = 1;
   ring(HERBS[a].c, p.x, p.z, 0.3, 3, 0.7);
   ring(HERBS[b].c, p.x, p.z, 0.3, 2, 0.9);
   burst(p.x, 1, p.z, HERBS[b].c, 24, 3);
@@ -668,11 +755,14 @@ function update(dt) {
   }
 
   // ondas
+  if (G.boss) G.bossAge += dt;
+  const crowd = G.boss ? BOSS_CROWD : perf.lite ? 45 : 70;
   G.spawn -= dt;
-  if (G.spawn <= 0) {
+  if (G.spawn <= 0 && !G.purify) {
     const n = 1 + ((G.t / 55) | 0);
-    G.spawn = (Math.max(0.75, 1.7 - G.t / 300) * (G.boss ? 2.4 : 1)) / (1 + 0.12 * (G.night - 1));
-    for (let i = 0; i < n && enemies.length < 70; i++) {
+    G.spawn =
+      (1.15 * Math.max(0.75, 1.7 - G.t / 300) * (G.boss ? 2.4 : 1)) / (1 + 0.12 * (G.night - 1));
+    for (let i = 0; i < n && enemies.length < crowd; i++) {
       const r = Math.random();
       spawn(
         G.t > 100 && r < 0.1
@@ -685,7 +775,7 @@ function update(dt) {
       );
     }
   }
-  G.eliteT -= dt;
+  if (!G.boss && !G.purify) G.eliteT -= dt;
   if (G.eliteT <= 0) {
     G.eliteT = 55;
     spawn(G.t > 100 ? 'brute' : 'ghost', null, true);
@@ -757,13 +847,36 @@ function update(dt) {
       areaHit(p.x, p.z, r, 4 * s.aura * (1 + s.dmg), '#ffe9a0');
     }
   }
+  if (s.freeze) {
+    G.freezeT = (G.freezeT ?? 1) - dt;
+    if (G.freezeT <= 0) {
+      G.freezeT = 9 - s.freeze;
+      const r = 4.5 + s.freeze * 0.6;
+      ring('#9fe8ff', p.x, p.z, 0.5, r, 0.6);
+      for (const e of enemies)
+        if (e.m.position.distanceTo(p) < r) {
+          if (e.d.boss) e.slow = 2;
+          else {
+            e.frozen = 1 + s.freeze * 0.4;
+            floatText(e.m.position, '❄', '#bfeeff', 18);
+          }
+        }
+    }
+  }
   if (s.moon) {
     G.moonT = (G.moonT || 0) - dt;
     if (G.moonT <= 0) {
-      G.moonT = 1;
-      const r = 3 + s.moon * 0.7;
+      G.moonT = 1.5;
+      const r = 4 + s.moon * 0.7;
       ring('#9fb4ff', p.x, p.z, r, r * 1.02, 0.9, 0.3);
-      for (const e of enemies) if (e.m.position.distanceTo(p) < r) e.slow = 1.2;
+      for (const e of enemies)
+        if (e.m.position.distanceTo(p) < r) {
+          if (e.d.boss) e.slow = 1.2;
+          else if (Math.random() < 0.35 + s.moon * 0.15) {
+            e.confused = 1.3;
+            floatText(e.m.position, '?', '#c3cfff', 18);
+          }
+        }
     }
   }
   // inimigos
@@ -773,6 +886,8 @@ function update(dt) {
       dz = p.z - q.z,
       d = Math.hypot(dx, dz) || 1;
     e.slow -= dt;
+    e.frozen -= dt;
+    e.confused -= dt;
     e.orbitCd -= dt;
     e.flash -= dt;
     e.cool -= dt;
@@ -788,6 +903,10 @@ function update(dt) {
     }
     let sp = e.d.sp * (e.slow > 0 ? 0.55 : 1) * (1 + Math.min(0.25, G.t / 1000));
     if (e.d.shoot && d < 6) sp *= d < 4.5 ? -0.5 : 0;
+    const stunned = e.frozen > 0 || e.confused > 0;
+    // Congelado para; confuso anda para o lado errado.
+    if (e.frozen > 0) sp = 0;
+    else if (e.confused > 0) sp *= -0.7;
     if (e.type === 'collector') {
       if (e.dash > 0) {
         e.dash -= dt;
@@ -816,7 +935,7 @@ function update(dt) {
         ? Math.abs(Math.sin(G.t * 5 + e.ph)) * 0.12
         : 0.2 + Math.sin(G.t * 4 + e.ph) * 0.12;
     e.m.body.scale.setScalar(e.flash > 0 ? 1.18 : 1);
-    if (e.cool <= 0) {
+    if (e.cool <= 0 && !stunned) {
       if (e.d.shoot && d < 9) {
         e.cool = e.d.shoot;
         enemyShot(q.x, q.z, Math.atan2(dx, dz));
@@ -825,7 +944,8 @@ function update(dt) {
         e.cool = 3.4;
         e.n = (e.n || 0) + 1;
         if (e.n % 3 === 0) {
-          for (let i = 0; i < 4; i++) spawn('ghost', [q.x + rand(-2, 2), q.z + rand(-2, 2)]);
+          for (let i = 0; i < 4 && enemies.length < BOSS_CROWD; i++)
+            spawn('ghost', [q.x + rand(-2, 2), q.z + rand(-2, 2)]);
         } else {
           for (let i = 0; i < 14; i++) enemyShot(q.x, q.z, (i / 14) * 6.283 + e.n * 0.22, 3.6, 11);
           ring('#ff4f86', q.x, q.z, 1, 3, 0.4);
@@ -846,7 +966,7 @@ function update(dt) {
         }
       }
     }
-    if (d < e.r + 0.45) {
+    if (d < e.r + 0.45 && !stunned) {
       if (G.inv <= 0) {
         hurt(e.d.dmg);
         if (s.thorns) damage(e, s.thorns * (1 + s.dmg), '#7ddc6f');
@@ -862,7 +982,8 @@ function update(dt) {
         B = b.m.position,
         dx = B.x - A.x,
         dz = B.z - A.z,
-        m = (a.r + b.r) * 0.8,
+        // Os menores não se amontoam em cima do chefe.
+        m = (a.r + b.r) * (a.d.boss || b.d.boss ? 1.6 : 0.8),
         d2 = dx * dx + dz * dz;
       if (d2 < m * m && d2 > 1e-4) {
         const d = Math.sqrt(d2),
@@ -897,6 +1018,7 @@ function update(dt) {
       dz = p.z - q.z,
       dist = Math.hypot(dx, dz);
     d.m.rotation.y += dt * 2;
+    if (d.kind === 'herb') d.m.position.y = 0.2 + Math.sin(G.t * 3 + d.m.position.x) * 0.09;
     if (dist < (d.kind === 'orb' ? reach : 1)) d.pull = 1;
     if (d.pull) {
       const v = Math.min(dist, (9 + d.pull) * dt);
@@ -914,6 +1036,7 @@ function update(dt) {
 
   if (G.tut !== null) tutorialTick(dt);
   if (G.hp <= 0) return endRun(false);
+  if (G.purify && !enemies.some((e) => e.hp > 0)) G.won = true;
   if (G.won) return endRun(true);
   if (G.pending > 0) openLevel();
 }
@@ -976,19 +1099,43 @@ function drawMarks(dt) {
   };
   if (soul) arrow(soul.m.position, '#ffe9a0', '?');
   if (G.boss) arrow(G.boss.m.position, '#ff4f86', '!');
+  // Na purificação, setas apontam os espíritos que faltam.
+  if (G.purify) for (const e of enemies) arrow(e.m.position, '#b9fff0', '✦');
   for (const d of drops) if (d.kind === 'crystal') arrow(d.m.position, CRYSTALS[d.id].c, '◆');
 }
+const slowFrames = createMonitor();
+function goLite() {
+  perf.lite = true;
+  save.slow = true;
+  persist();
+  resize();
+}
+// Se o celular não der conta, liga o modo leve sozinho.
+function watchSpeed(seconds) {
+  if (perf.lite || save.quality !== 'auto' || document.hidden || !slowFrames(seconds)) return;
+  goLite();
+  toast('Modo leve ligado para o jogo ficar fluido', 2600);
+}
+// Se o navegador derrubar os gráficos, pausa e volta mais leve.
+renderer.domElement.addEventListener('webglcontextlost', () => {
+  pauseGame();
+  if (save.quality === 'auto') goLite();
+});
+const reading = () => G.tut !== null && G.tutRead;
 let prev = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.min(0.05, (now - prev) / 1000);
+  const elapsed = (now - prev) / 1000,
+    dt = Math.min(0.05, elapsed);
   prev = now;
   if (state === 'play') {
-    update(dt);
+    watchSpeed(Math.min(1, elapsed));
+    if (!reading()) update(dt);
     if (state === 'play') hud();
   }
-  if (state === 'play' || state === 'menu') updateFx(dt);
-  draw(state === 'play' || state === 'menu' ? dt : 0);
+  const moving = state === 'menu' || (state === 'play' && !reading());
+  if (moving) updateFx(dt);
+  draw(moving ? dt : 0);
 }
 
 /* ---------- telas ---------- */
@@ -1065,11 +1212,13 @@ function menu() {
     }
   });
 }
+const QUALITY = { auto: 'automático', alta: 'bonito', leve: 'leve' };
 function settings(message = '') {
   const toggle = (label, isOn) => `${label}: <b>${isOn ? 'ligado' : 'desligado'}</b>`;
   screen(`<h2>Ajustes</h2>
     <button data-a="music">${toggle('Música', save.music)}</button>
     <button data-a="mute">${toggle('Efeitos sonoros', !save.mute)}</button>
+    <button data-a="quality">Gráficos: <b>${QUALITY[save.quality]}</b></button>
     <button data-a="howto">Como jogar</button>
     <button data-a="tutorial">Rever tutorial</button>
     <button data-a="code">Código de save</button>
@@ -1082,6 +1231,15 @@ function settings(message = '') {
       persist();
       refreshMusic();
       settings();
+    }
+    if (a === 'quality') {
+      const order = Object.keys(QUALITY);
+      save.quality = order[(order.indexOf(save.quality) + 1) % order.length];
+      save.slow = false;
+      persist();
+      perf.lite = decideLite(save.quality, navigator.deviceMemory || 8, false);
+      resize();
+      settings(perf.lite ? 'Modo leve ligado.' : 'Gráficos completos.');
     }
     if (a === 'tutorial') {
       save.tutorial = false;
@@ -1213,7 +1371,7 @@ function takeCard(id) {
     G.combos.push(c);
     if (!save.combos.includes(c.n)) save.combos.push(c.n);
     persist();
-    toast(`Combo desperto: ${c.n}`, 2800);
+    toast(`Combo desperto: ${c.n} (${c.need.map((x) => CARDS[x].n).join(' + ')})`, 3200);
     chord([523, 659, 784, 1047, 1319]);
   }
   if (id === 'imperatriz') heal(30);
@@ -1255,7 +1413,7 @@ function openLevel() {
     for (const card of $('screen').querySelectorAll('.tarot'))
       card.setAttribute('aria-pressed', String(card.dataset.id === id));
     $('screen').querySelector('.reading').innerHTML =
-      `<h3>${c.n}</h3><em>${l ? `nível ${l} → ${l + 1} (máximo ${c.max})` : 'arcano novo'}</em><p>${cardText(id, G.ch.weapon)}</p>
+      `<h3>${c.n}</h3><small class="meaning">No tarô: ${c.tarot}</small><em>${l ? `nível ${l} → ${l + 1} (máximo ${c.max})` : 'arcano novo'}</em><p>${cardText(id, G.ch.weapon)}</p>
       <ul>${levelChanges(id, l, G.ch.weapon)
         .map((x) => `<li>${x.label}<b>${x.from ? `${x.from} → ` : ''}${x.to}</b></li>`)
         .join('')}</ul>${comboHint(G.cards, id)}`;

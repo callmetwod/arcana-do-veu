@@ -12,7 +12,7 @@ export const STEPS = [
   },
   {
     title: 'Suba de nível',
-    text: 'Pegue as essências azuis que eles deixam. Ao encher a barra, escolha um arcano.',
+    text: 'Pegue os pontos de experiência azuis que eles deixam. Ao encher a barra, escolha um arcano.',
     done: (s) => s.level >= 2,
   },
   {
@@ -33,7 +33,7 @@ export const STEPS = [
   },
   {
     title: 'Os chefes',
-    text: 'A Viúva do Véu chega aos 2:00 e o Colecionador aos 4:30. Vença os dois. Boa leitura!',
+    text: 'A Viúva do Véu chega aos 2:00 e o Colecionador aos 4:30. Vença os dois e purifique o local. Boa leitura!',
   },
 ];
 

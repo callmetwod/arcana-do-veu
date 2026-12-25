@@ -1,3 +1,4 @@
+import { createMonitor, decideLite } from '../../src/perf.js';
 import assert from 'node:assert/strict';
 import { access } from 'node:fs/promises';
 import test from 'node:test';
@@ -95,4 +96,24 @@ test('os arcanos melhoram todos os ataques', () => {
     for (const card of ['louco', 'mago', 'mundo'])
       for (const change of levelChanges(card, 1, id)) assert.notEqual(change.from, change.to);
   }
+});
+
+test('o modo leve liga em aparelhos modestos, a menos que o jogador escolha', () => {
+  assert.equal(decideLite('auto', 4, false), true);
+  assert.equal(decideLite('auto', 8, false), false);
+  assert.equal(decideLite('auto', 8, true), true);
+  assert.equal(decideLite('alta', 2, true), false);
+  assert.equal(decideLite('leve', 8, false), true);
+});
+
+test('o monitor só reclama quando a lentidão persiste', () => {
+  const smooth = createMonitor();
+  for (let i = 0; i < 600; i++) assert.equal(smooth(1 / 60), false);
+  const slow = createMonitor();
+  const alerts = Array.from({ length: 300 }, () => slow(1 / 25)).filter(Boolean);
+  assert.equal(alerts.length, 1);
+});
+
+test('todo arcano ensina o significado no tarô', () => {
+  for (const card of Object.values(CARDS)) assert.ok(card.tarot.length > 10, card.n);
 });
