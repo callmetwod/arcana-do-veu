@@ -204,3 +204,12 @@ test('a música começa no primeiro toque', async ({ page }) => {
     )
     .toBe(true);
 });
+
+test('bênçãos começam trancadas e a vitória libera uma', async ({ page }) => {
+  await page.getByRole('button', { name: 'Atravessar o Véu' }).tap();
+  await page.locator('[data-id=celeste]').tap();
+  await expect(page.locator('[data-id=trovao]')).toBeDisabled();
+  await page.locator('[data-id=mare]').tap();
+  await page.evaluate(() => window.arcana.endRun(true));
+  await expect(page.locator('#screen')).toContainText('Nova bênção: Andarilho do Trovão');
+});
