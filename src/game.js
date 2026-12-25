@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { HERBS, CHARS, ENTITIES, CARDS, CRYSTALS, ALTAR } from './data.js';
+import { HERBS, CHARS, ENTITIES, CARDS, CRYSTALS, ALTAR, WEAPONS } from './data.js';
 import { MODEL } from './models.js';
 import * as rules from './rules.js';
 import { exportCode, importCode, loadSave, storeSave } from './save.js';
@@ -19,6 +19,7 @@ import { endStick, initControls, keys, stick } from './controls.js';
 import { PORTRAIT } from './portraits.js';
 import { $, pickOne, rand } from './utils.js';
 import { beginMarks, endMarks, mark } from './overlay.js';
+import { createArsenal } from './weapons.js';
 import { initMusic, playTrack, refreshMusic } from './music.js';
 import { STEPS, isReading, nextStep } from './tutorial.js';
 import { icon, moonArc } from './icons.js';
@@ -30,6 +31,7 @@ import {
   cardArt,
   comboHint,
   levelChanges,
+  cardText,
 } from './grimoire.js';
 
 const discGeo = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
@@ -52,23 +54,28 @@ initMusic(() => save.music);
 let G = null,
   state = 'menu';
 let enemies = [],
-  shots = [],
   bullets = [],
   drops = [],
-  orbiters = [],
   player = null,
   menuHero = null,
   soul = null;
 
+const arsenal = createArsenal({
+  player: () => player,
+  stats: () => G.s,
+  weapon: () => G.ch.weapon,
+  color: () => G.ent.c,
+  enemies: () => enemies,
+  nearest: (...args) => nearest(...args),
+  damage: (...args) => damage(...args),
+});
 function clearRun() {
   clearEffects();
-  for (const l of [enemies, shots, bullets, drops, orbiters])
-    for (const e of l) scene.remove(e.m || e);
+  arsenal.clear();
+  for (const l of [enemies, bullets, drops]) for (const e of l) scene.remove(e.m || e);
   enemies = [];
-  shots = [];
   bullets = [];
   drops = [];
-  orbiters = [];
   if (soul) {
     scene.remove(soul.m);
     soul = null;
@@ -98,11 +105,6 @@ function refresh() {
   G.s = stats();
   if (old !== null && G.s.hp > old) G.hp += G.s.hp - old;
   G.hp = Math.min(G.hp, G.s.hp);
-  while (orbiters.length < G.s.orbit) {
-    const m = M(geo('card', MODEL.card), glowMat);
-    scene.add(m);
-    orbiters.push({ m });
-  }
   hudSlots();
 }
 
@@ -132,7 +134,6 @@ function startRun() {
     bathCd: 0,
     shield: 0,
     ward: 0,
-    cool: 0.3,
     spawn: 1,
     herbT: 3,
     soulT: 40,
@@ -464,50 +465,6 @@ function hurt(amt) {
   G.hurt = 0.2;
   beep(150, 0.18, 'sawtooth', 0.07, -90);
 }
-function cardDamage() {
-  const crit = Math.random() < G.s.crit;
-  return [13 * (1 + G.s.dmg) * (crit ? 2.2 : 1) * rand(0.9, 1.1), crit];
-}
-function throwCards() {
-  const t = nearest(player.position, 7.5 + G.s.range);
-  if (!t) return false;
-  const p = player.position,
-    base = Math.atan2(t.m.position.x - p.x, t.m.position.z - p.z),
-    n = 1 + G.s.count;
-  for (let i = 0; i < n; i++) {
-    const a = base + (i - (n - 1) / 2) * 0.2,
-      m = M(geo('card', MODEL.card), glowMat);
-    m.position.set(p.x, 0.7, p.z);
-    m.rotation.set(-Math.PI / 2.4, a, 0, 'YXZ');
-    scene.add(m);
-    shots.push({ m, a, life: 0.75 + G.s.range * 0.09, pierce: G.s.pierce, hit: new Set() });
-  }
-  beep(620, 0.05, 'square', 0.018, -300);
-  return true;
-}
-function cardHit(s, e) {
-  const [dmg, crit] = cardDamage(),
-    p = e.m.position;
-  s.hit.add(e);
-  if (G.s.burn) {
-    e.burn = 3;
-    e.burnD = dmg * G.s.burn;
-  }
-  if (G.s.slow) e.slow = 1.5;
-  if (!e.d.boss) {
-    e.kx += Math.sin(s.a) * 4;
-    e.kz += Math.cos(s.a) * 4;
-  }
-  burst(p.x, 0.8, p.z, G.ent.c, 3, 2);
-  if (G.s.chain) {
-    const o = nearest(p, 4, s.hit);
-    if (o) {
-      zap(p, o.m.position, '#ffe45c');
-      damage(o, dmg * 0.5, '#ffe45c');
-    }
-  }
-  damage(e, dmg, crit ? '#ffd23f' : '#fff');
-}
 function areaHit(x, z, r, amt, color) {
   for (const e of [...enemies])
     if (Math.hypot(e.m.position.x - x, e.m.position.z - z) < r + e.r) damage(e, amt, color);
@@ -766,8 +723,7 @@ function update(dt) {
   }
 
   // ataques
-  G.cool -= dt;
-  if (G.cool <= 0 && throwCards()) G.cool = 0.62 / (1 + s.rate);
+  arsenal.update(dt);
   if (s.bolt) {
     G.boltT -= dt;
     if (G.boltT <= 0) {
@@ -810,43 +766,6 @@ function update(dt) {
       for (const e of enemies) if (e.m.position.distanceTo(p) < r) e.slow = 1.2;
     }
   }
-  orbiters.forEach((o, i) => {
-    const a = G.t * 2.6 * (1 + s.orbitMul * 0.6) + (i * 6.283) / orbiters.length,
-      q = o.m.position;
-    q.set(p.x + Math.cos(a) * 2.1, 0.6, p.z + Math.sin(a) * 2.1);
-    o.m.rotation.set(-1, -a, 0, 'YXZ');
-    for (const e of [...enemies])
-      if (e.orbitCd <= 0 && Math.hypot(e.m.position.x - q.x, e.m.position.z - q.z) < e.r + 0.3) {
-        e.orbitCd = 0.45;
-        damage(e, 9 * (1 + s.dmg) * (1 + s.orbitMul * 0.5), '#ffd9f0');
-      }
-  });
-
-  // projéteis
-  for (const c of shots) {
-    if (s.homing) {
-      const t = nearest(c.m.position, 5, c.hit);
-      if (t) {
-        const w = Math.atan2(t.m.position.x - c.m.position.x, t.m.position.z - c.m.position.z);
-        c.a += Math.atan2(Math.sin(w - c.a), Math.cos(w - c.a)) * Math.min(1, s.homing * dt);
-      }
-    }
-    c.m.position.x += Math.sin(c.a) * 13 * dt;
-    c.m.position.z += Math.cos(c.a) * 13 * dt;
-    c.m.rotation.y += dt * 16;
-    c.life -= dt;
-    for (const e of enemies)
-      if (
-        !c.hit.has(e) &&
-        Math.hypot(e.m.position.x - c.m.position.x, e.m.position.z - c.m.position.z) < e.r + 0.3
-      ) {
-        cardHit(c, e);
-        if (c.pierce-- <= 0) c.life = 0;
-        break;
-      }
-  }
-  shots = shots.filter((c) => c.life > 0 || (scene.remove(c.m), false));
-
   // inimigos
   for (const e of enemies) {
     const q = e.m.position,
@@ -1214,7 +1133,7 @@ function chooseChar() {
     `<h2>Quem vai ler as cartas?</h2>` +
       CHARS.map((c) => {
         const ok = unlocked(c);
-        return `<button class="pick" data-id="${c.id}" ${ok ? '' : 'disabled'}><img src="${PORTRAIT[c.id]}" alt="" style="${ok ? '' : 'filter:brightness(0)'}"><span><b>${c.n} · ${c.role}</b><small>${ok ? c.d : `Bloqueada: ${c.need[2]} (${Math.min(save[c.need[0]], c.need[1])}/${c.need[1]})`}</small></span></button>`;
+        return `<button class="pick" data-id="${c.id}" ${ok ? '' : 'disabled'}><img src="${PORTRAIT[c.id]}" alt="" style="${ok ? '' : 'filter:brightness(0)'}"><span><b>${c.n} · ${c.role}</b><small><b class="weapon">${WEAPONS[c.weapon].n}</b>${ok ? `${WEAPONS[c.weapon].d} ${c.d}` : `Bloqueada: ${c.need[2]} (${Math.min(save[c.need[0]], c.need[1])}/${c.need[1]})`}</small></span></button>`;
       }).join('') +
       `<button data-back>Voltar</button>`,
   );
@@ -1336,8 +1255,8 @@ function openLevel() {
     for (const card of $('screen').querySelectorAll('.tarot'))
       card.setAttribute('aria-pressed', String(card.dataset.id === id));
     $('screen').querySelector('.reading').innerHTML =
-      `<h3>${c.n}</h3><em>${l ? `nível ${l} → ${l + 1} (máximo ${c.max})` : 'arcano novo'}</em><p>${c.d}</p>
-      <ul>${levelChanges(id, l)
+      `<h3>${c.n}</h3><em>${l ? `nível ${l} → ${l + 1} (máximo ${c.max})` : 'arcano novo'}</em><p>${cardText(id, G.ch.weapon)}</p>
+      <ul>${levelChanges(id, l, G.ch.weapon)
         .map((x) => `<li>${x.label}<b>${x.from ? `${x.from} → ` : ''}${x.to}</b></li>`)
         .join('')}</ul>${comboHint(G.cards, id)}`;
   };
@@ -1410,7 +1329,7 @@ function pauseGame() {
   if (state !== 'play') return;
   state = 'pause';
   hideCtx();
-  screen(`<div class="spacer"></div><h2>Pausa</h2><p>${G.ch.n} · ${G.ent.n}</p>
+  screen(`<div class="spacer"></div><h2>Pausa</h2><p>${G.ch.n} · ${G.ent.n}<br>${WEAPONS[G.ch.weapon].n}</p>
    <p>${
      Object.entries(G.cards)
        .map(([k, l]) => `${CARDS[k].n} ${l}`)

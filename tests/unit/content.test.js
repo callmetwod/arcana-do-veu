@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { access } from 'node:fs/promises';
 import test from 'node:test';
-import { CARDS, COMBOS, HERBS } from '../../src/data.js';
+import { CARDS, CHARS, COMBOS, HERBS, WEAPONS } from '../../src/data.js';
 import { bathEffects, cardArt, comboHint } from '../../src/grimoire.js';
 import { STEPS, isReading, nextStep } from '../../src/tutorial.js';
 import { levelChanges } from '../../src/grimoire.js';
-import { bathFor, xpForLevel } from '../../src/rules.js';
+import { bathFor, weaponSpec, xpForLevel } from '../../src/rules.js';
 
 test('todo arcano participa de algum combo', () => {
   for (const id of Object.keys(CARDS)) {
@@ -65,4 +65,34 @@ test('o banho descreve cada efeito com números', () => {
       assert.ok([...now, ...during].every((text) => !/undefined|NaN/.test(text)));
     }
   assert.deepEqual(bathEffects(bathFor('guine', 'guine')).during, ['+60% de dano']);
+});
+
+test('cada personagem tem um ataque só seu', () => {
+  const weapons = CHARS.map((c) => c.weapon);
+  assert.equal(new Set(weapons).size, CHARS.length);
+  for (const id of weapons) assert.ok(WEAPONS[id]);
+});
+
+test('os arcanos melhoram todos os ataques', () => {
+  const stats = (extra = {}) => ({
+    dmg: 0,
+    rate: 0,
+    count: 0,
+    pierce: 0,
+    range: 0,
+    homing: 0,
+    orbit: 0,
+    orbitMul: 0,
+    ...extra,
+  });
+  for (const id of Object.keys(WEAPONS)) {
+    const base = weaponSpec(id, stats());
+    assert.ok(weaponSpec(id, stats({ dmg: 1 })).damage > base.damage, id);
+    assert.ok(weaponSpec(id, stats({ rate: 1 })).cooldown < base.cooldown, id);
+    assert.equal(weaponSpec(id, stats({ count: 1 })).amount, base.amount + 1, id);
+    for (const key of ['pierce', 'range'])
+      assert.notDeepEqual(weaponSpec(id, stats({ [key]: 1 })), base, `${id} ${key}`);
+    for (const card of ['louco', 'mago', 'mundo'])
+      for (const change of levelChanges(card, 1, id)) assert.notEqual(change.from, change.to);
+  }
 });

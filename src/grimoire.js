@@ -1,5 +1,5 @@
 // Textos do Grimório e das cartas: o que combina com o quê.
-import { BATHS, CARDS, COMBOS, CRYSTALS, HERBS } from './data.js';
+import { BATHS, CARDS, COMBOS, CRYSTALS, HERBS, WEAPONS } from './data.js';
 
 export const cardArt = (id) => `assets/arcanos/${id}.webp`;
 
@@ -65,9 +65,36 @@ const CHANGES = {
   mundo: [['Cartas por lance', (l) => number(l + 1)]],
 };
 
+// O Louco, O Mago e O Mundo mudam coisas diferentes em cada ataque.
+const BY_WEAPON = {
+  defumacao: {
+    louco: [['Duração da fumaça', (l) => `${number(2.8 + l * 0.6)} s`]],
+    mago: [['Raio da nuvem', (l) => number(1.5 + l * 0.16)]],
+    mundo: [['Nuvens por vez', (l) => number(l + 1)]],
+  },
+  dados: {
+    louco: [['Ricochetes', (l) => number(l + 1)]],
+    mago: [['Alcance', (l) => plus(l * 0.8)]],
+    mundo: [['Dados por lance', (l) => number(l + 1)]],
+  },
+  orbita: {
+    louco: [['Área de corte', (l) => percent(l * 0.3)]],
+    mago: [['Raio da órbita', (l) => number(2 + l * 0.16)]],
+    mundo: [['Cartas a mais', (l) => plus(l)]],
+    roda: [['Cartas a mais', (l) => plus(l + 1)]],
+  },
+  arruda: {
+    louco: [['Abertura do golpe', (l) => `${Math.round(((1.2 + l * 0.25) * 360) / Math.PI)}°`]],
+    mago: [['Alcance do golpe', (l) => number(3.1 + l * 0.24)]],
+    mundo: [['Golpes por vez', (l) => number(l + 1)]],
+  },
+};
+
+export const cardText = (id, weapon) => WEAPONS[weapon].extra[id] || CARDS[id].d;
+
 // level é o nível que a carta tem agora; 0 quer dizer arcano novo.
-export const levelChanges = (id, level) =>
-  CHANGES[id].map(([label, value]) => ({
+export const levelChanges = (id, level, weapon = 'cartas') =>
+  (BY_WEAPON[weapon]?.[id] || CHANGES[id]).map(([label, value]) => ({
     label,
     from: level ? value(level) : null,
     to: value(level + 1),
@@ -90,7 +117,7 @@ const EXTRAS = {
   nova: { now: 'Explosão que fere todos os espíritos próximos' },
   heal: { now: 'Cura mais 25% da vida' },
   essence: { now: 'Puxa toda a essência do mapa' },
-  fury: { during: '+1 carta por lance' },
+  fury: { during: '+1 carta, dado, nuvem ou golpe' },
 };
 const INSTANT = ['heal', 'shield'];
 
@@ -157,7 +184,7 @@ export const PAGES = {
 
 export const HOW_TO = `<ul class="howto">
   <li><b>Andar:</b> arraste o dedo na tela, ou use WASD e setas.</li>
-  <li><b>Lutar:</b> as cartas atacam o inimigo mais próximo sozinhas.</li>
+  <li><b>Lutar:</b> o ataque é automático, e cada personagem tem o seu.</li>
   <li><b>Nível:</b> pegue essências azuis e escolha um arcano.</li>
   <li><b>Banho:</b> com duas ervas, toque em "Preparar banho". Há recarga depois do efeito.</li>
   <li><b>Almas:</b> com a erva pedida, fique 4 segundos dentro do círculo.</li>

@@ -129,7 +129,7 @@ test('o tutorial avança conforme o jogador aprende', async ({ page }) => {
   await page.evaluate(() => {
     window.arcana.run.moved = 6;
   });
-  await expect(coach).toContainText('As cartas lutam sozinhas');
+  await expect(coach).toContainText('Seu ataque age sozinho');
   await page.getByRole('button', { name: 'Pular tutorial' }).tap();
   await expect(coach).toBeHidden();
   expect(await page.evaluate(() => window.arcana.save.tutorial)).toBe(true);
@@ -212,4 +212,32 @@ test('bênçãos começam trancadas e a vitória libera uma', async ({ page }) =
   await page.locator('[data-id=mare]').tap();
   await page.evaluate(() => window.arcana.endRun(true));
   await expect(page.locator('#screen')).toContainText('Nova bênção: Xangô');
+});
+
+const HERO_IDS = ['celeste', 'benedita', 'nico', 'morgana', 'zulmira'];
+
+test('cada personagem ataca de um jeito e causa dano', async ({ page }) => {
+  await page.evaluate(() => {
+    const progress = { tutorial: true, kills: 9999, baths: 99, helped: 99, boss1: 9, wins: 9 };
+    localStorage.setItem('arcana-veu-v1', JSON.stringify(progress));
+  });
+  for (const id of HERO_IDS) {
+    await page.reload();
+    await enter(page);
+    await page.getByRole('button', { name: 'Atravessar o Véu' }).tap();
+    await page.locator(`[data-id=${id}]`).tap();
+    await page.locator('[data-id=mare]').tap();
+    const kills = await page.evaluate(() => {
+      const game = window.arcana;
+      for (let step = 0; step < 30 * 25 && game.state !== 'end'; step++) {
+        if (game.state === 'level') game.resume();
+        game.run.pending = 0;
+        game.run.hp = game.run.s.hp;
+        game.update(1 / 30);
+        game.updateFx(1 / 30);
+      }
+      return game.run.kills;
+    });
+    expect(kills, id).toBeGreaterThan(3);
+  }
 });

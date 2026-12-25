@@ -20,18 +20,29 @@ await page.route('**/three.module.js', (route) =>
   route.fulfill({ body: three, contentType: 'text/javascript' }),
 );
 
-async function play({ altar, skill }) {
+async function play({ altar, skill, char = 'celeste' }) {
   await page.goto('http://localhost:4173/?test');
   await page.evaluate((levels) => {
     localStorage.setItem(
       'arcana-veu-v1',
-      JSON.stringify({ tutorial: true, mute: true, music: false, altar: levels }),
+      JSON.stringify({
+        tutorial: true,
+        mute: true,
+        music: false,
+        altar: levels,
+        // Libera todo mundo, para medir cada ataque.
+        kills: 9999,
+        baths: 99,
+        helped: 99,
+        boss1: 9,
+        wins: 9,
+      }),
     );
   }, altar);
   await page.reload();
   await page.click('[data-enter]');
   await page.click('[data-a=play]');
-  await page.click('[data-id=celeste]');
+  await page.click(`[data-id=${char}]`);
   await page.click('[data-id=random]');
   return page.evaluate((ability) => {
     const game = window.arcana;
@@ -60,7 +71,9 @@ async function play({ altar, skill }) {
             z += (dz / d) * (range - d) * weight;
           }
         };
-        for (const e of game.enemies) flee(e.m.position, 2.4 + e.r + ability, 1);
+        // Quem ataca de perto precisa deixar os espíritos chegarem mais.
+        const close = { orbita: 0.2, arruda: 1 }[run.ch.weapon];
+        for (const e of game.enemies) flee(e.m.position, (close ?? 2.4) + e.r + ability, 1);
         for (const b of game.bullets) flee(b.m.position, 1 + ability, 2);
         const loot = game.drops
           .map((d) => d.m.position)
@@ -96,7 +109,18 @@ async function play({ altar, skill }) {
   }, skill);
 }
 
-for (const profile of PROFILES) {
+// Com "armas", mede cada personagem com o perfil experiente.
+const list =
+  process.argv[3] === 'armas'
+    ? ['celeste', 'benedita', 'nico', 'morgana', 'zulmira'].map((char) => ({
+        name: char,
+        altar: {},
+        skill: 1,
+        char,
+      }))
+    : PROFILES;
+
+for (const profile of list) {
   const results = [];
   for (let i = 0; i < RUNS; i++) results.push(await play(profile));
   const times = results.map((r) => r.time).sort((a, b) => a - b);

@@ -862,3 +862,11 @@ li i {
   margin: 0;
   padding: 0;
 }
+
+.pick .weapon {
+  display: block;
+  color: var(--gold);
+  font:
+    600 13px Jost,
+    sans-serif;
+}

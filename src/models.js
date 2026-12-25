@@ -232,6 +232,14 @@ export const MODEL = {
     v.box(-1, 2, 0, 1, 3, 1, '#b0408a').box(-2, 3, 0, 3, 1, 1, '#b0408a');
     return v.geo(0.09);
   },
+  die() {
+    const v = Vox();
+    v.c(4, 0, 4, 4, '#fff1d0');
+    v.box(-1, 3, -1, 2, 1, 2, '#c2553a')
+      .box(-1, 1, 1, 1, 1, 1, '#2a1a2e')
+      .box(0, 2, 1, 1, 1, 1, '#2a1a2e');
+    return v.geo(0.14);
+  },
   herb(c) {
     const v = Vox();
     v.box(0, 0, 0, 1, 6, 1, '#3f7a3a')
