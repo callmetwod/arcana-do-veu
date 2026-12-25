@@ -265,6 +265,25 @@ export const COMBOS = [
     d: 'Aura muito maior',
     fx: { auraArea: 0.8 },
   },
+  { n: 'Pacto Proibido', need: ['diabo', 'forca'], d: '+25% de dano', fx: { dmg: 0.25 } },
+  {
+    n: 'Coração Pleno',
+    need: ['amantes', 'imperatriz'],
+    d: 'Cura contínua e mais chance de curar',
+    fx: { regen: 1, leech: 0.08 },
+  },
+  {
+    n: 'Estrada Aberta',
+    need: ['carro', 'enforcado'],
+    d: 'Mais velocidade e coleta de longe',
+    fx: { speed: 0.1, magnet: 0.8 },
+  },
+  {
+    n: 'Alquimia',
+    need: ['mago', 'temperanca'],
+    d: 'Um escudo extra e cartas certeiras',
+    fx: { ward: 1, homing: 3 },
+  },
 ];
 export const CRYSTALS = {
   ametista: { n: 'Ametista', c: '#a46bff', d: '+12% de dano', fx: { dmg: 0.12 } },

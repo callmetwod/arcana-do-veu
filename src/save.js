@@ -1,5 +1,5 @@
 // Progresso: localStorage + código de save para trocar de aparelho.
-import { ALTAR, CHARS, ENTITIES } from './data.js';
+import { ALTAR, CHARS, COMBOS, ENTITIES } from './data.js';
 
 export const SAVE_KEY = 'arcana-veu-v1';
 const PREFIX = 'AV1';
@@ -17,6 +17,9 @@ export const freshSave = () => ({
   maxNight: 1,
   altar: {},
   mute: false,
+  music: true,
+  tutorial: false,
+  combos: [],
   char: 'celeste',
   ent: 'mare',
 });
@@ -39,6 +42,11 @@ export function sanitize(input) {
     if (level) save.altar[upgrade.id] = level;
   }
   save.mute = input.mute === true;
+  save.music = input.music !== false;
+  save.tutorial = input.tutorial === true;
+  if (Array.isArray(input.combos)) {
+    save.combos = COMBOS.map((c) => c.n).filter((name) => input.combos.includes(name));
+  }
   if (CHARS.some((c) => c.id === input.char)) save.char = input.char;
   if (ENTITIES.some((e) => e.id === input.ent)) save.ent = input.ent;
   return save;
@@ -69,7 +77,8 @@ function checksum(text) {
 }
 
 export function exportCode(save) {
-  const body = btoa(JSON.stringify(sanitize(save)));
+  const json = JSON.stringify(sanitize(save));
+  const body = btoa(String.fromCharCode(...new TextEncoder().encode(json)));
   return `${PREFIX}.${body}.${checksum(body)}`;
 }
 
@@ -77,7 +86,8 @@ export function importCode(code) {
   const [prefix, body, sum] = String(code).replace(/\s/g, '').split('.');
   if (prefix !== PREFIX || !body || checksum(body) !== sum) return null;
   try {
-    return sanitize(JSON.parse(atob(body)));
+    const bytes = Uint8Array.from(atob(body), (char) => char.charCodeAt(0));
+    return sanitize(JSON.parse(new TextDecoder().decode(bytes)));
   } catch {
     return null;
   }
