@@ -74,3 +74,23 @@ test('recompensa considera vitória, sorte e noite', () => {
   assert.equal(rules.runReward({ ...base, random: true }), 25);
   assert.equal(rules.runReward({ ...base, night: 2 }), 26);
 });
+
+test('com os 6 arcanos escolhidos, só vêm melhorias deles', () => {
+  const cards = Object.fromEntries(
+    Object.keys(CARDS)
+      .slice(0, rules.ARCANA_SLOTS)
+      .map((id) => [id, 1]),
+  );
+  for (let i = 0; i < 100; i++) for (const id of rules.drawArcana(cards)) assert.ok(cards[id], id);
+});
+
+test('o infinito aperta sem teto e acaba com a cura', () => {
+  assert.deepEqual(rules.infinitePressure(300), { hp: 1, damage: 1, speed: 1, healing: 1 });
+  const late = rules.infinitePressure(1200);
+  assert.ok(late.hp > 15 && late.damage > 5);
+  assert.equal(late.healing, 0);
+});
+
+test('nenhum arcano copia as cartas em órbita da Morgana', () => {
+  for (const card of Object.values(CARDS)) assert.ok(!('orbit' in card.fx(1)), card.n);
+});

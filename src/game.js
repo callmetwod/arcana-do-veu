@@ -36,6 +36,8 @@ import { INFINITE, addScore, boardOf, cleanName } from './ranking.js';
 import { apiUrl, fetchScores, sendScore } from './online.js';
 import { createMonitor, decideLite, perf } from './perf.js';
 import { attempt, report, watchErrors } from './report.js';
+import { BUILD, VERSION } from './version.js';
+import { NEWS } from './news.js';
 import { initMusic, playTrack, refreshMusic } from './music.js';
 import { STEPS, isReading, nextStep } from './tutorial.js';
 import { icon, moonArc } from './icons.js';
@@ -64,6 +66,15 @@ let save = loadSave(storage);
 const persist = () => storeSave(storage, save);
 const unlocked = (c) => rules.isUnlocked(save, c);
 watchErrors();
+// No endereço de teste, uma barra mostra qual versão carregou.
+if (location.hostname === 'raw.githack.com' || new URLSearchParams(location.search).has('teste')) {
+  const bar = document.createElement('div');
+  bar.id = 'testbar';
+  bar.textContent = `TESTE · v${VERSION} · ${BUILD}`;
+  document.body.prepend(bar);
+  document.body.classList.add('testing');
+  dispatchEvent(new Event('resize'));
+}
 initAudio(() => save.mute);
 initMusic(() => save.music);
 
@@ -379,11 +390,14 @@ const TYPES = {
   },
 };
 function spawnPoint(min = 9, max = 12) {
+  const wide = camera.aspect > 1,
+    sx = wide ? 1.4 : 1,
+    sz = wide ? 0.9 : 1.25;
   for (let i = 0; i < 20; i++) {
     const a = Math.random() * 6.283,
       r = rand(min, max),
-      x = player.position.x + Math.cos(a) * r,
-      z = player.position.z + Math.sin(a) * r * 1.25;
+      x = player.position.x + Math.cos(a) * r * sx,
+      z = player.position.z + Math.sin(a) * r * sz;
     if (Math.abs(x) < ARENA && Math.abs(z) < ARENA) return [x, z];
   }
   return [-Math.sign(player.position.x || 1) * 9, -Math.sign(player.position.z || 1) * 9];
@@ -394,10 +408,11 @@ function spawn(type, pos, elite) {
   const night = 1 + 0.35 * (G.night - 1),
     // A vida dos espíritos para de crescer em 3x, senão viram muralha no fim.
     // No infinito o teto sobe a cada chefe, e os chefes voltam mais fortes.
-    scale = d.boss ? 1 + 0.7 * G.cycle : Math.min(3 + G.cycle, 1 + G.t / 160 + (G.t / 280) ** 2);
+    scale = d.boss ? 1 + 0.7 * G.cycle : Math.min(3 + G.cycle, 1 + G.t / 160 + (G.t / 280) ** 2),
+    crush = pressure();
   const m = actor(geo(type, d.g), x, z, vmat, d.r * 1.6);
   if (elite) m.scale.setScalar(1.45);
-  const hp = d.hp * scale * night * (elite ? 5 : 1);
+  const hp = d.hp * scale * night * crush.hp * (elite ? 5 : 1);
   const e = {
     m,
     type,
@@ -405,6 +420,7 @@ function spawn(type, pos, elite) {
     hp,
     max: hp,
     r: d.r * (elite ? 1.4 : 1),
+    haste: crush.speed,
     elite,
     cool: rand(1.5, 3),
     flash: 0,
@@ -527,8 +543,10 @@ function kill(e) {
   }
   scene.remove(e.m);
 }
+const CALM = rules.infinitePressure(0);
+const pressure = () => (G.inf ? rules.infinitePressure(G.t) : CALM);
 const heal = (v) => {
-  G.hp = Math.min(G.s.hp, G.hp + v);
+  G.hp = Math.min(G.s.hp, G.hp + v * pressure().healing);
 };
 function hurt(amt) {
   if (G.inv > 0) return;
@@ -545,7 +563,7 @@ function hurt(amt) {
     beep(700, 0.15, 'sine', 0.08);
     return;
   }
-  G.hp -= amt * (1 - G.s.armor) * (1 + 0.2 * (G.night - 1));
+  G.hp -= amt * (1 - G.s.armor) * (1 + 0.2 * (G.night - 1)) * pressure().damage;
   G.inv = 0.55;
   G.shake = 0.3;
   G.hurt = 0.2;
@@ -769,6 +787,11 @@ function update(dt) {
     }
   }
 
+  if (G.inf && !G.warned && G.t >= 300) {
+    G.warned = true;
+    toast('O Véu aperta: a cura enfraquece e os espíritos não param de crescer', 3600);
+  }
+
   // ondas
   if (G.boss) G.bossAge += dt;
   const crowd = G.boss ? BOSS_CROWD : perf.lite ? 45 : 70;
@@ -920,7 +943,7 @@ function update(dt) {
         if (e.hp <= 0) continue;
       }
     }
-    let sp = e.d.sp * (e.slow > 0 ? 0.55 : 1) * (1 + Math.min(0.25, G.t / 1000));
+    let sp = e.d.sp * e.haste * (e.slow > 0 ? 0.55 : 1) * (1 + Math.min(0.25, G.t / 1000));
     if (e.d.shoot && d < 6) sp *= d < 4.5 ? -0.5 : 0;
     const stunned = e.frozen > 0 || e.confused > 0;
     // Congelado para; confuso anda para o lado errado.
@@ -1076,8 +1099,10 @@ function draw(dt) {
     camera.lookAt(p.x, 0, p.z + 0.4);
     $('vig').classList.toggle('hurt', state === 'play' && G.hurt > 0);
   } else {
-    camera.position.set(Math.sin(t * 0.15) * 3, 7.5, 13);
-    camera.lookAt(0, 1.3, 0);
+    // Deitado, o menu fica à direita e a personagem vai para a esquerda.
+    const side = camera.aspect > 1 ? 4.6 : 0;
+    camera.position.set(side + Math.sin(t * 0.15) * 3, 7.5, 13);
+    camera.lookAt(side, 1.3, 0);
     if (menuHero) {
       menuHero.body.rotation.y = Math.sin(t * 0.7) * 0.5;
       menuHero.body.position.y = Math.sin(t * 2) * 0.06;
@@ -1188,6 +1213,17 @@ function hideCtx() {
   $('toast').style.opacity = 0;
 }
 
+function news() {
+  save.seen = VERSION;
+  persist();
+  screen(`<h2>Novidades</h2>
+    ${NEWS.map(
+      (n) =>
+        `<section class="release"><h3>${n.title} <small>v${n.version}</small></h3><ul>${n.items.map((item) => `<li>${item}</li>`).join('')}</ul></section>`,
+    ).join('')}
+    <button data-back>Voltar</button>`);
+  on('[data-back]', menu);
+}
 function menu() {
   state = 'menu';
   clearRun();
@@ -1218,6 +1254,7 @@ function menu() {
     ]
       .map(([a, label]) => `<button data-a="${a}">${icon(a)}${label}</button>`)
       .join('')}</nav>
+    <button class="quiet news" data-a="news">Novidades · v${VERSION}${save.seen === VERSION ? '' : ' <i aria-label="novo"></i>'}</button>
     <p class="wallet">${save.coins} moedas · ${save.wins} vitórias</p>`,
     'menu',
   );
@@ -1227,6 +1264,7 @@ function menu() {
     if (a === 'altar') altar();
     if (a === 'rank') ranking(save.infinite ? INFINITE : save.night);
     if (a === 'name') askName(menu);
+    if (a === 'news') news();
     if (a === 'mode') {
       save.infinite = !save.infinite;
       persist();
@@ -1470,7 +1508,7 @@ function openLevel() {
     return;
   }
   screen(
-    `<h2>Escolha um arcano</h2><p>Nível ${G.lvl} · toque numa carta para ler</p>
+    `<h2>Escolha um arcano</h2><p>Nível ${G.lvl} · arcanos ${Object.keys(G.cards).length}/${rules.ARCANA_SLOTS} · toque numa carta para ler</p>
     <div class="fan">${choices
       .map(
         (id) =>

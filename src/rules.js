@@ -28,8 +28,6 @@ const STAT_KEYS = [
   'novaArea',
   'aura',
   'auraArea',
-  'orbit',
-  'orbitMul',
   'moon',
   'freeze',
   'burn',
@@ -86,6 +84,7 @@ export function computeStats({
 
   stats.hp = Math.max(30, stats.hp);
   stats.armor = Math.min(0.6, stats.armor);
+  stats.dodge = Math.min(0.5, stats.dodge);
   return stats;
 }
 
@@ -144,10 +143,10 @@ export function weaponSpec(id, s) {
     orbita: {
       cooldown: 0.4 / haste,
       damage: 21,
-      amount: 3 + s.count + s.orbit,
+      amount: 3 + s.count,
       radius: 2 + s.range * 0.2,
       size: 0.5 + s.pierce * 0.12,
-      spin: 3.4 * (1 + s.rate * 0.5 + s.orbitMul * 0.6),
+      spin: 3.4 * (1 + s.rate * 0.5),
     },
     arruda: {
       cooldown: 1.1 / haste,
@@ -160,9 +159,26 @@ export function weaponSpec(id, s) {
   return { ...specs[id], damage: specs[id].damage * power };
 }
 
+// Cada partida comporta poucos arcanos diferentes: é preciso escolher uma build.
+export const ARCANA_SLOTS = 6;
+
+// Depois de 5 min o modo infinito aperta sem teto, até ninguém aguentar.
+export function infinitePressure(seconds) {
+  const minutes = Math.max(0, seconds - 300) / 60;
+  return {
+    hp: 1.22 ** minutes,
+    damage: 1 + 0.3 * minutes,
+    speed: Math.min(1.45, 1 + 0.045 * minutes),
+    healing: Math.max(0, 1 - 0.14 * minutes),
+  };
+}
+
 // Sorteia até 3 arcanos. Os que você já tem, ou que fecham um combo, pesam mais.
 export function drawArcana(cards, random = Math.random) {
-  const pool = Object.keys(CARDS).filter((id) => (cards[id] || 0) < CARDS[id].max);
+  const full = Object.keys(cards).length >= ARCANA_SLOTS;
+  const pool = Object.keys(CARDS).filter(
+    (id) => (cards[id] || 0) < CARDS[id].max && (!full || cards[id]),
+  );
   const choices = [];
   while (choices.length < 3 && pool.length) {
     const weights = pool.map(

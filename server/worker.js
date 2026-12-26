@@ -4,6 +4,7 @@ import { BOARD_SIZE, INFINITE, boardOf, cleanName } from '../src/ranking.js';
 const ORIGINS = ['https://callmetwod.github.io', 'https://raw.githack.com'];
 // Uma partida dura minutos: envios mais seguidos que isto são abuso.
 const WAIT_MS = 10_000;
+const RESET = 'infinito-regras-2';
 
 // Barra o que o jogo não teria como produzir. Não impede quem quiser trapacear de verdade.
 export function validate(input) {
@@ -36,7 +37,13 @@ export class Ranking {
   }
 
   async fetch(request) {
-    const scores = (await this.ctx.storage.get('scores')) ?? [];
+    let scores = (await this.ctx.storage.get('scores')) ?? [];
+    // O modo infinito mudou de regras: as marcas antigas saem uma única vez.
+    if (!(await this.ctx.storage.get(RESET))) {
+      scores = scores.filter((s) => s.board !== INFINITE);
+      await this.ctx.storage.put('scores', scores);
+      await this.ctx.storage.put(RESET, true);
+    }
     if (request.method === 'GET') return Response.json({ scores });
 
     const who = request.headers.get('CF-Connecting-IP') ?? 'local';

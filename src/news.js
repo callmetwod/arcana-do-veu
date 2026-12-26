@@ -1,0 +1,32 @@
+// O que mudou em cada versão, da mais nova para a mais antiga.
+export const NEWS = [
+  {
+    version: '1.4',
+    title: 'Deitado e mais equilibrado',
+    items: [
+      'Dá para jogar deitado, em 16:9, no computador e no celular',
+      'Até 6 arcanos diferentes por partida: escolha bem a sua build',
+      'O modo infinito agora aperta depois dos 5 minutos',
+      'Cartas girando são só da Morgana. A Roda da Fortuna agora dá sorte',
+      'Os dados do Nico acertam a mira mesmo quando são vários',
+      'O quadro do infinito no ranking geral recomeça do zero',
+    ],
+  },
+  {
+    version: '1.3',
+    title: 'Ranking geral',
+    items: [
+      'Sua pontuação disputa com a de todo mundo',
+      'Os botões do fim de partida ficam sempre à vista',
+    ],
+  },
+  {
+    version: '1.2',
+    title: 'Cada uma luta do seu jeito',
+    items: [
+      'Um ataque próprio para cada personagem',
+      'Modo infinito, nome e ranking',
+      'Depois do último chefe, purifique o local',
+    ],
+  },
+];

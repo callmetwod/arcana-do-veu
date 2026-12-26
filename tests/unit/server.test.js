@@ -47,3 +47,16 @@ test('envia, lista, limita a repetição e bloqueia outra origem', async () => {
   const list = await worker.fetch(new Request('https://x.dev/scores'), env);
   assert.equal((await list.json()).scores.length, 1);
 });
+
+test('as marcas antigas do infinito saem uma única vez', async () => {
+  const night = { ...score, board: 2 };
+  const old = { ...score, board: 0, won: false };
+  const data = new Map([['scores', [night, old]]]);
+  const object = new Ranking({
+    storage: { get: async (k) => data.get(k), put: async (k, v) => data.set(k, v) },
+  });
+  const read = async () => (await object.fetch(new Request('https://x.dev/scores'))).json();
+  assert.deepEqual((await read()).scores, [night]);
+  data.set('scores', [night, old]);
+  assert.equal((await read()).scores.length, 2);
+});

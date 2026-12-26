@@ -1,5 +1,6 @@
 // Textos do Grimório e das cartas: o que combina com o quê.
 import { BATHS, CARDS, COMBOS, CRYSTALS, HERBS, WEAPONS } from './data.js';
+import { ARCANA_SLOTS } from './rules.js';
 
 export const cardArt = (id) => `assets/arcanos/${id}.webp`;
 
@@ -9,14 +10,18 @@ export const partnerOf = (combo, id) => combo.need.find((other) => other !== id)
 
 // Linha mostrada ao escolher um arcano, com a carta que faz par.
 export function comboHint(cards, id) {
+  // Vagas que sobram depois de aceitar esta carta.
+  const free = ARCANA_SLOTS - Object.keys(cards).length - (cards[id] ? 0 : 1);
   return combosOf(id)
     .map((combo) => {
       const partner = partnerOf(combo, id);
       const name = CARDS[partner].n;
       let state = 'missing';
       if (cards[partner]) state = cards[id] ? 'active' : 'ready';
+      const need =
+        free > 0 ? 'que você <b>ainda não tem</b>' : 'que <b>não cabe mais</b> nesta partida';
       const text = {
-        missing: `Combina com <b>${name}</b>, que você <b>ainda não tem</b><br><small>${combo.n}: ${combo.d}</small>`,
+        missing: `Combina com <b>${name}</b>, ${need}<br><small>${combo.n}: ${combo.d}</small>`,
         ready: `<b>Combo disponível!</b> Você já tem <b>${name}</b><br><small>Aceite para despertar ${combo.n}: ${combo.d}</small>`,
         active: `Combo já ativo: <b>${combo.n}</b>, com <b>${name}</b>`,
       }[state];
@@ -47,7 +52,11 @@ const CHANGES = {
     ['Dano da aura', (l) => number(l * 4)],
     ['Raio', (l) => number(1.5 + l * 0.25)],
   ],
-  roda: [['Cartas em órbita', (l) => number(l + 1)]],
+  roda: [
+    ['Chance de escapar', (l) => percent(l * 0.05)],
+    ['Moedas', (l) => percent(l * 0.12)],
+    ['Ervas que aparecem', (l) => percent(l * 0.2)],
+  ],
   justica: [['Chance de golpe forte', (l) => percent(l * 0.1)]],
   enforcado: [
     ['Congela a cada', (l) => `${9 - l} s`],
@@ -97,7 +106,6 @@ const BY_WEAPON = {
       ['Raio da órbita', (l) => number(2 + l * 0.16)],
     ],
     mundo: [['Cartas girando', (l) => number(l + 3)]],
-    roda: [['Cartas girando', (l) => number(l + 4)]],
   },
   arruda: {
     louco: [['Abertura do golpe', (l) => `${Math.round(((1.2 + l * 0.25) * 360) / Math.PI)}°`]],

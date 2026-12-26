@@ -94,8 +94,17 @@ export function createArsenal(game) {
     const target = game.nearest(p, spec.reach);
     if (!target) return false;
     const base = angleTo(p, target.m.position);
+    // O primeiro vai direto no alvo; os outros procuram quem mais estiver por perto.
+    const aimed = new Set([target]);
     for (let i = 0; i < spec.amount; i++) {
-      const a = base + (i - (spec.amount - 1) / 2) * 0.6;
+      let a = base;
+      if (i) {
+        const other = game.nearest(p, spec.reach, aimed);
+        if (other) {
+          aimed.add(other);
+          a = angleTo(p, other.m.position);
+        } else a += (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.1;
+      }
       const m = M(geo('die', MODEL.die), glowMat);
       m.position.set(p.x, 0.7, p.z);
       scene.add(m);
@@ -180,28 +189,16 @@ export function createArsenal(game) {
     });
   }
 
+  // Só a Morgana tem cartas em órbita: nenhum arcano copia o ataque de outra personagem.
   function updateOrbit(dt, p) {
-    const s = game.stats();
-    const own = game.weapon() === 'orbita';
-    // A Roda da Fortuna dá cartas em órbita a qualquer um; para Morgana, soma às dela.
-    const spec = own
-      ? weaponSpec('orbita', s)
-      : {
-          amount: s.orbit,
-          radius: 2.1,
-          size: 0.3,
-          spin: 2.6 * (1 + s.orbitMul * 0.6),
-          damage: 9 * (1 + s.dmg) * (1 + s.orbitMul * 0.5),
-          cooldown: 0.45,
-        };
-    if (!spec.amount) return;
+    if (game.weapon() !== 'orbita') return;
+    const spec = weaponSpec('orbita', game.stats());
     orbit(spec, p, dt, spec.amount);
     for (const o of orbiters)
       for (const e of [...game.enemies()])
         if (e.orbitCd <= 0 && dist(e.m.position, o.m.position) < e.r + spec.size) {
           e.orbitCd = spec.cooldown;
-          if (own) hit(e, spec.damage, { dir: angleTo(p, e.m.position), push: 5, chance: 0.35 });
-          else game.damage(e, spec.damage, '#ffd9f0');
+          hit(e, spec.damage, { dir: angleTo(p, e.m.position), push: 5, chance: 0.35 });
         }
   }
 
