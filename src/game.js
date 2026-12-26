@@ -394,10 +394,11 @@ function spawn(type, pos, elite) {
   const night = 1 + 0.35 * (G.night - 1),
     // A vida dos espíritos para de crescer em 3x, senão viram muralha no fim.
     // No infinito o teto sobe a cada chefe, e os chefes voltam mais fortes.
-    scale = d.boss ? 1 + 0.7 * G.cycle : Math.min(3 + G.cycle, 1 + G.t / 160 + (G.t / 280) ** 2);
+    scale = d.boss ? 1 + 0.7 * G.cycle : Math.min(3 + G.cycle, 1 + G.t / 160 + (G.t / 280) ** 2),
+    crush = pressure();
   const m = actor(geo(type, d.g), x, z, vmat, d.r * 1.6);
   if (elite) m.scale.setScalar(1.45);
-  const hp = d.hp * scale * night * (elite ? 5 : 1);
+  const hp = d.hp * scale * night * crush.hp * (elite ? 5 : 1);
   const e = {
     m,
     type,
@@ -405,6 +406,7 @@ function spawn(type, pos, elite) {
     hp,
     max: hp,
     r: d.r * (elite ? 1.4 : 1),
+    haste: crush.speed,
     elite,
     cool: rand(1.5, 3),
     flash: 0,
@@ -527,8 +529,10 @@ function kill(e) {
   }
   scene.remove(e.m);
 }
+const CALM = rules.infinitePressure(0);
+const pressure = () => (G.inf ? rules.infinitePressure(G.t) : CALM);
 const heal = (v) => {
-  G.hp = Math.min(G.s.hp, G.hp + v);
+  G.hp = Math.min(G.s.hp, G.hp + v * pressure().healing);
 };
 function hurt(amt) {
   if (G.inv > 0) return;
@@ -545,7 +549,7 @@ function hurt(amt) {
     beep(700, 0.15, 'sine', 0.08);
     return;
   }
-  G.hp -= amt * (1 - G.s.armor) * (1 + 0.2 * (G.night - 1));
+  G.hp -= amt * (1 - G.s.armor) * (1 + 0.2 * (G.night - 1)) * pressure().damage;
   G.inv = 0.55;
   G.shake = 0.3;
   G.hurt = 0.2;
@@ -769,6 +773,11 @@ function update(dt) {
     }
   }
 
+  if (G.inf && !G.warned && G.t >= 300) {
+    G.warned = true;
+    toast('O Véu aperta: a cura enfraquece e os espíritos não param de crescer', 3600);
+  }
+
   // ondas
   if (G.boss) G.bossAge += dt;
   const crowd = G.boss ? BOSS_CROWD : perf.lite ? 45 : 70;
@@ -920,7 +929,7 @@ function update(dt) {
         if (e.hp <= 0) continue;
       }
     }
-    let sp = e.d.sp * (e.slow > 0 ? 0.55 : 1) * (1 + Math.min(0.25, G.t / 1000));
+    let sp = e.d.sp * e.haste * (e.slow > 0 ? 0.55 : 1) * (1 + Math.min(0.25, G.t / 1000));
     if (e.d.shoot && d < 6) sp *= d < 4.5 ? -0.5 : 0;
     const stunned = e.frozen > 0 || e.confused > 0;
     // Congelado para; confuso anda para o lado errado.
@@ -1470,7 +1479,7 @@ function openLevel() {
     return;
   }
   screen(
-    `<h2>Escolha um arcano</h2><p>Nível ${G.lvl} · toque numa carta para ler</p>
+    `<h2>Escolha um arcano</h2><p>Nível ${G.lvl} · arcanos ${Object.keys(G.cards).length}/${rules.ARCANA_SLOTS} · toque numa carta para ler</p>
     <div class="fan">${choices
       .map(
         (id) =>

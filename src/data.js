@@ -248,8 +248,8 @@ export const CARDS = {
     n: 'Roda da Fortuna',
     tarot: 'ciclos, sorte e mudança',
     max: 4,
-    d: 'Cartas orbitam você',
-    fx: (l) => ({ orbit: l + 1 }),
+    d: 'Sorte: escapa de golpes e acha mais moedas e ervas',
+    fx: (l) => ({ dodge: l * 0.05, coin: l * 0.12, herbRate: l * 0.2 }),
   },
   justica: {
     num: 'XI',
@@ -349,8 +349,8 @@ export const COMBOS = [
   {
     n: 'Ciclo da Sorte',
     need: ['roda', 'justica'],
-    d: 'Órbita mais rápida e letal',
-    fx: { orbitMul: 1 },
+    d: 'Golpes fortes bem mais frequentes',
+    fx: { crit: 0.15 },
   },
   {
     n: 'Luz do Caminho',
