@@ -39,7 +39,6 @@ import { attempt, report, watchErrors } from './report.js';
 import { BUILD, VERSION } from './version.js';
 import { NEWS } from './news.js';
 import { initMusic, playTrack, refreshMusic } from './music.js';
-import { initSoundLab } from './soundlab.js';
 import { STEPS, isReading, nextStep } from './tutorial.js';
 import { icon, moonArc } from './icons.js';
 import {
@@ -78,9 +77,6 @@ if (location.hostname === 'raw.githack.com' || new URLSearchParams(location.sear
 }
 initAudio(() => save.mute);
 initMusic(() => save.music);
-const testBar = document.getElementById('testbar');
-// Abrir o seletor de trilha no meio da partida pausa o jogo.
-if (testBar) initSoundLab(testBar, () => pauseGame());
 
 /* ---------- estado da partida ---------- */
 let G = null,

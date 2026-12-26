@@ -1,12 +1,8 @@
 // Trilha sonora: uma lista por momento, que vai alternando. Créditos em CREDITS.md.
-// Faixas em avaliação, ainda fora do jogo, tocam direto do site do autor.
-export const remoteTrack = (title) =>
-  `https://incompetech.com/music/royalty-free/mp3-royaltyfree/${encodeURIComponent(title)}.mp3`;
-
 export const PLAYLISTS = {
   menu: ['bittersweet', 'dark-walk', 'lost-frontier', 'magic-forest'],
-  partida: ['menu-2', 'partida-1'], // Midnight Tale e Darkest Child
-  chefe: ['chefe-1', 'chefe-2', 'tabuk'],
+  partida: ['midnight-tale', 'darkest-child'],
+  chefe: ['volatile-reaction', 'the-descent', 'tabuk'],
 };
 const VOLUME = 0.4;
 const FADE_MS = 700;
@@ -18,16 +14,11 @@ let enabled = () => true;
 let unlocked = false;
 let timer;
 
-let audition = null;
-const rotation = { ...PLAYLISTS };
-
-const current = () => audition || rotation[context][turn[context] % rotation[context].length];
+const current = () => PLAYLISTS[context][turn[context] % PLAYLISTS[context].length];
 
 function player(name) {
   if (!players[name]) {
-    // Faixas em avaliação no ambiente de teste vêm direto do site do autor.
-    const url = name.startsWith('https://') ? name : `assets/musica/${name}.mp3`;
-    const audio = new Audio(url);
+    const audio = new Audio(`assets/musica/${name}.mp3`);
     audio.preload = 'none';
     audio.volume = 0;
     // Acabou a faixa: passa para a próxima da mesma lista.
@@ -66,20 +57,6 @@ export function refreshMusic() {
       .catch(() => {});
   }
   fade();
-}
-
-export const musicContext = () => context;
-export const playingTrack = () => current();
-
-// Seletor do ambiente de teste: ouvir uma faixa agora e trocar a rotação.
-export function auditionTrack(name) {
-  audition = name;
-  refreshMusic();
-}
-
-export function setRotation(moment, names) {
-  rotation[moment] = names.length ? names : PLAYLISTS[moment];
-  refreshMusic();
 }
 
 export function playTrack(name) {
