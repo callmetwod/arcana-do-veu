@@ -1104,13 +1104,22 @@ input#name {
   .arcana [data-accept] {
     grid-column: 1;
     grid-row: 4;
+    align-self: start;
   }
+  /* A última linha absorve a sobra: sem isto o botão estica até o fim da tela. */
   .arcana [data-reroll] {
     grid-column: 1;
     grid-row: 5;
+    align-self: start;
   }
   .arcana .tarot {
     max-width: 92px;
+  }
+}
+/* Em telas altas, como as de computador, as cartas descem para perto do meio. */
+@media (orientation: landscape) and (min-height: 561px) {
+  #screen.arcana {
+    padding-top: 10vh;
   }
 }
 @media (orientation: landscape) and (max-height: 560px) {

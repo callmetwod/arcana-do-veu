@@ -11,6 +11,8 @@ export const NEWS = [
       'Sete chefes novos e inimigos com jeito próprio: olho gordo, encosto, demanda e inveja',
       'As antigas Noites deram lugar aos mapas, com ranking próprio',
       'O ranking guarda os campeões da versão anterior',
+      'Xangô agora é o fogo e Iansã é o raio',
+      'Tela dos arcanos arrumada no computador',
       'Trilha sonora renovada',
     ],
   },
