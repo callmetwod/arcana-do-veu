@@ -770,6 +770,18 @@ li i {
 .end .lead {
   text-align: center;
 }
+/* sair da partida nunca pode ficar escondido abaixo da tela */
+.end .actions {
+  position: sticky;
+  bottom: calc(-22px - env(safe-area-inset-bottom));
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 -18px calc(-22px - env(safe-area-inset-bottom));
+  padding: 10px 18px calc(14px + env(safe-area-inset-bottom));
+  background: #0e1030;
+}
 .lost h2 {
   color: #e58aa0;
 }
@@ -955,4 +967,20 @@ input#name {
   min-height: 34px;
   margin-block: -6px 0;
   padding-block: 2px;
+}
+
+/* aviso de erro, por cima de tudo, para o teste no celular */
+#bug {
+  position: fixed;
+  z-index: 100;
+  left: 8px;
+  right: 8px;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  border: 1px solid #e58aa0;
+  border-radius: 10px;
+  background: #2a0f22;
+  color: var(--cream);
+  padding: 10px 12px;
+  font: 13px/1.35 monospace;
+  text-align: left;
 }
