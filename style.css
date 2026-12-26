@@ -968,3 +968,19 @@ input#name {
   margin-block: -6px 0;
   padding-block: 2px;
 }
+
+/* aviso de erro, por cima de tudo, para o teste no celular */
+#bug {
+  position: fixed;
+  z-index: 100;
+  left: 8px;
+  right: 8px;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  border: 1px solid #e58aa0;
+  border-radius: 10px;
+  background: #2a0f22;
+  color: var(--cream);
+  padding: 10px 12px;
+  font: 13px/1.35 monospace;
+  text-align: left;
+}

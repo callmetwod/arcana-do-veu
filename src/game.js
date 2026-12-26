@@ -35,6 +35,7 @@ import { createArsenal } from './weapons.js';
 import { INFINITE, addScore, boardOf, cleanName } from './ranking.js';
 import { apiUrl, fetchScores, sendScore } from './online.js';
 import { createMonitor, decideLite, perf } from './perf.js';
+import { attempt, report, watchErrors } from './report.js';
 import { initMusic, playTrack, refreshMusic } from './music.js';
 import { STEPS, isReading, nextStep } from './tutorial.js';
 import { icon, moonArc } from './icons.js';
@@ -62,6 +63,7 @@ const storage = (() => {
 let save = loadSave(storage);
 const persist = () => storeSave(storage, save);
 const unlocked = (c) => rules.isUnlocked(save, c);
+watchErrors();
 initAudio(() => save.mute);
 initMusic(() => save.music);
 
@@ -1072,7 +1074,7 @@ function draw(dt) {
       p.z + view.camDist * 0.61 + rand(-k, k),
     );
     camera.lookAt(p.x, 0, p.z + 0.4);
-    $('vig').classList.toggle('hurt', G.hurt > 0);
+    $('vig').classList.toggle('hurt', state === 'play' && G.hurt > 0);
   } else {
     camera.position.set(Math.sin(t * 0.15) * 3, 7.5, 13);
     camera.lookAt(0, 1.3, 0);
@@ -1582,8 +1584,20 @@ const unlockCard = (x) => {
 function endRun(won) {
   if (state === 'end') return;
   state = 'end';
-  hideCtx();
-  playTrack('menu');
+  // Aconteça o que acontecer, a partida tem que terminar numa tela com saída.
+  try {
+    showEnd(won);
+  } catch (error) {
+    report(error);
+    $('hud').hidden = true;
+    screen(`<div class="spacer"></div><h2>Fim de partida</h2>
+      <button class="main" data-a="menu">Menu</button><div class="spacer"></div>`);
+    on('[data-a]', menu);
+  }
+}
+function showEnd(won) {
+  attempt(hideCtx);
+  attempt(() => playTrack('menu'));
   const earned = rules.runReward({
     coins: G.coins,
     time: G.t,
@@ -1627,14 +1641,16 @@ function endRun(won) {
       ? `${save.name}: ${result.place}º lugar no ranking ${G.inf ? 'infinito' : `da Noite ${G.night}`}`
       : `Ainda não foi dessa vez que entrou no ranking.`;
   };
-  const placed = save.name ? record() : '';
+  const placed = save.name ? attempt(record, 'O ranking falhou desta vez.') : '';
   persist();
   // Tudo o que estava trancado no começo da partida e agora abriu.
-  const news = G.locked.filter(unlocked);
-  if (won) {
-    chord([523, 659, 784], 0.3);
-    setTimeout(() => chord([784, 1047, 1319, 1568], 0.6), 320);
-  } else chord([330, 262, 196], 0.4);
+  const news = attempt(() => G.locked.filter(unlocked), []);
+  attempt(() => {
+    if (won) {
+      chord([523, 659, 784], 0.3);
+      setTimeout(() => chord([784, 1047, 1319, 1568], 0.6), 320);
+    } else chord([330, 262, 196], 0.4);
+  });
   $('hud').hidden = true;
   $('vig').className = '';
   const stat = (value, label) => `<li><b>${value}</b>${label}</li>`;

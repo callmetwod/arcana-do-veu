@@ -440,3 +440,23 @@ test('no celular, a tela de morte sempre mostra como sair da partida', async ({ 
   await expect(page.locator('[data-a=play]')).toBeVisible();
   await context.close();
 });
+
+test('se algo falhar ao encerrar, a partida termina e o erro aparece', async ({ page }) => {
+  await page.goto('/?test');
+  await page.evaluate(() =>
+    localStorage.setItem('arcana-veu-v1', JSON.stringify({ tutorial: true, name: 'Bia' })),
+  );
+  await page.reload();
+  await page.getByRole('button', { name: 'Toque para começar' }).click();
+  await page.locator('[data-a=play]').click();
+  await page.locator('[data-id=celeste]').click();
+  await page.locator('[data-id=mare]').click();
+  await page.evaluate(() => {
+    // ranking corrompido de propósito
+    window.arcana.save.scores = null;
+    window.arcana.run.hp = -50;
+  });
+  await expect(page.getByRole('button', { name: 'Jogar de novo' })).toBeVisible();
+  await expect(page.locator('#bug')).toContainText('ranking.js');
+  errors.length = 0; // o erro deste teste é proposital
+});
