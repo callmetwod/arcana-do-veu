@@ -14,11 +14,16 @@ let enabled = () => true;
 let unlocked = false;
 let timer;
 
-const current = () => PLAYLISTS[context][turn[context] % PLAYLISTS[context].length];
+let audition = null;
+const rotation = { ...PLAYLISTS };
+
+const current = () => audition || rotation[context][turn[context] % rotation[context].length];
 
 function player(name) {
   if (!players[name]) {
-    const audio = new Audio(`assets/musica/${name}.mp3`);
+    // Faixas em avaliação no ambiente de teste vêm direto do site do autor.
+    const url = name.startsWith('https://') ? name : `assets/musica/${name}.mp3`;
+    const audio = new Audio(url);
     audio.preload = 'none';
     audio.volume = 0;
     // Acabou a faixa: passa para a próxima da mesma lista.
@@ -57,6 +62,20 @@ export function refreshMusic() {
       .catch(() => {});
   }
   fade();
+}
+
+export const musicContext = () => context;
+export const playingTrack = () => current();
+
+// Seletor do ambiente de teste: ouvir uma faixa agora e trocar a rotação.
+export function auditionTrack(name) {
+  audition = name;
+  refreshMusic();
+}
+
+export function setRotation(moment, names) {
+  rotation[moment] = names.length ? names : PLAYLISTS[moment];
+  refreshMusic();
 }
 
 export function playTrack(name) {

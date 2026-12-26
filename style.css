@@ -990,18 +990,112 @@ input#name {
   position: fixed;
   inset: 0 0 auto;
   z-index: 90;
-  height: 20px;
+  height: 28px;
   background: #ff8a1f;
   color: #1a0d00;
   font:
-    600 12px/20px Jost,
+    600 12px/28px Jost,
     system-ui,
     sans-serif;
   text-align: center;
   letter-spacing: 0.08em;
 }
 .testing #app {
-  --bar: 20px;
+  --bar: 28px;
+}
+
+/* ---------- seletor de trilha (teste) ---------- */
+#testbar #soundlab-open {
+  display: inline-block;
+  width: auto;
+  min-height: 0;
+  vertical-align: top;
+  margin: 3px 0 0 8px;
+  height: 22px;
+  border: 0;
+  border-radius: 11px;
+  background: #1a0d00;
+  color: #ffb266;
+  padding: 0 10px;
+  font: inherit;
+  line-height: 22px;
+  letter-spacing: 0;
+}
+#soundlab {
+  position: fixed;
+  z-index: 95;
+  inset: 28px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+  background: #171338;
+  color: var(--cream);
+  font:
+    15px Jost,
+    system-ui,
+    sans-serif;
+}
+#soundlab h2,
+#soundlab p {
+  margin: 0;
+  text-align: center;
+}
+#soundlab button {
+  min-height: 44px;
+  border: 1px solid #4a4380;
+  border-radius: 10px;
+  background: #221c4d;
+  color: inherit;
+  font: inherit;
+  padding: 4px 10px;
+}
+#soundlab button[aria-pressed='true'] {
+  background: #e9c46a;
+  border-color: #e9c46a;
+  color: #171338;
+}
+#soundlab .tabs,
+#soundlab .actions {
+  display: flex;
+  gap: 6px;
+}
+#soundlab .tabs button,
+#soundlab .actions button {
+  flex: 1;
+}
+#soundlab .tracks {
+  flex: 1;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#soundlab li {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+#soundlab li button:first-child {
+  flex: 1;
+  text-align: left;
+}
+#soundlab li.on button:first-child {
+  border-color: #ff8a1f;
+}
+#soundlab small {
+  display: block;
+  opacity: 0.6;
+  font-size: 11px;
+}
+#soundlab .by {
+  font-size: 12px;
+  opacity: 0.7;
+}
+#soundlab textarea {
+  width: 100%;
 }
 
 /* ---------- novidades ---------- */

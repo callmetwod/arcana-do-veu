@@ -500,6 +500,21 @@ test('deitado, o jogo ocupa 16:9 e a barra de teste mostra a versão', async ({ 
   await expect(page.getByRole('heading', { name: 'Novidades' })).toBeVisible();
 });
 
+test('no teste, o seletor de trilha troca a faixa e guarda as marcas', async ({ page }) => {
+  await page.goto('/?test&teste');
+  await page.getByRole('button', { name: 'Toque para começar' }).click();
+  await page.locator('#soundlab-open').click();
+  const panel = page.locator('#soundlab');
+  await panel.getByRole('button', { name: '▶ Ancient Rite' }).click();
+  await expect(panel.locator('.now')).toContainText('Ancient Rite');
+  await panel.getByRole('button', { name: 'Aprovar Ancient Rite' }).click();
+  await panel.getByRole('button', { name: 'Fechar' }).click();
+  await page.reload();
+  await page.getByRole('button', { name: 'Toque para começar' }).click();
+  await page.locator('#soundlab-open').click();
+  await expect(panel.locator('.now')).toContainText('Ancient Rite');
+});
+
 test('o Julgamento faz voltar à vida uma vez e depois a partida acaba', async ({ page }) => {
   await startRun(page);
   const result = await page.evaluate(() => {
