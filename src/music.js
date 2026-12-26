@@ -1,8 +1,8 @@
 // Trilha sonora: uma lista por momento, que vai alternando. Créditos em CREDITS.md.
 export const PLAYLISTS = {
-  menu: ['menu-1', 'menu-2'],
-  partida: ['partida-1', 'partida-2', 'partida-3'],
-  chefe: ['chefe-1', 'chefe-2'],
+  menu: ['bittersweet', 'dark-walk', 'lost-frontier', 'magic-forest'],
+  partida: ['midnight-tale', 'darkest-child'],
+  chefe: ['volatile-reaction', 'the-descent', 'tabuk'],
 };
 const VOLUME = 0.4;
 const FADE_MS = 700;

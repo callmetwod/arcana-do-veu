@@ -41,6 +41,21 @@ const CHANGES = {
     ['Velocidade de ataque', (l) => percent(l * 0.14)],
     ['Alcance', (l) => plus(l * 0.8)],
   ],
+  sacerdotisa: [
+    ['Experiência', (l) => percent(l * 0.12)],
+    ['Chance de escapar', (l) => percent(l * 0.04)],
+    ['Trocas de cartas ganhas', (l) => number(l)],
+  ],
+  imperador: [
+    ['Dano', (l) => percent(l * 0.08)],
+    ['Dano recebido', (l) => percent(-l * 0.08)],
+  ],
+  hierofante: [
+    ['Dano', (l) => percent(l * 0.12)],
+    ['Duração do banho', (l) => percent(l * 0.25)],
+    ['Ervas que aparecem', (l) => percent(l * 0.15)],
+  ],
+  julgamento: [['Voltas à vida', (l) => number(l)]],
   imperatriz: [
     ['Vida máxima', (l) => plus(l * 25)],
     ['Alcance de coleta', (l) => percent(l * 0.25)],
@@ -221,7 +236,7 @@ export const HOW_TO = `<ul class="howto">
 </ul>`;
 
 export const CREDITS = `<ul class="howto">
-  <li><b>Música:</b> "Meditation Impromptu 01", "Midnight Tale", "Darkest Child", "Shadowlands 1 - Horizon", "Ossuary 6 - Air", "Volatile Reaction" e "The Descent", de Kevin MacLeod (incompetech.com). Licença Creative Commons BY 4.0.</li>
+  <li><b>Música:</b> "Bittersweet", "Dark Walk", "Lost Frontier", "Magic Forest", "Midnight Tale", "Darkest Child", "Volatile Reaction", "The Descent" e "Tabuk", de Kevin MacLeod (incompetech.com). Licença Creative Commons BY 4.0.</li>
   <li><b>Arcanos:</b> ilustrações de Pamela Colman Smith para o tarô Rider-Waite-Smith (1909), em domínio público.</li>
   <li><b>Fontes:</b> Marcellus, Jost e IM Fell English SC (SIL Open Font License).</li>
   <li><b>3D:</b> Three.js (licença MIT).</li>

@@ -1,6 +1,15 @@
 // O que mudou em cada versão, da mais nova para a mais antiga.
 export const NEWS = [
   {
+    version: '1.5',
+    title: 'Os 22 arcanos maiores',
+    items: [
+      'Chegaram a Sacerdotisa, o Imperador, o Hierofante e o Julgamento',
+      'Sete combos novos no Grimório',
+      'O Julgamento faz você voltar à vida quando cai',
+    ],
+  },
+  {
     version: '1.4',
     title: 'Deitado e mais equilibrado',
     items: [

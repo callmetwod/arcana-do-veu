@@ -94,3 +94,13 @@ test('o infinito aperta sem teto e acaba com a cura', () => {
 test('nenhum arcano copia as cartas em órbita da Morgana', () => {
   for (const card of Object.values(CARDS)) assert.ok(!('orbit' in card.fx(1)), card.n);
 });
+
+test('O Julgamento dá uma volta à vida por nível, nunca sem limite', () => {
+  assert.equal(CARDS.julgamento.fx(CARDS.julgamento.max).revive, 2);
+});
+
+test('estão no jogo os 22 arcanos maiores, sem número repetido', () => {
+  const numbers = Object.values(CARDS).map((card) => card.num);
+  assert.equal(new Set(numbers).size, 22);
+  assert.equal(numbers.length, 22);
+});
