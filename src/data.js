@@ -154,7 +154,7 @@ export const ENTITIES = [
   },
   {
     id: 'brasa',
-    n: 'Iansã',
+    n: 'Xangô',
     c: '#ff7a3d',
     d: 'Seu ataque queima os espíritos ao longo do tempo.',
     fx: { burn: 0.45 },
@@ -177,7 +177,7 @@ export const ENTITIES = [
   },
   {
     id: 'trovao',
-    n: 'Xangô',
+    n: 'Iansã',
     c: '#e5483f',
     d: 'Seu ataque salta em raio para um segundo alvo.',
     need: ['wins', 1, 'Vença uma partida'],
