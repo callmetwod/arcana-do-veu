@@ -985,6 +985,26 @@ input#name {
   text-align: left;
 }
 
+/* ---------- travessia entre cenários ---------- */
+#veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(#e9ddff, #6c4bb0 55%, #150f2b);
+  opacity: 0;
+  pointer-events: none;
+}
+#veil.crossing {
+  animation: crossing 1.4s ease-out;
+}
+@keyframes crossing {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 /* ---------- barra do ambiente de teste ---------- */
 #testbar {
   position: fixed;

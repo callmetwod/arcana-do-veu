@@ -7,6 +7,8 @@ export const NEWS = [
       'Chegaram a Sacerdotisa, o Imperador, o Hierofante e o Julgamento',
       'Sete combos novos no Grimório',
       'O Julgamento faz você voltar à vida quando cai',
+      'O cenário muda a cada fase: Cemitério das Almas e, no infinito, a Encruzilhada',
+      'Trilha sonora renovada',
     ],
   },
   {

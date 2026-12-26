@@ -16,6 +16,7 @@ import {
   scene,
   view,
   vmat,
+  setBiome,
 } from './world.js';
 import {
   burst,
@@ -98,7 +99,19 @@ const arsenal = createArsenal({
   damage: (...args) => damage(...args),
   boss: () => G.boss,
 });
+// Um clarão esconde a troca de cenário.
+function travel() {
+  G.area++;
+  const biome = setBiome(G.area);
+  const veil = $('veil');
+  veil.classList.remove('crossing');
+  void veil.offsetWidth; // reinicia a animação
+  veil.classList.add('crossing');
+  return biome.name;
+}
 function clearRun() {
+  setBiome(0);
+  $('veil').classList.remove('crossing');
   clearEffects();
   arsenal.clear();
   for (const l of [enemies, bullets, drops]) for (const e of l) scene.remove(e.m || e);
@@ -180,6 +193,7 @@ function startRun() {
     purify: false,
     bossAge: 0,
     bossN: 0,
+    area: 0,
     pending: 0,
     rerolls: (ch.reroll || 0) + (save.altar.sorte || 0),
     shake: 0,
@@ -534,12 +548,12 @@ function kill(e) {
     if (G.inf && G.bossN === 2) {
       G.cycle++;
       G.nextBoss = G.t + 90;
-      toast('O Véu se refaz. Outro chefe está vindo…', 2800);
+      toast(`O Véu se refaz: ${travel()}. Outro chefe vem aí…`, 2800);
     } else if (e.type === 'widow') {
       G.b1 = 1;
       save.boss1++;
       persist();
-      toast('A Viúva descansou. O Véu se abre ainda mais…', 2800);
+      toast(`A Viúva descansou. O Véu leva você ao ${travel()}…`, 3200);
     } else startPurification(p);
   }
   scene.remove(e.m);

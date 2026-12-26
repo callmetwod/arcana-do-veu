@@ -515,3 +515,19 @@ test('o Julgamento faz voltar à vida uma vez e depois a partida acaba', async (
   expect(result.first).toEqual({ state: 'play', alive: true, revived: 1 });
   expect(result.after).not.toBe('play');
 });
+
+test('vencer a Viúva leva ao próximo cenário', async ({ page }) => {
+  await startRun(page);
+  await page.evaluate(() => {
+    window.arcana.run.t = 120;
+  });
+  await expect.poll(() => page.evaluate(() => Boolean(window.arcana.run.boss))).toBe(true);
+  await page.evaluate(() => {
+    const { run } = window.arcana;
+    run.hp = 9999;
+    run.boss.hp = 1;
+    run.boss.m.position.set(1.5, 0, 1.5);
+  });
+  await expect.poll(() => page.evaluate(() => window.arcana.run.area), { timeout: 20000 }).toBe(1);
+  await expect(page.locator('#toast')).toContainText('Cemitério das Almas');
+});

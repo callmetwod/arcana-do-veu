@@ -13,11 +13,11 @@
 - Modo deitado em 16:9 no PC e no celular
 - Tela de Novidades e barra de versão nos testes
 - Os 22 arcanos maiores, com 16 combos
+- O cenário muda a cada fase
 
 ## Agora: mecânicas
 
 - [ ] Arcanos menores (o tarô tem 78 cartas), mantendo o limite por partida
-- [ ] O mapa muda de cenário a cada fase
 - [ ] Novas fases, com nova região e mais um chefe
 
 ## Em seguida
