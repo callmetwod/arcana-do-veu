@@ -18,7 +18,10 @@
 ## Agora: mecânicas
 
 - [ ] Arcanos menores (o tarô tem 78 cartas), mantendo o limite por partida
-- [ ] Novas fases, com nova região e mais um chefe
+- [ ] Mapas de 3 fases, cada um com cenário, inimigos e chefe próprios (Mata, Cemitério,
+      Acampamento); vencer um abre o próximo
+- [ ] Inimigos com comportamento próprio (olho gordo, encosto, demanda, inveja)
+- [ ] Chefes inspirados em arcanos invertidos
 
 ## Em seguida
 
