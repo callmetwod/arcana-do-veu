@@ -156,9 +156,9 @@ test('o arcano mostra com o que combina e só vale ao aceitar', async ({ page })
 
 test('o grimório lista todos os combos', async ({ page }) => {
   await page.getByRole('button', { name: 'Grimório' }).tap();
-  await expect(page.locator('.combo')).toHaveCount(9);
+  await expect(page.locator('.combo')).toHaveCount(16);
   await page.getByRole('button', { name: 'Arcanos' }).tap();
-  await expect(page.locator('.entry')).toHaveCount(18);
+  await expect(page.locator('.entry')).toHaveCount(22);
 });
 
 test('a alma só é banhada ficando dentro do círculo', async ({ page }) => {
@@ -498,4 +498,20 @@ test('deitado, o jogo ocupa 16:9 e a barra de teste mostra a versão', async ({ 
   await page.getByRole('button', { name: 'Toque para começar' }).click();
   await page.locator('[data-a=news]').click();
   await expect(page.getByRole('heading', { name: 'Novidades' })).toBeVisible();
+});
+
+test('o Julgamento faz voltar à vida uma vez e depois a partida acaba', async ({ page }) => {
+  await startRun(page);
+  const result = await page.evaluate(() => {
+    const game = window.arcana;
+    game.takeCard('julgamento');
+    game.run.hp = -10;
+    game.update(1 / 30);
+    const first = { state: game.state, alive: game.run.hp > 0, revived: game.run.revived };
+    game.run.hp = -10;
+    game.update(1 / 30);
+    return { first, after: game.state };
+  });
+  expect(result.first).toEqual({ state: 'play', alive: true, revived: 1 });
+  expect(result.after).not.toBe('play');
 });

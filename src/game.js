@@ -167,6 +167,7 @@ function startRun() {
     bathCd: 0,
     shield: 0,
     ward: 0,
+    revived: 0,
     spawn: 1,
     herbT: 3,
     soulT: 40,
@@ -578,6 +579,19 @@ function enemyShot(x, z, a, sp = 4.5, dmg = 10) {
   m.position.set(x, 0.6, z);
   scene.add(m);
   bullets.push({ m, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, life: 4, dmg });
+}
+
+// O Julgamento: cada nível dá uma segunda chance, que afasta quem estiver em volta.
+function rise() {
+  const p = player.position;
+  G.revived++;
+  G.hp = G.s.hp * 0.5;
+  G.inv = 2.5;
+  areaHit(p.x, p.z, 6, 80 * (1 + G.s.dmg), '#ffe9a0');
+  ring('#ffe9a0', p.x, p.z, 0.5, 6, 0.8);
+  burst(p.x, 1, p.z, '#ffe9a0', 30, 3);
+  chord([392, 523, 659, 784]);
+  toast('O Julgamento te chamou de volta', 2600);
 }
 
 /* ---------- itens, almas, banhos ---------- */
@@ -1077,7 +1091,10 @@ function update(dt) {
   });
 
   if (G.tut !== null) tutorialTick(dt);
-  if (G.hp <= 0) return endRun(false);
+  if (G.hp <= 0) {
+    if (G.revived >= G.s.revive) return endRun(false);
+    rise();
+  }
   if (G.purify && !enemies.some((e) => e.hp > 0)) G.won = true;
   if (G.won) return endRun(true);
   if (G.pending > 0) openLevel();
@@ -1491,6 +1508,7 @@ function takeCard(id) {
   }
   if (id === 'imperatriz') heal(30);
   if (id === 'temperanca') G.ward++;
+  if (id === 'sacerdotisa') G.rerolls++;
   refresh();
 }
 function openLevel() {

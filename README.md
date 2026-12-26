@@ -13,7 +13,7 @@ atacam sozinhas, e a sua build nasce das escolhas que faz.
 
 - 5 cartomantes (4 para desbloquear) e 5 orixás (3 para desbloquear), escolhidos ou sorteados
 - 5 ataques automáticos, um por personagem
-- 18 arcanos do tarô, ilustrados, com 9 combos
+- Os 22 arcanos maiores do tarô, ilustrados, com 16 combos
 - Tutorial que pausa para explicar e Grimório com tudo o que combina
 - Ranking por Noite e no modo infinito, com [servidor opcional](server/README.md) para o ranking geral
 - Cada arcano segue o significado no tarô (o Enforcado congela, a Lua confunde)

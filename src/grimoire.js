@@ -41,6 +41,21 @@ const CHANGES = {
     ['Velocidade de ataque', (l) => percent(l * 0.14)],
     ['Alcance', (l) => plus(l * 0.8)],
   ],
+  sacerdotisa: [
+    ['Experiência', (l) => percent(l * 0.12)],
+    ['Chance de escapar', (l) => percent(l * 0.04)],
+    ['Trocas de cartas ganhas', (l) => number(l)],
+  ],
+  imperador: [
+    ['Dano', (l) => percent(l * 0.08)],
+    ['Dano recebido', (l) => percent(-l * 0.08)],
+  ],
+  hierofante: [
+    ['Dano', (l) => percent(l * 0.12)],
+    ['Duração do banho', (l) => percent(l * 0.25)],
+    ['Ervas que aparecem', (l) => percent(l * 0.15)],
+  ],
+  julgamento: [['Voltas à vida', (l) => number(l)]],
   imperatriz: [
     ['Vida máxima', (l) => plus(l * 25)],
     ['Alcance de coleta', (l) => percent(l * 0.25)],

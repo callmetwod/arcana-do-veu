@@ -12,11 +12,11 @@
 - Balanceamento: até 6 arcanos por partida e modo infinito que aperta até vencer qualquer build
 - Modo deitado em 16:9 no PC e no celular
 - Tela de Novidades e barra de versão nos testes
+- Os 22 arcanos maiores, com 16 combos
 
 ## Agora: mecânicas
 
-- [ ] Mais arcanos (o tarô tem 78 cartas), mantendo o limite por partida
-- [ ] Mais combos com os novos arcanos
+- [ ] Arcanos menores (o tarô tem 78 cartas), mantendo o limite por partida
 - [ ] O mapa muda de cenário a cada fase
 - [ ] Novas fases, com nova região e mais um chefe
 
@@ -29,7 +29,7 @@
 ## Depois: acabamento
 
 - [ ] Identidade visual própria: um retorno de quem jogou é que o visual está genérico.
-  Buscar referências e propor algo mais único e polido, só com as mecânicas redondas
+      Buscar referências e propor algo mais único e polido, só com as mecânicas redondas
 - [ ] Impacto: tremor de tela, partículas nos golpes e vibração
 - [ ] Efeitos sonoros melhores
 - [ ] Skins para as personagens

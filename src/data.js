@@ -203,6 +203,14 @@ export const CARDS = {
     d: 'Ataca mais rápido e alcança mais longe',
     fx: (l) => ({ homing: l * 2.5, range: l * 0.8, rate: l * 0.14 }),
   },
+  sacerdotisa: {
+    num: 'II',
+    n: 'A Sacerdotisa',
+    tarot: 'intuição, mistério e saber oculto',
+    max: 3,
+    d: 'Aprende mais rápido, pressente golpes e ganha trocas',
+    fx: (l) => ({ xp: l * 0.12, dodge: l * 0.04 }),
+  },
   imperatriz: {
     num: 'III',
     n: 'A Imperatriz',
@@ -210,6 +218,22 @@ export const CARDS = {
     max: 4,
     d: '+25 de vida máxima, cura e atrai itens',
     fx: (l) => ({ hp: l * 25, magnet: l * 0.25 }),
+  },
+  imperador: {
+    num: 'IV',
+    n: 'O Imperador',
+    tarot: 'ordem, autoridade e proteção',
+    max: 4,
+    d: 'Mais dano e menos dano recebido',
+    fx: (l) => ({ armor: l * 0.08, dmg: l * 0.08 }),
+  },
+  hierofante: {
+    num: 'V',
+    n: 'O Hierofante',
+    tarot: 'tradição, fé e ensinamento',
+    max: 3,
+    d: 'Mais dano, banhos mais longos e mais ervas',
+    fx: (l) => ({ dmg: l * 0.12, bathTime: l * 0.25, herbRate: l * 0.15 }),
   },
   amantes: {
     num: 'VI',
@@ -323,6 +347,14 @@ export const CARDS = {
     d: 'Explosões solares periódicas',
     fx: (l) => ({ nova: l }),
   },
+  julgamento: {
+    num: 'XX',
+    n: 'O Julgamento',
+    tarot: 'despertar, chamado e renascimento',
+    max: 2,
+    d: 'Quando cair, você volta à vida',
+    fx: (l) => ({ revive: l }),
+  },
   mundo: {
     num: 'XXI',
     n: 'O Mundo',
@@ -376,6 +408,48 @@ export const COMBOS = [
     need: ['mago', 'temperanca'],
     d: 'Um escudo extra e mais alcance',
     fx: { ward: 1, range: 1.5 },
+  },
+  {
+    n: 'Véu Revelado',
+    need: ['sacerdotisa', 'lua'],
+    d: 'O luar fica mais forte',
+    fx: { moon: 1 },
+  },
+  {
+    n: 'Segredo Sagrado',
+    need: ['sacerdotisa', 'hierofante'],
+    d: 'Mais experiência',
+    fx: { xp: 0.15 },
+  },
+  {
+    n: 'Trono do Véu',
+    need: ['imperador', 'imperatriz'],
+    d: 'Menos dano e cura contínua',
+    fx: { armor: 0.06, regen: 0.5 },
+  },
+  {
+    n: 'Lei e Ordem',
+    need: ['imperador', 'justica'],
+    d: 'Mais dano e golpes fortes',
+    fx: { dmg: 0.1, crit: 0.08 },
+  },
+  {
+    n: 'Bênção Ancestral',
+    need: ['hierofante', 'temperanca'],
+    d: 'Um escudo extra e banhos mais longos',
+    fx: { ward: 1, bathTime: 0.15 },
+  },
+  {
+    n: 'Alvorada',
+    need: ['julgamento', 'sol'],
+    d: 'Explosões solares maiores',
+    fx: { novaArea: 0.5 },
+  },
+  {
+    n: 'Renascimento',
+    need: ['julgamento', 'estrela'],
+    d: 'Cura contínua mais forte',
+    fx: { regen: 1 },
   },
 ];
 export const CRYSTALS = {

@@ -38,6 +38,7 @@ const STAT_KEYS = [
   'chain',
   'bathTime',
   'shield',
+  'revive',
 ];
 
 export function computeStats({
