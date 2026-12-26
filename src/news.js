@@ -10,6 +10,7 @@ export const NEWS = [
       'Três mapas, cada um com três fases: Mata Sagrada, Cemitério das Almas e Acampamento',
       'Sete chefes novos e inimigos com jeito próprio: olho gordo, encosto, demanda e inveja',
       'As antigas Noites deram lugar aos mapas, com ranking próprio',
+      'O ranking guarda os campeões da versão anterior',
       'Trilha sonora renovada',
     ],
   },

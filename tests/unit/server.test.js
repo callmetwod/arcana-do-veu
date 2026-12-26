@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { Ranking, merge, validate } from '../../server/worker.js';
+import { champions } from '../../src/ranking.js';
 
 const score = { name: 'Ana', board: 1, time: 300, kills: 200, won: true };
 const site = 'https://callmetwod.github.io';
@@ -61,16 +62,36 @@ test('as marcas antigas do infinito saem uma única vez', async () => {
   assert.equal((await read()).scores.length, 2);
 });
 
-test('o servidor apaga os registros de teste uma única vez', async () => {
-  const data = new Map([['scores', [{ ...score, name: 'Tst' }, score]]]);
+test('cada versão tem o seu quadro e quem não informa a versão conta como 1.4', () => {
+  assert.equal(validate(score).v, '1.4');
+  assert.equal(validate({ ...score, v: '0.9' }), null);
+  const old = { ...score, v: '1.3', time: 280 };
+  const { scores, place } = merge([old], { ...score, v: '1.4' });
+  assert.equal(place, 1);
+  assert.equal(scores.length, 2);
+});
+
+test('as entradas TST saem uma única vez', async () => {
+  const data = new Map([
+    ['infinito-regras-2', true],
+    ['scores', [score, { ...score, name: 'Tst' }]],
+  ]);
   const object = new Ranking({
     storage: { get: async (k) => data.get(k), put: async (k, v) => data.set(k, v) },
   });
-  const read = async () => (await object.fetch(new Request('https://x.dev/scores'))).json();
-  assert.deepEqual((await read()).scores, [score]);
+  const response = await object.fetch(new Request('https://x.dev/scores'));
+  assert.deepEqual((await response.json()).scores, [score]);
 });
 
-test('o endereço de teste não envia pontos ao ranking geral', async () => {
-  const response = await post(fakeEnv(), score, 'https://raw.githack.com');
-  assert.equal(response.status, 403);
+test('o endereço de teste não envia pontos', async () => {
+  assert.equal((await post(fakeEnv(), score, 'https://raw.githack.com')).status, 403);
+});
+
+test('os campeões da versão anterior são o 1º de cada quadro', () => {
+  const scores = [
+    { ...score, v: '1.3', time: 320 },
+    { ...score, name: 'Bia', v: '1.3' },
+  ];
+  assert.deepEqual(champions(scores, '1.3'), [scores[1]]);
+  assert.deepEqual(champions(scores, ''), []);
 });

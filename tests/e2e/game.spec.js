@@ -389,7 +389,10 @@ test('com o servidor configurado, a pontuação vai para o ranking geral', async
     const request = route.request();
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     if (request.method() === 'POST') sent.push(request.postDataJSON());
-    const scores = [{ name: 'Duda', board: 6, won: true, time: 390, kills: 300 }];
+    const scores = [
+      { name: 'Duda', board: 6, won: true, time: 390, kills: 300, v: '1.6' },
+      { name: 'Ivo', board: 1, won: true, time: 290, kills: 300 },
+    ];
     return route.fulfill({ headers, json: { scores, place: 2 } });
   });
   await page.evaluate(() => (window.ARCANA_API = 'https://ranking.test'));
@@ -401,7 +404,8 @@ test('com o servidor configurado, a pontuação vai para o ranking geral', async
   expect(sent[0].name).toBe('Bia');
   await page.getByRole('button', { name: 'Menu' }).tap();
   await page.getByRole('button', { name: 'Ranking' }).tap();
-  await expect(page.locator('.board')).toContainText('Duda');
+  await expect(page.locator('#rows')).toContainText('Duda');
+  await expect(page.locator('#champions')).toContainText('Ivo');
 });
 
 test('no celular, a tela de morte sempre mostra como sair da partida', async ({ browser }) => {
