@@ -1,12 +1,12 @@
 // Trilha sonora: uma lista por momento, que vai alternando. Créditos em CREDITS.md.
-// Faixas ainda não embutidas no jogo tocam direto do site do autor.
+// Faixas em avaliação, ainda fora do jogo, tocam direto do site do autor.
 export const remoteTrack = (title) =>
   `https://incompetech.com/music/royalty-free/mp3-royaltyfree/${encodeURIComponent(title)}.mp3`;
 
 export const PLAYLISTS = {
-  menu: ['Bittersweet', 'Dark Walk', 'Lost Frontier', 'Magic Forest'].map(remoteTrack),
+  menu: ['bittersweet', 'dark-walk', 'lost-frontier', 'magic-forest'],
   partida: ['menu-2', 'partida-1'], // Midnight Tale e Darkest Child
-  chefe: ['chefe-1', 'chefe-2', remoteTrack('Tabuk')],
+  chefe: ['chefe-1', 'chefe-2', 'tabuk'],
 };
 const VOLUME = 0.4;
 const FADE_MS = 700;

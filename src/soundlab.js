@@ -23,25 +23,47 @@ export const TRACKS = [
   local('chefe-1', 'Volatile Reaction'),
   local('chefe-2', 'The Descent'),
   candidate('Ancient Rite'),
-  candidate('Bittersweet'),
+  local('bittersweet', 'Bittersweet'),
   candidate('Willow and the Light'),
   candidate('Dreamlike'),
   candidate('Ossuary 1 - A Beginning'),
   candidate('Ossuary 5 - Rest'),
-  candidate('Dark Walk'),
-  candidate('Lost Frontier'),
-  candidate('Magic Forest'),
+  local('dark-walk', 'Dark Walk'),
+  local('lost-frontier', 'Lost Frontier'),
+  local('magic-forest', 'Magic Forest'),
   candidate('Gathering Darkness'),
-  candidate('Tabuk'),
+  local('tabuk', 'Tabuk'),
   candidate('Spellbound'),
   candidate('Rites'),
   candidate('Crypto'),
+  candidate('Darkest Child var A'),
+  candidate('Teller of the Tales'),
+  candidate('This House'),
+  candidate('Windswept'),
+  candidate('Thatched Villagers'),
+  candidate('Shamanistic'),
+  candidate('Ritual'),
+  candidate('Lightless Dawn'),
+  candidate('Minima'),
+  candidate('Gloom Horizon'),
+  candidate('Dragon and Toast'),
+  candidate('Interloper'),
 ];
+
+// Marcas feitas quando a faixa ainda vinha do site do autor passam para a cópia local.
+function migrate(marks) {
+  const entries = Object.entries(marks).map(([id, value]) => {
+    const track = TRACKS.find((t) => !t.id.startsWith('https://') && remoteTrack(t.title) === id);
+    return [track?.id || id, value];
+  });
+  return Object.fromEntries(entries);
+}
 
 function load() {
   const empty = { menu: {}, partida: {}, chefe: {} };
   try {
-    return { ...empty, ...JSON.parse(localStorage.getItem(KEY)) };
+    const saved = { ...empty, ...JSON.parse(localStorage.getItem(KEY)) };
+    return Object.fromEntries(Object.entries(saved).map(([m, marks]) => [m, migrate(marks)]));
   } catch {
     return empty;
   }
