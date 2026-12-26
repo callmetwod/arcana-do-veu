@@ -33,12 +33,15 @@ import { PORTRAIT } from './portraits.js';
 import { $, pickOne, rand } from './utils.js';
 import { beginMarks, endMarks, mark } from './overlay.js';
 import { createArsenal } from './weapons.js';
-import { INFINITE, addScore, boardOf, cleanName } from './ranking.js';
+import { INFINITE, addScore, boardOf, boardOfMap, cleanName } from './ranking.js';
 import { apiUrl, fetchScores, sendScore } from './online.js';
 import { createMonitor, decideLite, perf } from './perf.js';
 import { attempt, report, watchErrors } from './report.js';
 import { BUILD, VERSION } from './version.js';
 import { NEWS } from './news.js';
+import { TESTING } from './env.js';
+import { TYPES, createFoes } from './foes.js';
+import { BOSS_SLOTS, BOSS_TIMES, MAPS, bossFor, mapOfArea, pickMob } from './maps.js';
 import { initMusic, playTrack, refreshMusic } from './music.js';
 import { STEPS, isReading, nextStep } from './tutorial.js';
 import { icon, moonArc } from './icons.js';
@@ -65,10 +68,15 @@ const storage = (() => {
 })();
 let save = loadSave(storage);
 const persist = () => storeSave(storage, save);
-const unlocked = (c) => rules.isUnlocked(save, c);
+const unlocked = (c) => TESTING || rules.isUnlocked(save, c);
+// No teste: todos os mapas, personagens e bênçãos, e moedas para o Altar.
+if (TESTING) {
+  save.maxMap = MAPS.length;
+  save.coins = Math.max(save.coins, 99999);
+}
 watchErrors();
 // No endereço de teste, uma barra mostra qual versão carregou.
-if (location.hostname === 'raw.githack.com' || new URLSearchParams(location.search).has('teste')) {
+if (TESTING) {
   const bar = document.createElement('div');
   bar.id = 'testbar';
   bar.textContent = `TESTE · v${VERSION} · ${BUILD}`;
@@ -109,8 +117,17 @@ function travel() {
   veil.classList.add('crossing');
   return biome.name;
 }
+const think = createFoes({
+  shot: (...args) => enemyShot(...args),
+  // Invocações respeitam o limite da luta, para sobrar espaço até o chefe.
+  summon: (type, pos) => enemies.length < BOSS_CROWD && spawn(type, pos),
+  hazard: (trap) => hazard(trap),
+  ring,
+  beep,
+  player: () => player.position,
+});
 function clearRun() {
-  setBiome(0);
+  setBiome((save.map - 1) * 3);
   $('veil').classList.remove('crossing');
   clearEffects();
   arsenal.clear();
@@ -159,7 +176,7 @@ function startRun() {
     ent,
     random: G_pick.random,
     // O infinito é sempre na dificuldade base, para o ranking ser justo.
-    night: save.infinite ? 1 : save.night,
+    map: save.infinite ? 1 : save.map,
     inf: save.infinite,
     cycle: 0,
     nextBoss: 0,
@@ -193,7 +210,10 @@ function startRun() {
     purify: false,
     bossAge: 0,
     bossN: 0,
-    area: 0,
+    area: save.infinite ? 0 : (save.map - 1) * 3,
+    hazards: [],
+    slowT: 0,
+    slowF: 1,
     pending: 0,
     rerolls: (ch.reroll || 0) + (save.altar.sorte || 0),
     shake: 0,
@@ -285,7 +305,10 @@ function hud() {
   setText('kills', `✦ ${G.kills}`);
   const shield = G.shield + G.ward;
   setText('vida', `Vida ${Math.ceil(Math.max(0, G.hp))}${shield ? ` · escudo ${shield}` : ''}`);
-  const boss = G.bossN === 0 ? ['Viúva', 120] : G.bossN === 1 ? ['Colecionador', 270] : null;
+  const boss =
+    G.bossN < BOSS_TIMES.length
+      ? [TYPES[bossFor(G.map, G.bossN, G.inf)].short, BOSS_TIMES[G.bossN]]
+      : null;
   setText(
     'next',
     G.purify
@@ -388,22 +411,6 @@ function tutorialTick(dt) {
 }
 
 /* ---------- combate ---------- */
-const TYPES = {
-  ghost: { hp: 20, sp: 1.7, dmg: 9, r: 0.55, xp: 1, g: () => MODEL.ghost('#9fead9') },
-  wisp: { hp: 12, sp: 3.1, dmg: 7, r: 0.4, xp: 1, g: MODEL.wisp },
-  brute: { hp: 85, sp: 1.1, dmg: 18, r: 0.8, xp: 4, g: MODEL.brute },
-  crier: { hp: 35, sp: 1.4, dmg: 8, r: 0.55, xp: 2, g: MODEL.crier, shoot: 3.2 },
-  widow: { hp: 460, sp: 1.2, dmg: 20, r: 1.4, xp: 30, g: MODEL.widow, boss: 'A Viúva do Véu' },
-  collector: {
-    hp: 1500,
-    sp: 1.5,
-    dmg: 26,
-    r: 1.7,
-    xp: 60,
-    g: MODEL.collector,
-    boss: 'O Colecionador de Sombras',
-  },
-};
 function spawnPoint(min = 9, max = 12) {
   const wide = camera.aspect > 1,
     sx = wide ? 1.4 : 1,
@@ -418,16 +425,21 @@ function spawnPoint(min = 9, max = 12) {
   return [-Math.sign(player.position.x || 1) * 9, -Math.sign(player.position.z || 1) * 9];
 }
 function spawn(type, pos, elite) {
-  const d = TYPES[type],
+  const base = TYPES[type],
+    slot = G.bossN - 1,
+    // Chefe ganha vida, dano e tamanho conforme a vez em que aparece.
+    d = base.boss ? { ...base, ...BOSS_SLOTS[slot % BOSS_SLOTS.length] } : base,
     [x, z] = pos || spawnPoint();
-  const night = 1 + 0.35 * (G.night - 1),
+  const envy = d.envies ? Object.keys(G.cards).length : 0;
+  const night = 1 + 0.18 * (G.map - 1),
     // A vida dos espíritos para de crescer em 3x, senão viram muralha no fim.
     // No infinito o teto sobe a cada chefe, e os chefes voltam mais fortes.
     scale = d.boss ? 1 + 0.7 * G.cycle : Math.min(3 + G.cycle, 1 + G.t / 160 + (G.t / 280) ** 2),
     crush = pressure();
   const m = actor(geo(type, d.g), x, z, vmat, d.r * 1.6);
-  if (elite) m.scale.setScalar(1.45);
-  const hp = d.hp * scale * night * crush.hp * (elite ? 5 : 1);
+  const size = d.size || 1;
+  m.scale.setScalar(size * (elite ? 1.45 : 1));
+  const hp = d.hp * scale * night * crush.hp * (elite ? 5 : 1) * (1 + 0.15 * envy);
   const e = {
     m,
     type,
@@ -435,7 +447,7 @@ function spawn(type, pos, elite) {
     hp,
     max: hp,
     r: d.r * (elite ? 1.4 : 1),
-    haste: crush.speed,
+    haste: crush.speed * (1 + 0.03 * envy),
     elite,
     cool: rand(1.5, 3),
     flash: 0,
@@ -545,15 +557,18 @@ function kill(e) {
     for (const b of bullets) scene.remove(b.m);
     bullets = [];
     dropItem('crystal', p.x + 1, p.z);
-    if (G.inf && G.bossN === 2) {
-      G.cycle++;
-      G.nextBoss = G.t + 90;
-      toast(`O Véu se refaz: ${travel()}. Outro chefe vem aí…`, 2800);
-    } else if (e.type === 'widow') {
+    G.hazards = [];
+    if (e.type === 'widow') {
       G.b1 = 1;
       save.boss1++;
       persist();
-      toast(`A Viúva descansou. O Véu leva você ao ${travel()}…`, 3200);
+    }
+    if (G.inf && G.bossN >= BOSS_TIMES.length) {
+      G.cycle++;
+      G.nextBoss = G.t + 90;
+      toast(`O Véu se refaz: ${travel()}. Outro chefe vem aí…`, 2800);
+    } else if (G.bossN < BOSS_TIMES.length) {
+      toast(`${e.d.short} se desfez. Próxima fase: ${travel()}`, 3200);
     } else startPurification(p);
   }
   scene.remove(e.m);
@@ -578,7 +593,7 @@ function hurt(amt) {
     beep(700, 0.15, 'sine', 0.08);
     return;
   }
-  G.hp -= amt * (1 - G.s.armor) * (1 + 0.2 * (G.night - 1)) * pressure().damage;
+  G.hp -= amt * (1 - G.s.armor) * (1 + 0.08 * (G.map - 1)) * pressure().damage;
   G.inv = 0.55;
   G.shake = 0.3;
   G.hurt = 0.2;
@@ -593,6 +608,32 @@ function enemyShot(x, z, a, sp = 4.5, dmg = 10) {
   m.position.set(x, 0.6, z);
   scene.add(m);
   bullets.push({ m, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, life: 4, dmg });
+}
+
+// Encosto: deixa lenta até passar, ou até um banho tirar.
+function cling(seconds, strength = 0.6) {
+  if (G.slowT <= 0) toast('Um peso grudou em você: um banho tira', 2200);
+  G.slowT = Math.max(G.slowT, seconds);
+  G.slowF = strength;
+}
+// Armadilhas dos chefes: o círculo avisa antes de valer.
+function hazard(trap) {
+  G.hazards.push({ ...trap, left: trap.warn });
+  ring(trap.color, trap.x, trap.z, 0.3, trap.r, trap.warn, 0.95);
+}
+function updateHazards(dt) {
+  const p = player.position;
+  for (const h of G.hazards) {
+    h.left -= dt;
+    if (h.left > 0) continue;
+    ring(h.color, h.x, h.z, h.r * 0.6, h.r, 0.3, 0.95);
+    burst(h.x, 0.5, h.z, h.color, 10, 2);
+    if (Math.hypot(p.x - h.x, p.z - h.z) < h.r) {
+      hurt(h.dmg);
+      if (h.slow) cling(h.slow, h.hold ? 0.15 : 0.55);
+    }
+  }
+  G.hazards = G.hazards.filter((h) => h.left > 0);
 }
 
 // O Julgamento: cada nível dá uma segunda chance, que afasta quem estiver em volta.
@@ -693,6 +734,7 @@ function takeBath(a, b) {
   G.herbs[b]--;
   const r = rules.bathFor(a, b),
     p = player.position;
+  G.slowT = 0;
   r.t = BATH_TIME * (1 + G.s.bathTime);
   if (r.extra === 'fury') r.count = 1;
   G.bath = r;
@@ -774,7 +816,8 @@ function update(dt) {
   let z = stick.y + (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
   const l = Math.hypot(x, z);
   if (l > 0.12) {
-    const v = (4.3 * (1 + s.speed) * dt * Math.min(1, l)) / l;
+    const drag = G.slowT > 0 ? G.slowF : 1;
+    const v = (4.3 * (1 + s.speed) * drag * dt * Math.min(1, l)) / l;
     p.x = Math.max(-ARENA, Math.min(ARENA, p.x + x * v));
     p.z = Math.max(-ARENA, Math.min(ARENA, p.z + z * v));
     G.moved += Math.hypot(x, z) * v;
@@ -827,18 +870,9 @@ function update(dt) {
   if (G.spawn <= 0 && !G.purify) {
     const n = 1 + ((G.t / 55) | 0);
     G.spawn =
-      (1.15 * Math.max(0.75, 1.7 - G.t / 300) * (G.boss ? 2.4 : 1)) / (1 + 0.12 * (G.night - 1));
+      (1.15 * Math.max(0.75, 1.7 - G.t / 300) * (G.boss ? 2.4 : 1)) / (1 + 0.05 * (G.map - 1));
     for (let i = 0; i < n && enemies.length < crowd; i++) {
-      const r = Math.random();
-      spawn(
-        G.t > 100 && r < 0.1
-          ? 'brute'
-          : G.t > 65 && r < 0.22
-            ? 'crier'
-            : G.t > 30 && r < 0.45
-              ? 'wisp'
-              : 'ghost',
-      );
+      spawn(pickMob(mapOfArea(G.area).mobs, G.t, Math.random()));
     }
   }
   if (!G.boss && !G.purify) G.eliteT -= dt;
@@ -846,17 +880,12 @@ function update(dt) {
     G.eliteT = 55;
     spawn(G.t > 100 ? 'brute' : 'ghost', null, true);
   }
-  if (G.bossN === 0 && G.t >= 120) {
-    G.bossN = 1;
-    spawn('widow');
-  }
-  if (G.bossN === 1 && G.t >= 270 && !G.boss) {
-    G.bossN = 2;
-    spawn('collector');
-  }
-  if (G.nextBoss && G.t >= G.nextBoss && !G.boss) {
+  // Os três chefes têm hora marcada; no infinito, depois deles vem um a cada 90 s.
+  const due = G.bossN < BOSS_TIMES.length ? BOSS_TIMES[G.bossN] : G.nextBoss;
+  if (due && G.t >= due && !G.boss && !G.purify) {
     G.nextBoss = 0;
-    spawn(G.cycle % 2 ? 'widow' : 'collector');
+    G.bossN++;
+    spawn(bossFor(G.map, G.bossN - 1, G.inf));
   }
   G.herbT -= dt * (1 + s.herbRate);
   if (G.herbT <= 0) {
@@ -949,6 +978,9 @@ function update(dt) {
         }
     }
   }
+  updateHazards(dt);
+  G.slowT -= dt;
+
   // inimigos
   for (const e of enemies) {
     const q = e.m.position,
@@ -972,27 +1004,13 @@ function update(dt) {
       }
     }
     let sp = e.d.sp * e.haste * (e.slow > 0 ? 0.55 : 1) * (1 + Math.min(0.25, G.t / 1000));
+    // Quem ataca de longe para a distância, e recua se chegarem perto.
     if (e.d.shoot && d < 6) sp *= d < 4.5 ? -0.5 : 0;
     const stunned = e.frozen > 0 || e.confused > 0;
     // Congelado para; confuso anda para o lado errado.
     if (e.frozen > 0) sp = 0;
     else if (e.confused > 0) sp *= -0.7;
-    if (e.type === 'collector') {
-      if (e.dash > 0) {
-        e.dash -= dt;
-        q.x += e.dx * 11 * dt;
-        q.z += e.dz * 11 * dt;
-        sp = 0;
-      } else if (e.wind > 0) {
-        e.wind -= dt;
-        sp = 0;
-        if (e.wind <= 0) {
-          e.dash = 0.7;
-          e.dx = dx / d;
-          e.dz = dz / d;
-        }
-      }
-    }
+    sp = think(e, e.type, { dt, dx, dz, d, speed: sp, stunned });
     q.x += ((dx / d) * sp + e.kx) * dt;
     q.z += ((dz / d) * sp + e.kz) * dt;
     e.kx *= 1 - Math.min(1, dt * 9);
@@ -1005,40 +1023,10 @@ function update(dt) {
         ? Math.abs(Math.sin(G.t * 5 + e.ph)) * 0.12
         : 0.2 + Math.sin(G.t * 4 + e.ph) * 0.12;
     e.m.body.scale.setScalar(e.flash > 0 ? 1.18 : 1);
-    if (e.cool <= 0 && !stunned) {
-      if (e.d.shoot && d < 9) {
-        e.cool = e.d.shoot;
-        enemyShot(q.x, q.z, Math.atan2(dx, dz));
-      }
-      if (e.type === 'widow') {
-        e.cool = 3.4;
-        e.n = (e.n || 0) + 1;
-        if (e.n % 3 === 0) {
-          for (let i = 0; i < 4 && enemies.length < BOSS_CROWD; i++)
-            spawn('ghost', [q.x + rand(-2, 2), q.z + rand(-2, 2)]);
-        } else {
-          for (let i = 0; i < 14; i++) enemyShot(q.x, q.z, (i / 14) * 6.283 + e.n * 0.22, 3.6, 11);
-          ring('#ff4f86', q.x, q.z, 1, 3, 0.4);
-          beep(220, 0.3, 'sine', 0.07, 200);
-        }
-      }
-      if (e.type === 'collector') {
-        e.n = (e.n || 0) + 1;
-        if (e.n % 2) {
-          e.cool = 2.6;
-          e.wind = 0.8;
-          ring('#35e0c8', q.x, q.z, 3.5, 1, 0.8);
-          beep(110, 0.6, 'sawtooth', 0.06, 120);
-        } else {
-          e.cool = 2.8;
-          for (let i = 0; i < 22; i++)
-            enemyShot(q.x, q.z, (i / 22) * 6.283 + e.n * 0.4, i % 2 ? 3 : 4.4, 13);
-        }
-      }
-    }
     if (d < e.r + 0.45 && !stunned) {
       if (G.inv <= 0) {
         hurt(e.d.dmg);
+        if (e.d.clings) cling(3);
         if (s.thorns) damage(e, s.thorns * (1 + s.dmg), '#7ddc6f');
       }
     }
@@ -1275,7 +1263,7 @@ function menu() {
     `<header class="title">${moonArc}<h1>Arcana <span>do Véu</span></h1></header><div class="spacer"></div>
     <button class="main" data-a="play">Atravessar o Véu</button>
     <button class="quiet" data-a="mode">Modo: <b>${save.infinite ? 'infinito' : 'normal'}</b> · trocar</button>
-    ${save.maxNight > 1 && !save.infinite ? `<button class="quiet" data-a="night">Noite ${save.night} de ${save.maxNight} · trocar</button>` : ''}
+    ${save.maxMap > 1 && !save.infinite ? `<button class="quiet" data-a="map">Mapa: <b>${MAPS[save.map - 1].name}</b> · trocar</button>` : ''}
     <button class="quiet" data-a="name">${save.name ? `Jogando como <b>${save.name}</b> · trocar` : 'Escrever meu nome'}</button>
     <nav>${[
       ['rank', 'Ranking'],
@@ -1293,7 +1281,7 @@ function menu() {
     const a = b.dataset.a;
     if (a === 'play') chooseChar();
     if (a === 'altar') altar();
-    if (a === 'rank') ranking(save.infinite ? INFINITE : save.night);
+    if (a === 'rank') ranking(save.infinite ? INFINITE : boardOfMap(save.map));
     if (a === 'name') askName(menu);
     if (a === 'news') news();
     if (a === 'mode') {
@@ -1303,8 +1291,8 @@ function menu() {
     }
     if (a === 'book') book();
     if (a === 'gear') settings();
-    if (a === 'night') {
-      save.night = (save.night % save.maxNight) + 1;
+    if (a === 'map') {
+      save.map = (save.map % save.maxMap) + 1;
       persist();
       menu();
     }
@@ -1323,6 +1311,7 @@ function askName(back) {
   on('[data-a]', () => saveName() && back());
   on('[data-back]', () => back());
 }
+const boardName = (board) => (board === INFINITE ? 'Infinito' : MAPS[board - 6].name);
 const rankRows = (scores, board) => {
   const rows = boardOf(scores, board)
     .map(
@@ -1335,9 +1324,9 @@ const rankRows = (scores, board) => {
     : '<p>Ninguém por aqui ainda. Seja a primeira pessoa!</p>';
 };
 function ranking(board) {
-  const tabs = [1, 2, 3, 4, 5].slice(0, apiUrl() ? 5 : save.maxNight).concat(INFINITE);
+  const tabs = MAPS.map((_, i) => boardOfMap(i + 1)).concat(INFINITE);
   screen(`<h2>Ranking</h2>
-    <div class="tabs">${tabs.map((t) => `<button data-board="${t}" aria-pressed="${t === board}">${t === INFINITE ? 'Infinito' : `Noite ${t}`}</button>`).join('')}</div>
+    <div class="tabs">${tabs.map((t) => `<button data-board="${t}" aria-pressed="${t === board}">${boardName(t)}</button>`).join('')}</div>
     <p>${board === INFINITE ? 'Quem resiste mais tempo fica na frente.' : 'Quem vence mais rápido fica na frente.'}</p>
     <p id="scope">${apiUrl() ? 'Buscando o ranking geral…' : 'Só deste aparelho.'}</p>
     <div id="rows" data-shown="${board}">${rankRows(save.scores, board)}</div>
@@ -1674,19 +1663,19 @@ function showEnd(won) {
     won,
     coinBonus: G.s.coin,
     random: G.random,
-    night: G.night,
+    map: G.map,
   });
   save.coins += earned;
   save.best = Math.max(save.best, G.t);
   if (won) {
     save.wins++;
-    if (G.night === save.maxNight && save.maxNight < 5) {
-      save.maxNight++;
-      save.night = save.maxNight;
+    if (G.map === save.maxMap && save.maxMap < MAPS.length) {
+      save.maxMap++;
+      save.map = save.maxMap;
     }
   }
   const entry = {
-    board: G.inf ? INFINITE : G.night,
+    board: G.inf ? INFINITE : boardOfMap(G.map),
     won,
     time: Math.floor(G.t),
     kills: G.kills,
@@ -1708,7 +1697,7 @@ function showEnd(won) {
     persist();
     if (apiUrl()) publish({ name: save.name, ...entry });
     return result.place
-      ? `${save.name}: ${result.place}º lugar no ranking ${G.inf ? 'infinito' : `da Noite ${G.night}`}`
+      ? `${save.name}: ${result.place}º lugar no ranking ${G.inf ? 'infinito' : `do mapa ${MAPS[G.map - 1].name}`}`
       : `Ainda não foi dessa vez que entrou no ranking.`;
   };
   const placed = save.name ? attempt(record, 'O ranking falhou desta vez.') : '';
@@ -1732,7 +1721,7 @@ function showEnd(won) {
   const head = won
     ? `<div class="sparks" aria-hidden="true">${sparks}</div>
       <div class="trophy"><img src="${cardArt('carro')}" alt=""></div>
-      <h1>Vitória!</h1><p class="lead">Você fechou o Véu. A Viúva e o Colecionador foram vencidos.</p>`
+      <h1>Vitória!</h1><p class="lead">Você purificou ${MAPS[G.map - 1].name}.</p>`
     : G.inf
       ? `<h2>Fim da jornada</h2><p class="lead">Você resistiu ${clock(G.t)} no modo infinito.</p>`
       : `<h2>Você caiu</h2><p class="lead">Sua leitura terminou antes do Véu se fechar.</p>`;
@@ -1741,7 +1730,7 @@ function showEnd(won) {
     <ul class="stats">${stat(clock(G.t), 'tempo')}${stat(G.lvl, 'nível')}${stat(G.kills, 'espíritos')}${stat(G.baths, 'banhos')}${stat(G.helped, 'almas')}${stat('+' + earned, 'moedas')}</ul>
     <div id="placed">${placed ? `<p class="lead">${placed}</p>` : `${nameField()}<button data-a="rank">Entrar no ranking</button>`}</div>
     ${news.map(unlockCard).join('')}
-    ${won && G.night < 5 ? `<p>A Noite ${save.maxNight} está aberta: mais difícil, mais moedas.</p>` : ''}
+    ${won && G.map < MAPS.length ? `<p>Novo mapa aberto: ${MAPS[save.maxMap - 1].name}.</p>` : ''}
     <div class="spacer"></div>
     <div class="actions"><button class="main" data-a="again">Jogar de novo</button><button data-a="menu">Menu</button></div>`,
     won ? 'end won' : 'end lost',

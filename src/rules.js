@@ -193,7 +193,7 @@ export function drawArcana(cards, random = Math.random) {
   return choices;
 }
 
-export function runReward({ coins, time, won, coinBonus, random, night }) {
+export function runReward({ coins, time, won, coinBonus, random, map }) {
   const base = coins + time / 6 + (won ? 100 : 0);
-  return Math.round(base * (1 + coinBonus) * (random ? 1.25 : 1) * (1 + 0.3 * (night - 1)));
+  return Math.round(base * (1 + coinBonus) * (random ? 1.25 : 1) * (1 + 0.3 * (map - 1)));
 }

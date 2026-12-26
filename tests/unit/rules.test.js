@@ -68,11 +68,11 @@ test('desbloqueio depende do progresso', () => {
 });
 
 test('recompensa considera vitória, sorte e noite', () => {
-  const base = { coins: 10, time: 60, won: false, coinBonus: 0, random: false, night: 1 };
+  const base = { coins: 10, time: 60, won: false, coinBonus: 0, random: false, map: 1 };
   assert.equal(rules.runReward(base), 20);
   assert.equal(rules.runReward({ ...base, won: true }), 120);
   assert.equal(rules.runReward({ ...base, random: true }), 25);
-  assert.equal(rules.runReward({ ...base, night: 2 }), 26);
+  assert.equal(rules.runReward({ ...base, map: 2 }), 26);
 });
 
 test('com os 6 arcanos escolhidos, só vêm melhorias deles', () => {

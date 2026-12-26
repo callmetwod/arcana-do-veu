@@ -15,7 +15,8 @@ atacam sozinhas, e a sua build nasce das escolhas que faz.
 - 5 ataques automáticos, um por personagem
 - Os 22 arcanos maiores do tarô, ilustrados, com 16 combos
 - Tutorial que pausa para explicar e Grimório com tudo o que combina
-- Ranking por Noite e no modo infinito, com [servidor opcional](server/README.md) para o ranking geral
+- 3 mapas de 3 fases, com 9 chefes inspirados em maldições e arcanos invertidos
+- Ranking por mapa e no modo infinito, com [servidor opcional](server/README.md) para o ranking geral
 - Cada arcano segue o significado no tarô (o Enforcado congela, a Lua confunde)
 - Modo leve automático para celulares modestos, também nos Ajustes
 - Trilha sonora para menu, partida e chefes
@@ -49,7 +50,9 @@ npm run check                      # formatação, lint e todos os testes
 | `src/game.js`        | Partida, combate e telas                            |
 | `src/grimoire.js`    | Textos do Grimório e dicas de combo                 |
 | `src/tutorial.js`    | Passos do tutorial                                  |
-| `src/ranking.js`     | Ranking por Noite e do modo infinito                |
+| `src/ranking.js`     | Ranking por mapa e do modo infinito                 |
+| `src/maps.js`        | Mapas, fases, chefes e ondas                        |
+| `src/foes.js`        | Comportamento dos inimigos e chefes                 |
 | `src/online.js`      | Envio e leitura do ranking geral                    |
 | `server/worker.js`   | Servidor do ranking (Cloudflare Worker)             |
 | `src/music.js`       | Trilha sonora                                       |

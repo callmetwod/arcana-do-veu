@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { MODEL } from './models.js';
 import { $, rand, pickOne } from './utils.js';
 import { perf } from './perf.js';
+import { PHASES } from './maps.js';
 
 export const ARENA = 20;
 
@@ -45,42 +46,6 @@ export const geo = (k, f) => GEO[k] || (GEO[k] = f());
 export const M = (g, m = vmat) => new THREE.Mesh(g, m);
 
 /* ---------- cenários: um por fase ---------- */
-export const BIOMES = [
-  {
-    name: 'Mata Sagrada',
-    sky: '#150f2b',
-    light: '#e5dcff',
-    ground: ['#2f5c50', '#336355', '#2b564b', '#376a57'],
-    path: ['#6b5a7c', '#75648a'],
-    outside: ['#1d2b3c', '#223246'],
-    onPath: (x, z) => Math.abs(Math.hypot(x, z) - 5) < 0.7,
-    border: ['tree'],
-    scattered: ['rock', 'mush', 'mush'],
-  },
-  {
-    name: 'Cemitério das Almas',
-    sky: '#0f1420',
-    light: '#c4d6ff',
-    ground: ['#3b4054', '#41465b', '#353a4d', '#464b60'],
-    path: ['#77738a', '#817d94'],
-    outside: ['#191c2a', '#1e2232'],
-    onPath: (x, z) => Math.abs(x) < 1.5 || (Math.abs(z) % 8 < 0.6 && Math.abs(x) < 12),
-    border: ['deadTree'],
-    scattered: ['tomb', 'tomb', 'cross', 'rock'],
-  },
-  {
-    name: 'Encruzilhada',
-    sky: '#210f16',
-    light: '#ffd6bd',
-    ground: ['#5c3a30', '#654034', '#53342c', '#6b4638'],
-    path: ['#93714c', '#9d7b54'],
-    outside: ['#2a161c', '#311a20'],
-    onPath: (x, z) => Math.abs(x) < 1.6 || Math.abs(z) < 1.6,
-    border: ['deadTree', 'tree'],
-    scattered: ['offering', 'rock', 'rock'],
-  },
-];
-
 const SIZE = 60;
 const tiles = new THREE.InstancedMesh(
   new THREE.BoxGeometry(1, 0.5, 1),
@@ -134,8 +99,10 @@ function decorate(biome) {
       );
     }
   for (let k = 0; k < 70; k++) {
-    const kind = pickOne(biome.scattered);
-    const big = kind === 'tomb' || kind === 'cross';
+    let kind = pickOne(biome.scattered);
+    // Carroças e fogueiras são grandes: poucas, para não poluir.
+    if ((kind === 'wagon' || kind === 'campfire') && k > 8) kind = 'rock';
+    const big = ['tomb', 'cross', 'wagon', 'campfire'].includes(kind);
     place(
       shape(kind),
       rand(-ARENA, ARENA),
@@ -156,9 +123,9 @@ const built = [];
 let shown = -1;
 
 export function setBiome(index) {
-  const id = index % BIOMES.length;
-  if (id === shown) return BIOMES[id];
-  const biome = BIOMES[id];
+  const id = index % PHASES.length;
+  if (id === shown) return PHASES[id];
+  const biome = PHASES[id];
   const color = new THREE.Color();
   spots.forEach(({ x, z, out }, i) => {
     const tones = out ? biome.outside : biome.onPath(x, z) ? biome.path : biome.ground;

@@ -33,7 +33,7 @@ export const STEPS = [
   },
   {
     title: 'Os chefes',
-    text: 'A Viúva do Véu chega aos 2:00 e o Colecionador aos 4:30. Vença os dois e purifique o local. Boa leitura!',
+    text: 'Cada mapa tem três fases, com um chefe no fim de cada. Vença os três e purifique o local. Boa leitura!',
   },
 ];
 

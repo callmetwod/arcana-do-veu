@@ -13,15 +13,12 @@
 - Modo deitado em 16:9 no PC e no celular
 - Tela de Novidades e barra de versão nos testes
 - Os 22 arcanos maiores, com 16 combos
-- O cenário muda a cada fase
+- 3 mapas com 3 fases, inimigos próprios e 9 chefes
 
 ## Agora: mecânicas
 
 - [ ] Arcanos menores (o tarô tem 78 cartas), mantendo o limite por partida
-- [ ] Mapas de 3 fases, cada um com cenário, inimigos e chefe próprios (Mata, Cemitério,
-      Acampamento); vencer um abre o próximo
-- [ ] Inimigos com comportamento próprio (olho gordo, encosto, demanda, inveja)
-- [ ] Chefes inspirados em arcanos invertidos
+- [ ] Afinar os 3 mapas e os chefes com o retorno de quem jogar
 
 ## Em seguida
 

@@ -232,7 +232,8 @@ export const HOW_TO = `<ul class="howto">
   <li><b>Almas:</b> com a erva pedida, fique 4 segundos dentro do círculo.</li>
   <li><b>Combos:</b> pares de arcanos que despertam um poder extra.</li>
   <li><b>Modo infinito:</b> os chefes voltam cada vez mais fortes. Vale o tempo que você resistir.</li>
-  <li><b>Vitória:</b> derrote a Viúva (2:00) e o Colecionador (4:30), depois purifique o local acabando com os espíritos que sobrarem.</li>
+  <li><b>Mapas:</b> cada um tem três fases, com chefe aos 1:50, 3:50 e 6:00. Vencer um mapa abre o próximo.</li>
+  <li><b>Vitória:</b> derrote os três chefes e purifique o local acabando com os espíritos que sobrarem.</li>
 </ul>`;
 
 export const CREDITS = `<ul class="howto">
