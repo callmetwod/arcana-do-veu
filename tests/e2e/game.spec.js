@@ -201,13 +201,14 @@ test('a vitória e a derrota têm telas diferentes', async ({ page }) => {
 });
 
 test('a música começa no primeiro toque', async ({ page }) => {
-  await expect
-    .poll(() =>
-      page.evaluate(() =>
-        performance.getEntriesByType('resource').some((r) => r.name.includes('musica/menu-')),
-      ),
-    )
-    .toBe(true);
+  // As faixas do menu ainda vêm do site do autor: o teste responde no lugar dele.
+  await page.route('https://incompetech.com/**', (route) =>
+    route.fulfill({ path: 'assets/musica/menu-1.mp3', contentType: 'audio/mpeg' }),
+  );
+  const track = page.waitForRequest(/incompetech\.com.*Bittersweet/);
+  await page.reload();
+  await page.getByRole('button', { name: 'Toque para começar' }).click();
+  await track;
 });
 
 test('bênçãos começam trancadas e a vitória libera uma', async ({ page }) => {

@@ -16,6 +16,9 @@ recomprimidos para 80 kbps, com volume igualado.
 | Chefes  | Volatile Reaction       | `assets/musica/chefe-1.mp3`   |
 | Chefes  | The Descent             | `assets/musica/chefe-2.mp3`   |
 
+Em avaliação no ambiente de teste, tocando direto do site do autor: Bittersweet, Dark Walk,
+Lost Frontier e Magic Forest (menu) e Tabuk (chefes).
+
 ## Arcanos
 
 Ilustrações de Pamela Colman Smith para o tarô Rider-Waite-Smith (1909), em domínio público.

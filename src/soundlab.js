@@ -1,13 +1,18 @@
 // Seletor de trilha, só no ambiente de teste: ouvir cada faixa dentro do jogo,
 // marcar o que combina com cada momento e copiar o resultado.
-import { PLAYLISTS, auditionTrack, musicContext, playingTrack, setRotation } from './music.js';
+import {
+  PLAYLISTS,
+  auditionTrack,
+  musicContext,
+  playingTrack,
+  setRotation,
+  remoteTrack,
+} from './music.js';
 
 const KEY = 'arcana-trilha';
 const MOMENTS = { menu: 'Menu', partida: 'Partida', chefe: 'Chefes' };
-const remote = (title) =>
-  `https://incompetech.com/music/royalty-free/mp3-royaltyfree/${encodeURIComponent(title)}.mp3`;
-const local = (id, title) => ({ id, title, inGame: true });
-const candidate = (title) => ({ id: remote(title), title });
+const local = (id, title) => ({ id, title });
+const candidate = (title) => ({ id: remoteTrack(title), title });
 
 export const TRACKS = [
   local('menu-1', 'Meditation Impromptu 01'),
@@ -82,7 +87,7 @@ function render(panel, moment) {
   const row = (t) => {
     const mark = votes[moment][t.id];
     return `<li class="${playingTrack() === t.id ? 'on' : ''}">
-      <button data-play="${t.id}">▶ ${t.title}<small>${t.inGame ? 'já no jogo' : 'nova'}</small></button>
+      <button data-play="${t.id}">▶ ${t.title}<small>${Object.values(PLAYLISTS).flat().includes(t.id) ? 'no jogo' : 'fora'}</small></button>
       <button data-vote="1" data-id="${t.id}" aria-label="Aprovar ${t.title}" aria-pressed="${mark === 1}">👍</button>
       <button data-vote="-1" data-id="${t.id}" aria-label="Reprovar ${t.title}" aria-pressed="${mark === -1}">👎</button></li>`;
   };
