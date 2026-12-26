@@ -21,6 +21,7 @@ export const freshSave = () => ({
   music: true,
   quality: 'auto',
   name: '',
+  seen: '',
   infinite: false,
   scores: [],
   slow: false,
@@ -53,6 +54,7 @@ export function sanitize(input) {
   if (['auto', 'alta', 'leve'].includes(input.quality)) save.quality = input.quality;
   save.slow = input.slow === true;
   save.name = cleanName(input.name);
+  if (/^\d{1,3}\.\d{1,3}$/.test(input.seen)) save.seen = input.seen;
   save.infinite = input.infinite === true;
   save.scores = sanitizeScores(input.scores);
   if (Array.isArray(input.combos)) {

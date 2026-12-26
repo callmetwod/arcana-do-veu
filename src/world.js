@@ -34,7 +34,7 @@ export function resize() {
   camera.aspect = W / H;
   camera.updateProjectionMatrix();
   view.camDist = Math.min(48, 15.5 / (2 * Math.tan((19 * Math.PI) / 180) * camera.aspect));
-  view.camDist = Math.max(26, view.camDist);
+  view.camDist = camera.aspect > 1 ? 23 : Math.max(26, view.camDist);
 }
 addEventListener('resize', resize);
 resize();

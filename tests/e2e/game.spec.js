@@ -460,3 +460,42 @@ test('se algo falhar ao encerrar, a partida termina e o erro aparece', async ({ 
   await expect(page.locator('#bug')).toContainText('ranking.js');
   errors.length = 0; // o erro deste teste é proposital
 });
+
+test('dois dados do Nico ainda acertam o alvo', async ({ page }) => {
+  await page.goto('/?test');
+  await page.evaluate(() =>
+    localStorage.setItem('arcana-veu-v1', JSON.stringify({ tutorial: true, kills: 1500 })),
+  );
+  await page.reload();
+  await page.getByRole('button', { name: 'Toque para começar' }).click();
+  await page.locator('[data-a=play]').click();
+  await page.locator('[data-id=nico]').click();
+  await page.locator('[data-id=mare]').click();
+  const damaged = await page.evaluate(() => {
+    const game = window.arcana;
+    game.takeCard('mundo');
+    for (let i = 0; i < 200 && !game.enemies.length; i++) game.update(0.05);
+    const [target] = game.enemies;
+    game.enemies.splice(1);
+    const { x, z } = game.player.position;
+    target.m.position.set(x + 5, 0, z);
+    target.hp = target.max = 1e6;
+    for (let i = 0; i < 40; i++) {
+      target.m.position.set(x + 5, 0, z);
+      game.update(0.05);
+    }
+    return 1e6 - target.hp;
+  });
+  expect(damaged).toBeGreaterThan(0);
+});
+
+test('deitado, o jogo ocupa 16:9 e a barra de teste mostra a versão', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 740 });
+  await page.goto('/?test&teste');
+  await expect(page.locator('#testbar')).toContainText('TESTE · v');
+  const box = await page.locator('#app').boundingBox();
+  expect(box.width / box.height).toBeCloseTo(16 / 9, 1);
+  await page.getByRole('button', { name: 'Toque para começar' }).click();
+  await page.locator('[data-a=news]').click();
+  await expect(page.getByRole('heading', { name: 'Novidades' })).toBeVisible();
+});

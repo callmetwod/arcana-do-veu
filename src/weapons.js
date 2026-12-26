@@ -94,8 +94,17 @@ export function createArsenal(game) {
     const target = game.nearest(p, spec.reach);
     if (!target) return false;
     const base = angleTo(p, target.m.position);
+    // O primeiro vai direto no alvo; os outros procuram quem mais estiver por perto.
+    const aimed = new Set([target]);
     for (let i = 0; i < spec.amount; i++) {
-      const a = base + (i - (spec.amount - 1) / 2) * 0.6;
+      let a = base;
+      if (i) {
+        const other = game.nearest(p, spec.reach, aimed);
+        if (other) {
+          aimed.add(other);
+          a = angleTo(p, other.m.position);
+        } else a += (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.1;
+      }
       const m = M(geo('die', MODEL.die), glowMat);
       m.position.set(p.x, 0.7, p.z);
       scene.add(m);

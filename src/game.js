@@ -36,6 +36,8 @@ import { INFINITE, addScore, boardOf, cleanName } from './ranking.js';
 import { apiUrl, fetchScores, sendScore } from './online.js';
 import { createMonitor, decideLite, perf } from './perf.js';
 import { attempt, report, watchErrors } from './report.js';
+import { BUILD, VERSION } from './version.js';
+import { NEWS } from './news.js';
 import { initMusic, playTrack, refreshMusic } from './music.js';
 import { STEPS, isReading, nextStep } from './tutorial.js';
 import { icon, moonArc } from './icons.js';
@@ -64,6 +66,15 @@ let save = loadSave(storage);
 const persist = () => storeSave(storage, save);
 const unlocked = (c) => rules.isUnlocked(save, c);
 watchErrors();
+// No endereço de teste, uma barra mostra qual versão carregou.
+if (location.hostname === 'raw.githack.com' || new URLSearchParams(location.search).has('teste')) {
+  const bar = document.createElement('div');
+  bar.id = 'testbar';
+  bar.textContent = `TESTE · v${VERSION} · ${BUILD}`;
+  document.body.prepend(bar);
+  document.body.classList.add('testing');
+  dispatchEvent(new Event('resize'));
+}
 initAudio(() => save.mute);
 initMusic(() => save.music);
 
@@ -379,11 +390,14 @@ const TYPES = {
   },
 };
 function spawnPoint(min = 9, max = 12) {
+  const wide = camera.aspect > 1,
+    sx = wide ? 1.4 : 1,
+    sz = wide ? 0.9 : 1.25;
   for (let i = 0; i < 20; i++) {
     const a = Math.random() * 6.283,
       r = rand(min, max),
-      x = player.position.x + Math.cos(a) * r,
-      z = player.position.z + Math.sin(a) * r * 1.25;
+      x = player.position.x + Math.cos(a) * r * sx,
+      z = player.position.z + Math.sin(a) * r * sz;
     if (Math.abs(x) < ARENA && Math.abs(z) < ARENA) return [x, z];
   }
   return [-Math.sign(player.position.x || 1) * 9, -Math.sign(player.position.z || 1) * 9];
@@ -1085,8 +1099,10 @@ function draw(dt) {
     camera.lookAt(p.x, 0, p.z + 0.4);
     $('vig').classList.toggle('hurt', state === 'play' && G.hurt > 0);
   } else {
-    camera.position.set(Math.sin(t * 0.15) * 3, 7.5, 13);
-    camera.lookAt(0, 1.3, 0);
+    // Deitado, o menu fica à direita e a personagem vai para a esquerda.
+    const side = camera.aspect > 1 ? 4.6 : 0;
+    camera.position.set(side + Math.sin(t * 0.15) * 3, 7.5, 13);
+    camera.lookAt(side, 1.3, 0);
     if (menuHero) {
       menuHero.body.rotation.y = Math.sin(t * 0.7) * 0.5;
       menuHero.body.position.y = Math.sin(t * 2) * 0.06;
@@ -1197,6 +1213,17 @@ function hideCtx() {
   $('toast').style.opacity = 0;
 }
 
+function news() {
+  save.seen = VERSION;
+  persist();
+  screen(`<h2>Novidades</h2>
+    ${NEWS.map(
+      (n) =>
+        `<section class="release"><h3>${n.title} <small>v${n.version}</small></h3><ul>${n.items.map((item) => `<li>${item}</li>`).join('')}</ul></section>`,
+    ).join('')}
+    <button data-back>Voltar</button>`);
+  on('[data-back]', menu);
+}
 function menu() {
   state = 'menu';
   clearRun();
@@ -1227,6 +1254,7 @@ function menu() {
     ]
       .map(([a, label]) => `<button data-a="${a}">${icon(a)}${label}</button>`)
       .join('')}</nav>
+    <button class="quiet news" data-a="news">Novidades · v${VERSION}${save.seen === VERSION ? '' : ' <i aria-label="novo"></i>'}</button>
     <p class="wallet">${save.coins} moedas · ${save.wins} vitórias</p>`,
     'menu',
   );
@@ -1236,6 +1264,7 @@ function menu() {
     if (a === 'altar') altar();
     if (a === 'rank') ranking(save.infinite ? INFINITE : save.night);
     if (a === 'name') askName(menu);
+    if (a === 'news') news();
     if (a === 'mode') {
       save.infinite = !save.infinite;
       persist();

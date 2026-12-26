@@ -1,6 +1,6 @@
 # Arcana do Véu
 
-Roguelite místico em voxel, feito para jogar no celular, na vertical. Você anda, as cartas
+Roguelite místico em voxel, feito para jogar no celular ou no computador, em pé ou deitado (16:9). Você anda, as cartas
 atacam sozinhas, e a sua build nasce das escolhas que faz.
 
 **[Jogar agora](https://callmetwod.github.io/arcana-do-veu/)**

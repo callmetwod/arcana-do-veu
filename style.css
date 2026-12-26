@@ -60,11 +60,11 @@ body {
   -webkit-user-select: none;
 }
 #app {
-  position: relative;
+  --bar: 0px;
+  position: fixed;
+  inset: var(--bar) 0 0;
   margin: auto;
-  height: 100%;
-  width: 100%;
-  max-width: calc(100vh * 0.62);
+  width: min(100vw, 62vh);
   overflow: hidden;
   background: var(--night);
 }
@@ -983,4 +983,144 @@ input#name {
   padding: 10px 12px;
   font: 13px/1.35 monospace;
   text-align: left;
+}
+
+/* ---------- barra do ambiente de teste ---------- */
+#testbar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 90;
+  height: 20px;
+  background: #ff8a1f;
+  color: #1a0d00;
+  font:
+    600 12px/20px Jost,
+    system-ui,
+    sans-serif;
+  text-align: center;
+  letter-spacing: 0.08em;
+}
+.testing #app {
+  --bar: 20px;
+}
+
+/* ---------- novidades ---------- */
+.news i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff8a1f;
+  vertical-align: middle;
+}
+.release h3 {
+  margin: 0 0 4px;
+  font:
+    400 19px Marcellus,
+    serif;
+  color: var(--gold);
+}
+.release ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* ---------- deitado: 16:9 ---------- */
+@media (orientation: landscape) {
+  #app {
+    width: min(100vw, calc((100vh - var(--bar)) * 16 / 9));
+    height: min(calc(100vh - var(--bar)), 56.25vw);
+  }
+  #screen {
+    padding-inline: max(18px, calc(50% - 270px));
+  }
+  .end .actions {
+    flex-direction: row;
+    justify-content: center;
+  }
+  #ctx {
+    left: auto;
+    right: 16px;
+    bottom: 16px;
+    width: 240px;
+  }
+  #ctx button {
+    font-size: 20px;
+  }
+  #coach,
+  #toast {
+    max-width: 420px;
+    margin-inline: auto;
+  }
+  #screen.menu {
+    background: linear-gradient(90deg, #0e103000 40%, #0e1030 66%);
+    padding: 12px 20px 12px calc(100% - max(300px, 46%));
+    gap: 6px;
+  }
+  #screen.arcana {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto auto 1fr;
+    align-content: start;
+    column-gap: 14px;
+    padding-top: 12px;
+  }
+  .arcana > h2,
+  .arcana > p {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .arcana .fan {
+    grid-column: 1;
+    grid-row: 3;
+    align-self: start;
+  }
+  .arcana .reading {
+    grid-column: 2;
+    grid-row: 3 / span 3;
+    align-self: start;
+    padding: 10px 12px;
+  }
+  .arcana [data-accept] {
+    grid-column: 1;
+    grid-row: 4;
+  }
+  .arcana [data-reroll] {
+    grid-column: 1;
+    grid-row: 5;
+  }
+  .arcana .tarot {
+    max-width: 92px;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .menu .moonarc {
+    display: none;
+  }
+  .menu h1 {
+    font-size: 30px;
+    margin: 0;
+  }
+  .menu button {
+    min-height: 40px;
+  }
+  .menu button.main {
+    min-height: 46px;
+  }
+  .menu .wallet {
+    margin: 0;
+  }
+  .arcana .tarot {
+    max-width: 76px;
+    font-size: 13px;
+  }
+  .arcana h2 {
+    font-size: 22px;
+  }
+  .arcana .fan {
+    padding: 14px 0 0;
+  }
+  .arcana button {
+    min-height: 40px;
+  }
 }

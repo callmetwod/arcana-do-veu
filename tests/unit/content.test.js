@@ -149,3 +149,9 @@ test('o ranking separa Noites e infinito, e limpa o nome', () => {
     0,
   );
 });
+
+test('a versão atual tem novidades escritas', async () => {
+  const { NEWS } = await import('../../src/news.js');
+  const { VERSION } = await import('../../src/version.js');
+  assert.equal(NEWS[0].version, VERSION);
+});
