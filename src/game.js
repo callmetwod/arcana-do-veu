@@ -32,11 +32,11 @@ import { PORTRAIT } from './portraits.js';
 import { $, pickOne, rand } from './utils.js';
 import { beginMarks, endMarks, mark } from './overlay.js';
 import { createArsenal } from './weapons.js';
-import { INFINITE, addScore, boardOf, cleanName } from './ranking.js';
+import { INFINITE, addScore, boardOf, champions, cleanName } from './ranking.js';
 import { apiUrl, fetchScores, sendScore } from './online.js';
 import { createMonitor, decideLite, perf } from './perf.js';
 import { attempt, report, watchErrors } from './report.js';
-import { BUILD, VERSION } from './version.js';
+import { BUILD, PREVIOUS, VERSION } from './version.js';
 import { NEWS } from './news.js';
 import { initMusic, playTrack, refreshMusic } from './music.js';
 import { STEPS, isReading, nextStep } from './tutorial.js';
@@ -1303,6 +1303,15 @@ const rankRows = (scores, board) => {
     ? `<ol class="board">${rows}</ol>`
     : '<p>Ninguém por aqui ainda. Seja a primeira pessoa!</p>';
 };
+const championRows = (scores) => {
+  const rows = champions(scores)
+    .map(
+      (s) =>
+        `<li><b>${s.board === INFINITE ? '∞' : `${s.board}ª`}</b><span>${s.name}<small>${s.board === INFINITE ? 'Infinito' : `Noite ${s.board}`}</small></span><em>${clock(s.time)}</em></li>`,
+    )
+    .join('');
+  return rows ? `<h3>Campeões da v${PREVIOUS}</h3><ul class="board">${rows}</ul>` : '';
+};
 function ranking(board) {
   const tabs = [1, 2, 3, 4, 5].slice(0, apiUrl() ? 5 : save.maxNight).concat(INFINITE);
   screen(`<h2>Ranking</h2>
@@ -1310,6 +1319,7 @@ function ranking(board) {
     <p>${board === INFINITE ? 'Quem resiste mais tempo fica na frente.' : 'Quem vence mais rápido fica na frente.'}</p>
     <p id="scope">${apiUrl() ? 'Buscando o ranking geral…' : 'Só deste aparelho.'}</p>
     <div id="rows" data-shown="${board}">${rankRows(save.scores, board)}</div>
+    <div id="champions">${championRows(save.scores)}</div>
     <button data-back>Voltar</button>`);
   on('[data-board]', (b) => ranking(Number(b.dataset.board)));
   on('[data-back]', menu);
@@ -1321,6 +1331,7 @@ function ranking(board) {
       if (!stillHere()) return;
       $('scope').textContent = 'Ranking geral.';
       $('rows').innerHTML = rankRows(scores, board);
+      $('champions').innerHTML = championRows(scores);
     },
     () => {
       if (stillHere()) $('scope').textContent = 'Sem conexão: mostrando só este aparelho.';
@@ -1654,6 +1665,7 @@ function showEnd(won) {
     }
   }
   const entry = {
+    v: VERSION,
     board: G.inf ? INFINITE : G.night,
     won,
     time: Math.floor(G.t),
