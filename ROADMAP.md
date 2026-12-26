@@ -10,24 +10,34 @@
 - Ranking geral com quadros por Noite e do modo infinito
 - Modo leve para celulares modestos
 - Balanceamento: até 6 arcanos por partida e modo infinito que aperta até vencer qualquer build
+- Modo deitado em 16:9 no PC e no celular
+- Tela de Novidades e barra de versão nos testes
 
-## Próximo
+## Agora: mecânicas
 
-- [ ] Ajustar a dificuldade com pessoas jogando (a simulação não substitui o teste real)
-- [ ] Mais arcanos (o tarô tem 78 cartas) com novos combos, mantendo o limite por partida
+- [ ] Mais arcanos (o tarô tem 78 cartas), mantendo o limite por partida
+- [ ] Mais combos com os novos arcanos
 - [ ] O mapa muda de cenário a cada fase
+- [ ] Novas fases, com nova região e mais um chefe
+
+## Em seguida
+
+- [ ] Mais personagens, entre elas a da oração, com um ataque de poder da fé
+- [ ] Desafio diário
+- [ ] Conquistas
+
+## Depois: acabamento
+
+- [ ] Identidade visual própria: um retorno de quem jogou é que o visual está genérico.
+  Buscar referências e propor algo mais único e polido, só com as mecânicas redondas
 - [ ] Impacto: tremor de tela, partículas nos golpes e vibração
 - [ ] Efeitos sonoros melhores
-
-## Depois
-
-- [ ] Personagem da oração, com um ataque de poder da fé
 - [ ] Skins para as personagens
-- [ ] Nova região e mais um chefe
 - [ ] Mais banhos
-- [ ] Conquistas e desafio diário
 - [ ] Instalar como aplicativo (PWA) e jogar sem internet
 - [ ] Dividir `game.js` entre partida e telas
+
+A dificuldade está boa por ora; seguir ouvindo quem joga.
 
 ## Ideias em aberto
 
