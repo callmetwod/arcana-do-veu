@@ -12,5 +12,9 @@ export default [
     files: ['tests/**/*.js', 'scripts/**/*.js', '*.config.js'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
+  {
+    files: ['server/**/*.js'],
+    languageOptions: { globals: globals.worker },
+  },
   { rules: { 'no-unused-vars': ['error', { varsIgnorePattern: '^(shield|heal)$' }] } },
 ];
