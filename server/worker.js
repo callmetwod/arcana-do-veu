@@ -1,10 +1,14 @@
 // Ranking geral: recebe pontuações do jogo e devolve os melhores de cada quadro.
-import { BOARD_SIZE, INFINITE, boardOf, cleanName } from '../src/ranking.js';
+import { BOARD_SIZE, INFINITE, boardOf, cleanName, isRanked, versionOf } from '../src/ranking.js';
 
-const ORIGINS = ['https://callmetwod.github.io', 'https://raw.githack.com'];
+const SITE = 'https://callmetwod.github.io';
+// O endereço de teste pode ler o ranking, mas só o jogo publicado envia pontos.
+const ORIGINS = [SITE, 'https://raw.githack.com'];
 // Uma partida dura minutos: envios mais seguidos que isto são abuso.
 const WAIT_MS = 10_000;
 const RESET = 'infinito-regras-2';
+// Registros criados durante os testes, apagados uma única vez.
+const CLEANUP = 'sem-tst';
 
 // Barra o que o jogo não teria como produzir. Não impede quem quiser trapacear de verdade.
 export function validate(input) {
@@ -15,20 +19,27 @@ export function validate(input) {
   if (!whole(kills, 0, time * 8 + 50) || typeof won !== 'boolean') return null;
   // O último chefe só chega aos 4:30, e o infinito não tem vitória.
   if (won && (time < 270 || board === INFINITE)) return null;
-  return { name, board, time, kills, won };
+  const v = versionOf(input);
+  if (!isRanked(v)) return null;
+  return { name, board, time, kills, won, v };
 }
 
 // No ranking geral cada nome aparece uma vez por quadro, com o seu melhor resultado.
 export function merge(scores, entry) {
-  const same = (s) => s.board === entry.board && s.name.toLowerCase() === entry.name.toLowerCase();
-  const rivals = scores.filter((s) => s.board === entry.board && !same(s));
-  const best = boardOf([...scores.filter(same), entry], entry.board)[0];
-  const top = boardOf([...rivals, best], entry.board).slice(0, BOARD_SIZE);
+  const v = versionOf(entry);
+  const here = (s) => s.board === entry.board && versionOf(s) === v;
+  const same = (s) => here(s) && s.name.toLowerCase() === entry.name.toLowerCase();
+  const rivals = scores.filter((s) => here(s) && !same(s));
+  const best = boardOf([...scores.filter(same), entry], entry.board, v)[0];
+  const top = boardOf([...rivals, best], entry.board, v).slice(0, BOARD_SIZE);
   return {
-    scores: [...scores.filter((s) => s.board !== entry.board), ...top],
+    scores: [...scores.filter((s) => !here(s)), ...top],
     place: top.indexOf(best) + 1,
   };
 }
+
+// Versões antigas continuam guardadas, só deixam de ser enviadas ao jogo.
+const visible = (scores) => scores.filter((s) => isRanked(versionOf(s)));
 
 export class Ranking {
   constructor(ctx) {
@@ -44,7 +55,12 @@ export class Ranking {
       await this.ctx.storage.put('scores', scores);
       await this.ctx.storage.put(RESET, true);
     }
-    if (request.method === 'GET') return Response.json({ scores });
+    if (!(await this.ctx.storage.get(CLEANUP))) {
+      scores = scores.filter((s) => s.name.toLowerCase() !== 'tst');
+      await this.ctx.storage.put('scores', scores);
+      await this.ctx.storage.put(CLEANUP, true);
+    }
+    if (request.method === 'GET') return Response.json({ scores: visible(scores) });
 
     const who = request.headers.get('CF-Connecting-IP') ?? 'local';
     if (Date.now() - (this.recent.get(who) ?? 0) < WAIT_MS)
@@ -61,7 +77,7 @@ export class Ranking {
     this.recent.set(who, Date.now());
     const result = merge(scores, entry);
     await this.ctx.storage.put('scores', result.scores);
-    return Response.json(result);
+    return Response.json({ scores: visible(result.scores), place: result.place });
   }
 }
 
@@ -78,7 +94,7 @@ export default {
     const { pathname } = new URL(request.url);
     if (pathname !== '/scores' || !['GET', 'POST'].includes(request.method))
       return new Response('Não encontrado', { status: 404, headers: cors });
-    if (request.method === 'POST' && !ORIGINS.includes(origin))
+    if (request.method === 'POST' && origin !== SITE)
       return new Response('Origem não permitida', { status: 403, headers: cors });
 
     const stub = env.RANKING.get(env.RANKING.idFromName('geral'));
