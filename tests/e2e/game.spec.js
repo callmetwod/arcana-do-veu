@@ -381,3 +381,25 @@ test('no modo infinito os chefes voltam e não há vitória', async ({ page }) =
   expect(result.won).toBe(false);
   expect(result.bosses[0]).toBeGreaterThan(700);
 });
+
+test('com o servidor configurado, a pontuação vai para o ranking geral', async ({ page }) => {
+  const sent = [];
+  await page.route('https://ranking.test/scores', (route) => {
+    const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
+    const request = route.request();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    if (request.method() === 'POST') sent.push(request.postDataJSON());
+    const scores = [{ name: 'Duda', board: 1, won: true, time: 290, kills: 300 }];
+    return route.fulfill({ headers, json: { scores, place: 2 } });
+  });
+  await page.evaluate(() => (window.ARCANA_API = 'https://ranking.test'));
+  await startRun(page);
+  await page.evaluate(() => window.arcana.endRun(false));
+  await page.getByRole('textbox', { name: 'Seu nome' }).fill('Bia');
+  await page.getByRole('button', { name: 'Entrar no ranking' }).tap();
+  await expect(page.locator('#placed')).toContainText('2º lugar no ranking geral');
+  expect(sent[0].name).toBe('Bia');
+  await page.getByRole('button', { name: 'Menu' }).tap();
+  await page.getByRole('button', { name: 'Ranking' }).tap();
+  await expect(page.locator('.board')).toContainText('Duda');
+});

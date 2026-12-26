@@ -33,6 +33,7 @@ import { $, pickOne, rand } from './utils.js';
 import { beginMarks, endMarks, mark } from './overlay.js';
 import { createArsenal } from './weapons.js';
 import { INFINITE, addScore, boardOf, cleanName } from './ranking.js';
+import { apiUrl, fetchScores, sendScore } from './online.js';
 import { createMonitor, decideLite, perf } from './perf.js';
 import { initMusic, playTrack, refreshMusic } from './music.js';
 import { STEPS, isReading, nextStep } from './tutorial.js';
@@ -1246,26 +1247,45 @@ function saveName() {
   return save.name;
 }
 function askName(back) {
-  screen(`<h2>Como te chamam?</h2><p>É o nome que aparece no ranking.</p>${nameField()}
+  screen(`<h2>Como te chamam?</h2><p>É o nome que aparece no ranking.${apiUrl() ? ' O ranking é público: prefira um apelido.' : ''}</p>${nameField()}
     <button class="main" data-a="ok">Guardar nome</button><button data-back>Voltar</button>`);
   on('[data-a]', () => saveName() && back());
   on('[data-back]', () => back());
 }
-function ranking(board) {
-  const tabs = [1, 2, 3, 4, 5].slice(0, save.maxNight).concat(INFINITE);
-  const rows = boardOf(save.scores, board)
+const rankRows = (scores, board) => {
+  const rows = boardOf(scores, board)
     .map(
       (s, i) =>
         `<li><b>${i + 1}º</b><span>${s.name}<small>${s.won ? 'venceu' : board === INFINITE ? 'resistiu' : 'caiu'} · ${s.kills} espíritos</small></span><em>${clock(s.time)}</em></li>`,
     )
     .join('');
+  return rows
+    ? `<ol class="board">${rows}</ol>`
+    : '<p>Ninguém por aqui ainda. Seja a primeira pessoa!</p>';
+};
+function ranking(board) {
+  const tabs = [1, 2, 3, 4, 5].slice(0, apiUrl() ? 5 : save.maxNight).concat(INFINITE);
   screen(`<h2>Ranking</h2>
     <div class="tabs">${tabs.map((t) => `<button data-board="${t}" aria-pressed="${t === board}">${t === INFINITE ? 'Infinito' : `Noite ${t}`}</button>`).join('')}</div>
     <p>${board === INFINITE ? 'Quem resiste mais tempo fica na frente.' : 'Quem vence mais rápido fica na frente.'}</p>
-    ${rows ? `<ol class="board">${rows}</ol>` : '<p>Ninguém por aqui ainda. Seja a primeira pessoa!</p>'}
+    <p id="scope">${apiUrl() ? 'Buscando o ranking geral…' : 'Só deste aparelho.'}</p>
+    <div id="rows" data-shown="${board}">${rankRows(save.scores, board)}</div>
     <button data-back>Voltar</button>`);
   on('[data-board]', (b) => ranking(Number(b.dataset.board)));
   on('[data-back]', menu);
+  if (!apiUrl()) return;
+  // A resposta pode chegar depois de a pessoa trocar de aba ou sair da tela.
+  const stillHere = () => $('rows')?.dataset.shown === String(board);
+  fetchScores().then(
+    (scores) => {
+      if (!stillHere()) return;
+      $('scope').textContent = 'Ranking geral.';
+      $('rows').innerHTML = rankRows(scores, board);
+    },
+    () => {
+      if (stillHere()) $('scope').textContent = 'Sem conexão: mostrando só este aparelho.';
+    },
+  );
 }
 const QUALITY = { auto: 'automático', alta: 'bonito', leve: 'leve' };
 function settings(message = '') {
@@ -1587,11 +1607,22 @@ function endRun(won) {
     time: Math.floor(G.t),
     kills: G.kills,
   };
+  const publish = async (score) => {
+    let text = 'Não deu para enviar ao ranking geral.';
+    try {
+      const place = await sendScore(score);
+      text = place ? `${place}º lugar no ranking geral!` : 'Ainda fora do top 10 geral.';
+    } catch {
+      // Sem internet o resultado continua salvo no aparelho.
+    }
+    $('placed')?.insertAdjacentHTML('beforeend', `<p>${text}</p>`);
+  };
   // Entra no ranking; sem nome, pergunta na própria tela de fim.
   const record = () => {
     const result = addScore(save.scores, { name: save.name, ...entry });
     save.scores = result.scores;
     persist();
+    if (apiUrl()) publish({ name: save.name, ...entry });
     return result.place
       ? `${save.name}: ${result.place}º lugar no ranking ${G.inf ? 'infinito' : `da Noite ${G.night}`}`
       : `Ainda não foi dessa vez que entrou no ranking.`;

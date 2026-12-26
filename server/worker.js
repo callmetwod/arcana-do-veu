@@ -1,0 +1,84 @@
+// Ranking geral: recebe pontuações do jogo e devolve os melhores de cada quadro.
+import { BOARD_SIZE, INFINITE, boardOf, cleanName } from '../src/ranking.js';
+
+const ORIGINS = ['https://callmetwod.github.io', 'https://raw.githack.com'];
+// Uma partida dura minutos: envios mais seguidos que isto são abuso.
+const WAIT_MS = 10_000;
+
+// Barra o que o jogo não teria como produzir. Não impede quem quiser trapacear de verdade.
+export function validate(input) {
+  const name = cleanName(input?.name);
+  const { board, time, kills, won } = input ?? {};
+  const whole = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+  if (!name || !whole(board, INFINITE, 5) || !whole(time, 1, 6 * 3600)) return null;
+  if (!whole(kills, 0, time * 8 + 50) || typeof won !== 'boolean') return null;
+  // O último chefe só chega aos 4:30, e o infinito não tem vitória.
+  if (won && (time < 270 || board === INFINITE)) return null;
+  return { name, board, time, kills, won };
+}
+
+// No ranking geral cada nome aparece uma vez por quadro, com o seu melhor resultado.
+export function merge(scores, entry) {
+  const same = (s) => s.board === entry.board && s.name.toLowerCase() === entry.name.toLowerCase();
+  const rivals = scores.filter((s) => s.board === entry.board && !same(s));
+  const best = boardOf([...scores.filter(same), entry], entry.board)[0];
+  const top = boardOf([...rivals, best], entry.board).slice(0, BOARD_SIZE);
+  return {
+    scores: [...scores.filter((s) => s.board !== entry.board), ...top],
+    place: top.indexOf(best) + 1,
+  };
+}
+
+export class Ranking {
+  constructor(ctx) {
+    this.ctx = ctx;
+    this.recent = new Map();
+  }
+
+  async fetch(request) {
+    const scores = (await this.ctx.storage.get('scores')) ?? [];
+    if (request.method === 'GET') return Response.json({ scores });
+
+    const who = request.headers.get('CF-Connecting-IP') ?? 'local';
+    if (Date.now() - (this.recent.get(who) ?? 0) < WAIT_MS)
+      return Response.json({ error: 'muitos envios' }, { status: 429 });
+    const text = await request.text();
+    let entry;
+    try {
+      entry = text.length < 500 ? validate(JSON.parse(text)) : null;
+    } catch {
+      entry = null;
+    }
+    if (!entry) return Response.json({ error: 'pontuação inválida' }, { status: 400 });
+
+    this.recent.set(who, Date.now());
+    const result = merge(scores, entry);
+    await this.ctx.storage.put('scores', result.scores);
+    return Response.json(result);
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get('Origin');
+    const cors = {
+      'Access-Control-Allow-Origin': ORIGINS.includes(origin) ? origin : ORIGINS[0],
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      Vary: 'Origin',
+    };
+    if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
+    const { pathname } = new URL(request.url);
+    if (pathname !== '/scores' || !['GET', 'POST'].includes(request.method))
+      return new Response('Não encontrado', { status: 404, headers: cors });
+    if (request.method === 'POST' && !ORIGINS.includes(origin))
+      return new Response('Origem não permitida', { status: 403, headers: cors });
+
+    const stub = env.RANKING.get(env.RANKING.idFromName('geral'));
+    const response = await stub.fetch(request);
+    return new Response(response.body, {
+      status: response.status,
+      headers: { ...Object.fromEntries(response.headers), ...cors },
+    });
+  },
+};

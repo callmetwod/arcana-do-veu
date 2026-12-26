@@ -1,0 +1,16 @@
+# Ranking geral
+
+Um Cloudflare Worker guarda os 10 melhores de cada Noite e do modo infinito.
+O plano gratuito basta.
+
+## Publicar
+
+1. No painel da Cloudflare: **Workers & Pages → Create application → Import a repository**.
+2. Escolha este repositório. Nome do projeto: `arcana-ranking`. Root directory: `server`.
+3. **Save and Deploy** e copie o endereço `https://arcana-ranking.<conta>.workers.dev`.
+4. Coloque o endereço na constante `API` de `src/online.js`.
+
+## Limites
+
+As validações barram resultados impossíveis e envios em série, mas um jogo que
+roda no navegador não consegue provar a pontuação. Os nomes são públicos.

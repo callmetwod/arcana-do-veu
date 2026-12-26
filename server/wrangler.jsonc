@@ -1,0 +1,8 @@
+// Servidor do ranking geral (Cloudflare Workers).
+{
+  "name": "arcana-ranking",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [{ "name": "RANKING", "class_name": "Ranking" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ranking"] }],
+}
