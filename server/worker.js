@@ -1,20 +1,23 @@
 // Ranking geral: recebe pontuações do jogo e devolve os melhores de cada quadro.
-import { BOARD_SIZE, INFINITE, boardOf, cleanName } from '../src/ranking.js';
+import { BOARD_SIZE, INFINITE, MAX_BOARD, boardOf, cleanName } from '../src/ranking.js';
 
-const ORIGINS = ['https://callmetwod.github.io', 'https://raw.githack.com'];
+// Só o jogo publicado envia pontos: o endereço de teste não entra no ranking.
+const ORIGINS = ['https://callmetwod.github.io'];
 // Uma partida dura minutos: envios mais seguidos que isto são abuso.
 const WAIT_MS = 10_000;
 const RESET = 'infinito-regras-2';
+// Registros criados durante os testes, apagados uma única vez.
+const CLEANUP = 'sem-tst';
 
 // Barra o que o jogo não teria como produzir. Não impede quem quiser trapacear de verdade.
 export function validate(input) {
   const name = cleanName(input?.name);
   const { board, time, kills, won } = input ?? {};
   const whole = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
-  if (!name || !whole(board, INFINITE, 5) || !whole(time, 1, 6 * 3600)) return null;
+  if (!name || !whole(board, INFINITE, MAX_BOARD) || !whole(time, 1, 6 * 3600)) return null;
   if (!whole(kills, 0, time * 8 + 50) || typeof won !== 'boolean') return null;
-  // O último chefe só chega aos 4:30, e o infinito não tem vitória.
-  if (won && (time < 270 || board === INFINITE)) return null;
+  // O último chefe chega aos 6:00 nos mapas (4:30 nas antigas Noites); o infinito não tem vitória.
+  if (won && (board === INFINITE || time < (board > 5 ? 360 : 270))) return null;
   return { name, board, time, kills, won };
 }
 
@@ -43,6 +46,11 @@ export class Ranking {
       scores = scores.filter((s) => s.board !== INFINITE);
       await this.ctx.storage.put('scores', scores);
       await this.ctx.storage.put(RESET, true);
+    }
+    if (!(await this.ctx.storage.get(CLEANUP))) {
+      scores = scores.filter((s) => s.name.toLowerCase() !== 'tst');
+      await this.ctx.storage.put('scores', scores);
+      await this.ctx.storage.put(CLEANUP, true);
     }
     if (request.method === 'GET') return Response.json({ scores });
 

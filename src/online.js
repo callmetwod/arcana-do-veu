@@ -1,11 +1,12 @@
 // Ranking geral. Sem endereço configurado, o jogo usa só o ranking do aparelho.
+import { TESTING } from './env.js';
 import { sanitizeScores } from './ranking.js';
 
 const API = 'https://arcana-ranking.d4vidmenezes.workers.dev';
 
 // No computador de desenvolvimento e nos testes, nada vai para o ranking de verdade.
 export function apiUrl() {
-  if (typeof window === 'undefined') return '';
+  if (typeof window === 'undefined' || TESTING) return '';
   if (window.ARCANA_API !== undefined) return window.ARCANA_API;
   return ['localhost', '127.0.0.1'].includes(window.location.hostname) ? '' : API;
 }

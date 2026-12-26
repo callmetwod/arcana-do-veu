@@ -60,3 +60,17 @@ test('as marcas antigas do infinito saem uma única vez', async () => {
   data.set('scores', [night, old]);
   assert.equal((await read()).scores.length, 2);
 });
+
+test('o servidor apaga os registros de teste uma única vez', async () => {
+  const data = new Map([['scores', [{ ...score, name: 'Tst' }, score]]]);
+  const object = new Ranking({
+    storage: { get: async (k) => data.get(k), put: async (k, v) => data.set(k, v) },
+  });
+  const read = async () => (await object.fetch(new Request('https://x.dev/scores'))).json();
+  assert.deepEqual((await read()).scores, [score]);
+});
+
+test('o endereço de teste não envia pontos ao ranking geral', async () => {
+  const response = await post(fakeEnv(), score, 'https://raw.githack.com');
+  assert.equal(response.status, 403);
+});

@@ -1,7 +1,9 @@
-// Ranking deste aparelho: um quadro por Noite e um do modo infinito.
+// Ranking: um quadro por mapa e um do modo infinito.
 export const INFINITE = 0;
 export const BOARD_SIZE = 10;
-const MAX_NIGHT = 5;
+// Os quadros 1 a 5 são das antigas Noites; os mapas usam 6, 7 e 8.
+export const boardOfMap = (map) => 5 + map;
+export const MAX_BOARD = 8;
 
 // Só letras, números e espaço: o nome é desenhado na tela e viaja no código de save.
 export const cleanName = (value) =>
@@ -12,7 +14,7 @@ export const cleanName = (value) =>
     .slice(0, 12)
     .trim();
 
-// Nas Noites, vencer vale mais e o mais rápido lidera. Perdendo, lidera quem durou mais.
+// Nos mapas, vencer vale mais e o mais rápido lidera. Perdendo, lidera quem durou mais.
 function compare(a, b) {
   if (a.board === INFINITE) return b.time - a.time || b.kills - a.kills;
   if (a.won !== b.won) return a.won ? -1 : 1;
@@ -36,7 +38,7 @@ export function sanitizeScores(input) {
   for (const raw of input.slice(0, 200)) {
     const name = cleanName(raw?.name);
     const board = count(raw?.board);
-    if (!name || board > MAX_NIGHT) continue;
+    if (!name || board > MAX_BOARD) continue;
     const entry = {
       name,
       board,
