@@ -1656,7 +1656,8 @@ function endRun(won) {
     <div id="placed">${placed ? `<p class="lead">${placed}</p>` : `${nameField()}<button data-a="rank">Entrar no ranking</button>`}</div>
     ${news.map(unlockCard).join('')}
     ${won && G.night < 5 ? `<p>A Noite ${save.maxNight} está aberta: mais difícil, mais moedas.</p>` : ''}
-    <button class="main" data-a="again">Jogar de novo</button><button data-a="menu">Menu</button><div class="spacer"></div>`,
+    <div class="spacer"></div>
+    <div class="actions"><button class="main" data-a="again">Jogar de novo</button><button data-a="menu">Menu</button></div>`,
     won ? 'end won' : 'end lost',
   );
   on('[data-a]', (b) => {

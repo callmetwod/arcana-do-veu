@@ -403,3 +403,40 @@ test('com o servidor configurado, a pontuação vai para o ranking geral', async
   await page.getByRole('button', { name: 'Ranking' }).tap();
   await expect(page.locator('.board')).toContainText('Duda');
 });
+
+test('no celular, a tela de morte sempre mostra como sair da partida', async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 360, height: 560 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  await page.goto('/?test');
+  // quase tudo desbloqueando na mesma partida: a tela de fim fica bem alta
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'arcana-veu-v1',
+      JSON.stringify({ tutorial: true, kills: 1499, baths: 11 }),
+    ),
+  );
+  await page.reload();
+  await page.getByRole('button', { name: 'Toque para começar' }).tap();
+  await page.locator('[data-a=play]').tap();
+  await page.locator('[data-id=celeste]').tap();
+  await page.locator('[data-id=mare]').tap();
+  await page.evaluate(() => {
+    const game = window.arcana;
+    game.save.kills += 5;
+    game.save.baths += 1;
+    game.save.boss1 += 1;
+    game.save.wins += 1;
+    game.run.hp = -50;
+  });
+  // os dois botões aparecem sem precisar rolar, mesmo com vários desbloqueios
+  const again = page.getByRole('button', { name: 'Jogar de novo' });
+  await expect(again).toBeInViewport({ ratio: 1, timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Menu' })).toBeInViewport({ ratio: 1 });
+  await page.getByRole('button', { name: 'Menu' }).tap();
+  await expect(page.locator('[data-a=play]')).toBeVisible();
+  await context.close();
+});
