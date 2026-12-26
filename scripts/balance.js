@@ -1,9 +1,11 @@
 // Mede a dificuldade: um jogador automático simples joga várias partidas.
-// Uso: npm start em outro terminal e depois node scripts/balance.js [partidas]
+// Uso: npm start em outro terminal e depois
+// node scripts/balance.js [partidas] [armas|experiente|todos] [mapa]
 import { readFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 
 const RUNS = Number(process.argv[2]) || 30;
+const MAP = Number(process.argv[4]) || 1;
 const PROFILES = [
   { name: 'iniciante', altar: {}, skill: 0.5 },
   { name: 'experiente', altar: {}, skill: 1 },
@@ -22,23 +24,27 @@ await page.route('**/three.module.js', (route) =>
 
 async function play({ altar, skill, char = 'celeste' }) {
   await page.goto('http://localhost:4173/?test');
-  await page.evaluate((levels) => {
-    localStorage.setItem(
-      'arcana-veu-v1',
-      JSON.stringify({
-        tutorial: true,
-        mute: true,
-        music: false,
-        altar: levels,
-        // Libera todo mundo, para medir cada ataque.
-        kills: 9999,
-        baths: 99,
-        helped: 99,
-        boss1: 9,
-        wins: 9,
-      }),
-    );
-  }, altar);
+  await page.evaluate(
+    (levels) => {
+      localStorage.setItem(
+        'arcana-veu-v1',
+        JSON.stringify({
+          maxMap: 3,
+          ...levels,
+          tutorial: true,
+          mute: true,
+          music: false,
+          // Libera todo mundo, para medir cada ataque.
+          kills: 9999,
+          baths: 99,
+          helped: 99,
+          boss1: 9,
+          wins: 9,
+        }),
+      );
+    },
+    { altar, map: MAP },
+  );
   await page.reload();
   await page.click('[data-enter]');
   await page.click('[data-a=play]');
@@ -75,6 +81,7 @@ async function play({ altar, skill, char = 'celeste' }) {
         const close = { orbita: 0.2, arruda: 1 }[run.ch.weapon];
         for (const e of game.enemies) flee(e.m.position, (close ?? 2.4) + e.r + ability, 1);
         for (const b of game.bullets) flee(b.m.position, 1 + ability, 2);
+        for (const h of run.hazards) flee(h, h.r + ability, 3);
         const loot = game.drops
           .map((d) => d.m.position)
           .sort((a, b) => a.distanceTo(me) - b.distanceTo(me))[0];
@@ -105,7 +112,7 @@ async function play({ altar, skill, char = 'celeste' }) {
       game.updateFx(1 / 20);
     }
     const run = game.run;
-    return { time: run.t, level: run.lvl, won: !!run.won, widow: !!run.b1 };
+    return { time: run.t, level: run.lvl, won: !!run.won, bosses: run.bossN };
   }, skill);
 }
 
@@ -118,7 +125,9 @@ const list =
         skill: 1,
         char,
       }))
-    : PROFILES;
+    : process.argv[3] === 'experiente'
+      ? [PROFILES[1]]
+      : PROFILES;
 
 for (const profile of list) {
   const results = [];
@@ -126,7 +135,7 @@ for (const profile of list) {
   const times = results.map((r) => r.time).sort((a, b) => a - b);
   const pct = (test) => Math.round((100 * results.filter(test).length) / RUNS) + '%';
   console.log(
-    `${profile.name.padEnd(22)} mediana ${Math.round(times[RUNS >> 1])}s · chegou ao 1º chefe ${pct((r) => r.time >= 120)} · venceu a Viúva ${pct((r) => r.widow)} · venceu tudo ${pct((r) => r.won)}`,
+    `${profile.name.padEnd(22)} mediana ${Math.round(times[RUNS >> 1])}s · chegou ao 1º chefe ${pct((r) => r.bosses >= 1)} · ao 2º ${pct((r) => r.bosses >= 2)} · ao 3º ${pct((r) => r.bosses >= 3)} · venceu ${pct((r) => r.won)}`,
   );
 }
 await browser.close();

@@ -1,5 +1,13 @@
 // Ranking geral: recebe pontuações do jogo e devolve os melhores de cada quadro.
-import { BOARD_SIZE, INFINITE, boardOf, cleanName, isRanked, versionOf } from '../src/ranking.js';
+import {
+  BOARD_SIZE,
+  INFINITE,
+  MAX_BOARD,
+  boardOf,
+  cleanName,
+  isRanked,
+  versionOf,
+} from '../src/ranking.js';
 
 const SITE = 'https://callmetwod.github.io';
 // O endereço de teste pode ler o ranking, mas só o jogo publicado envia pontos.
@@ -15,10 +23,10 @@ export function validate(input) {
   const name = cleanName(input?.name);
   const { board, time, kills, won } = input ?? {};
   const whole = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
-  if (!name || !whole(board, INFINITE, 5) || !whole(time, 1, 6 * 3600)) return null;
+  if (!name || !whole(board, INFINITE, MAX_BOARD) || !whole(time, 1, 6 * 3600)) return null;
   if (!whole(kills, 0, time * 8 + 50) || typeof won !== 'boolean') return null;
-  // O último chefe só chega aos 4:30, e o infinito não tem vitória.
-  if (won && (time < 270 || board === INFINITE)) return null;
+  // O último chefe chega aos 6:00 nos mapas (4:30 nas antigas Noites); o infinito não tem vitória.
+  if (won && (board === INFINITE || time < (board > 5 ? 360 : 270))) return null;
   const v = versionOf(input);
   if (!isRanked(v)) return null;
   return { name, board, time, kills, won, v };

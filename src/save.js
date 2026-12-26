@@ -4,7 +4,7 @@ import { cleanName, sanitizeScores } from './ranking.js';
 
 export const SAVE_KEY = 'arcana-veu-v1';
 const PREFIX = 'AV1';
-const MAX_NIGHT = 5;
+const MAX_MAP = 3;
 
 export const freshSave = () => ({
   coins: 0,
@@ -14,8 +14,8 @@ export const freshSave = () => ({
   boss1: 0,
   wins: 0,
   best: 0,
-  night: 1,
-  maxNight: 1,
+  map: 1,
+  maxMap: 1,
   altar: {},
   mute: false,
   music: true,
@@ -42,8 +42,9 @@ export function sanitize(input) {
   for (const key of ['coins', 'kills', 'helped', 'baths', 'boss1', 'wins', 'best']) {
     save[key] = count(input[key]);
   }
-  save.maxNight = Math.max(1, count(input.maxNight, MAX_NIGHT));
-  save.night = Math.max(1, count(input.night, save.maxNight));
+  // Quem tinha Noites abertas começa com os mapas correspondentes.
+  save.maxMap = Math.max(1, count(input.maxMap ?? input.maxNight, MAX_MAP));
+  save.map = Math.max(1, count(input.map, save.maxMap));
   for (const upgrade of ALTAR) {
     const level = count(input.altar?.[upgrade.id], upgrade.max);
     if (level) save.altar[upgrade.id] = level;

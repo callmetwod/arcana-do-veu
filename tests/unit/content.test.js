@@ -1,3 +1,4 @@
+import { VERSION } from '../../src/version.js';
 import { createMonitor, decideLite } from '../../src/perf.js';
 import { addScore, boardOf, cleanName, sanitizeScores } from '../../src/ranking.js';
 import assert from 'node:assert/strict';
@@ -121,7 +122,7 @@ test('todo arcano ensina o significado no tarô', () => {
 
 test('o ranking separa Noites e infinito, e limpa o nome', () => {
   assert.equal(cleanName('  <img src=x> Ana  Clara Souza'), 'img srcx Ana');
-  const entry = (name, board, won, time) => ({ name, board, won, time, kills: 0 });
+  const entry = (name, board, won, time) => ({ name, board, won, time, kills: 0, v: VERSION });
   let scores = [];
   for (const e of [
     entry('lenta', 1, true, 400),

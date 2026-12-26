@@ -1,0 +1,174 @@
+// Mapas: cada um tem três fases, inimigos próprios e três chefes.
+
+const ring = (x, z) => Math.abs(Math.hypot(x, z) - 5) < 0.7;
+const cross = (x, z) => Math.abs(x) < 1.6 || Math.abs(z) < 1.6;
+const lanes = (x, z) => Math.abs(x) < 1.5 || (Math.abs(z) % 8 < 0.6 && Math.abs(x) < 12);
+const river = (x, z) => Math.abs(x - 3.5 * Math.sin(z / 4)) < 1.8;
+const road = (x, z) => Math.abs(x + z * 0.35) < 2;
+const plaza = (x, z) => Math.hypot(x, z) < 7;
+
+// Cada entrada de "mobs" é [tipo, a partir de quantos segundos, fatia das ondas].
+export const MAPS = [
+  {
+    name: 'Mata Sagrada',
+    bosses: ['widow', 'quebranto', 'lua'],
+    mobs: [
+      ['brute', 160, 0.09],
+      ['olho', 120, 0.08],
+      ['crier', 65, 0.1],
+      ['wisp', 30, 0.23],
+    ],
+    phases: [
+      {
+        name: 'Clareira',
+        sky: '#150f2b',
+        light: '#e5dcff',
+        ground: ['#2f5c50', '#336355', '#2b564b', '#376a57'],
+        path: ['#6b5a7c', '#75648a'],
+        outside: ['#1d2b3c', '#223246'],
+        onPath: ring,
+        border: ['tree'],
+        scattered: ['rock', 'mush', 'mush'],
+      },
+      {
+        name: 'Cachoeira',
+        sky: '#0c2233',
+        light: '#cdefff',
+        ground: ['#2a5f63', '#2f686b', '#26575b', '#346f72'],
+        path: ['#4fb4d8', '#68c6e4', '#3fa0c8'],
+        outside: ['#123246', '#163a50'],
+        onPath: river,
+        border: ['tree', 'rock'],
+        scattered: ['rock', 'rock', 'mush'],
+      },
+      {
+        name: 'Árvore Velha',
+        sky: '#1b1024',
+        light: '#ffe3c2',
+        ground: ['#3f4a2c', '#465231', '#384227', '#4c5835'],
+        path: ['#6a4a34', '#76543c'],
+        outside: ['#1f1a1c', '#261f22'],
+        onPath: plaza,
+        border: ['tree', 'deadTree'],
+        scattered: ['mush', 'offering', 'rock'],
+      },
+    ],
+  },
+  {
+    name: 'Cemitério das Almas',
+    bosses: ['collector', 'encostoMor', 'diabo'],
+    mobs: [
+      ['brute', 160, 0.08],
+      ['encosto', 120, 0.08],
+      ['olho', 90, 0.08],
+      ['wisp', 25, 0.24],
+    ],
+    phases: [
+      {
+        name: 'Portão',
+        sky: '#111827',
+        light: '#c4d6ff',
+        ground: ['#3b4a44', '#41524b', '#35433e', '#465750'],
+        path: ['#77738a', '#817d94'],
+        outside: ['#191c2a', '#1e2232'],
+        onPath: road,
+        border: ['pillar', 'deadTree'],
+        scattered: ['tomb', 'rock', 'cross'],
+      },
+      {
+        name: 'Alamedas',
+        sky: '#0f1420',
+        light: '#c4d6ff',
+        ground: ['#3b4054', '#41465b', '#353a4d', '#464b60'],
+        path: ['#77738a', '#817d94'],
+        outside: ['#191c2a', '#1e2232'],
+        onPath: lanes,
+        border: ['deadTree'],
+        scattered: ['tomb', 'tomb', 'cross', 'rock'],
+      },
+      {
+        name: 'Cruzeiro',
+        sky: '#1a0c18',
+        light: '#e8c4e0',
+        ground: ['#453244', '#4c374b', '#3e2c3d', '#533d52'],
+        path: ['#8c6f7e', '#967887'],
+        outside: ['#211320', '#281826'],
+        onPath: cross,
+        border: ['deadTree', 'pillar'],
+        scattered: ['cross', 'cross', 'tomb', 'offering'],
+      },
+    ],
+  },
+  {
+    name: 'Acampamento',
+    bosses: ['praga', 'ouro', 'roda'],
+    mobs: [
+      ['brute', 170, 0.07],
+      ['inveja', 150, 0.07],
+      ['encosto', 125, 0.05],
+      ['demanda', 80, 0.07],
+      ['wisp', 30, 0.2],
+    ],
+    phases: [
+      {
+        name: 'Estrada',
+        sky: '#241427',
+        light: '#ffd9b0',
+        ground: ['#6a5136', '#735a3d', '#60482f', '#7b6142'],
+        path: ['#a58a5e', '#b09467'],
+        outside: ['#2c1f1c', '#332422'],
+        onPath: road,
+        border: ['deadTree', 'tree'],
+        scattered: ['rock', 'rock', 'wagon'],
+      },
+      {
+        name: 'Fogueira',
+        sky: '#210f16',
+        light: '#ffd6bd',
+        ground: ['#5c3a30', '#654034', '#53342c', '#6b4638'],
+        path: ['#93714c', '#9d7b54'],
+        outside: ['#2a161c', '#311a20'],
+        onPath: ring,
+        border: ['tent', 'tree'],
+        scattered: ['campfire', 'rock', 'wagon'],
+      },
+      {
+        name: 'Feira da Meia-Noite',
+        sky: '#0d0b2a',
+        light: '#d9c4ff',
+        ground: ['#3d2f5e', '#443468', '#372a55', '#4b3a70'],
+        path: ['#b0853c', '#bd9147'],
+        outside: ['#17123a', '#1c1642'],
+        onPath: cross,
+        border: ['tent'],
+        scattered: ['campfire', 'offering', 'wagon'],
+      },
+    ],
+  },
+];
+
+export const PHASES = MAPS.flatMap((map) => map.phases);
+export const BOSS_TIMES = [110, 230, 360];
+// A força do chefe vem da hora em que ele aparece, não de quem ele é.
+export const BOSS_SLOTS = [
+  { hp: 460, dmg: 20, xp: 30, r: 1.4 },
+  { hp: 1400, dmg: 24, xp: 50, r: 1.6 },
+  { hp: 2600, dmg: 28, xp: 80, r: 1.9 },
+];
+
+export const mapOfArea = (area) => MAPS[Math.floor(area / 3) % MAPS.length];
+
+// No modo infinito os chefes dos três mapas se revezam.
+export const bossFor = (map, count, infinite) => {
+  const list = infinite ? MAPS.flatMap((m) => m.bosses) : MAPS[map - 1].bosses;
+  return list[count % list.length];
+};
+
+export function pickMob(mobs, time, roll) {
+  let limit = 0;
+  for (const [type, from, share] of mobs) {
+    limit += share;
+    if (time > from && roll < limit) return type;
+  }
+  return 'ghost';
+}

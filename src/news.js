@@ -1,6 +1,22 @@
 // O que mudou em cada versão, da mais nova para a mais antiga.
 export const NEWS = [
   {
+    version: '1.6',
+    title: 'Mapas, chefes e os 22 arcanos',
+    items: [
+      'Chegaram a Sacerdotisa, o Imperador, o Hierofante e o Julgamento',
+      'Sete combos novos no Grimório',
+      'O Julgamento faz você voltar à vida quando cai',
+      'Três mapas, cada um com três fases: Mata Sagrada, Cemitério das Almas e Acampamento',
+      'Sete chefes novos e inimigos com jeito próprio: olho gordo, encosto, demanda e inveja',
+      'As antigas Noites deram lugar aos mapas, com ranking próprio',
+      'O ranking guarda os campeões da versão anterior',
+      'Xangô agora é o fogo e Iansã é o raio',
+      'Tela dos arcanos arrumada no computador',
+      'Trilha sonora renovada',
+    ],
+  },
+  {
     version: '1.4',
     title: 'Deitado e mais equilibrado',
     items: [

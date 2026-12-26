@@ -31,14 +31,16 @@ test('valores inválidos são corrigidos', () => {
   const save = sanitize({
     coins: '<img>',
     kills: -5,
-    night: 99,
-    maxNight: 99,
+    map: 99,
+    maxMap: 99,
     char: 'ninguem',
     altar: { vigor: 1000, outro: 3 },
   });
   assert.equal(save.coins, 0);
   assert.equal(save.kills, 0);
-  assert.equal(save.night, 5);
+  assert.equal(save.map, 3);
+  // Noites abertas no save antigo viram mapas abertos.
+  assert.equal(sanitize({ maxNight: 5 }).maxMap, 3);
   assert.equal(save.char, 'celeste');
   assert.deepEqual(save.altar, { vigor: 5 });
 });
