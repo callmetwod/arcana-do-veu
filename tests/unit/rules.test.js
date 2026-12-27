@@ -1,3 +1,5 @@
+import { RIGGED } from '../../src/rigs.js';
+import { TYPES } from '../../src/foes.js';
 import { mobPose } from '../../src/anim.js';
 import { surging } from '../../src/places.js';
 import test from 'node:test';
@@ -135,4 +137,9 @@ test('cada espírito tem seu jeito de andar, sem mudar de volume à toa', () => 
   assert.equal(mobPose('inveja', 1, 0).y, 0.02);
   const { sx, sy } = mobPose('ghost', 0.4, 0);
   assert.ok(Math.abs(sx * sx * sy - 1) < 0.02);
+});
+
+test('todo chefe tem o seu boneco animado', () => {
+  const bosses = Object.keys(TYPES).filter((id) => TYPES[id].boss);
+  assert.deepEqual([...RIGGED].sort(), bosses.sort());
 });

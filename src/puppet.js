@@ -1,6 +1,6 @@
 // Personagem em peças: passos, braços e um chapéu com mola.
 import * as THREE from 'three';
-import { Vox } from './models.js';
+import { MODEL, Vox } from './models.js';
 
 const SIZE = 0.1;
 const GOLD = '#e8b85c';
@@ -66,8 +66,10 @@ export function createHero(ch, material) {
   const speed = [0, 0];
   let lean = 0;
   let clock = 0;
+  group.arms = arms;
   group.tick = (dt, moving) => {
     clock += dt;
+    arms[0].rotation.z = arms[1].rotation.z = 0;
     const step = moving ? Math.sin(clock * 12) : 0;
     legs[0].rotation.x = step * 0.8;
     legs[1].rotation.x = -step * 0.8;
@@ -91,4 +93,43 @@ export function createHero(ch, material) {
     hem.rotation.x = Math.max(-0.12, Math.min(0.12, -spring[0] * 0.4));
   };
   return group;
+}
+
+// No menu ela embaralha: as cartas giram em volta, sobem em leque e ela dá um pulo.
+export function createShow(hero, material) {
+  const card = MODEL.card();
+  const cards = Array.from({ length: 5 }, () => new THREE.Mesh(card, material));
+  const stage = new THREE.Group();
+  stage.add(...cards);
+  let clock = 0;
+  const ease = (k) => {
+    const x = Math.max(0, Math.min(1, k));
+    return x * x * (3 - 2 * x);
+  };
+  stage.tick = (dt) => {
+    clock += dt;
+    hero.tick(dt, false);
+    const t = clock % 9;
+    // 0 a 1: quanto do número de mágica está acontecendo.
+    const magic = ease((t - 3.5) / 0.8) * (1 - ease((t - 6.6) / 0.8));
+    const jump = t > 6.4 && t < 7.2 ? Math.sin(((t - 6.4) / 0.8) * Math.PI) : 0;
+    const [left, right] = hero.arms;
+    left.rotation.z = -magic * 2.4;
+    right.rotation.z = magic * 2.4 + (1 - magic) * Math.max(0, Math.sin(clock * 1.6)) * 0.5;
+    hero.position.y = jump * 0.45;
+    hero.spin = ease((t - 6.4) / 0.8) * Math.PI * 2;
+    cards.forEach((c, i) => {
+      const a = clock * 1.1 + (i / cards.length) * Math.PI * 2;
+      const spread = (i - 2) * 0.4;
+      // O leque se abre na frente do manto, sem cobrir o título do jogo.
+      c.position.set(
+        Math.cos(a) * 1.05 * (1 - magic) + spread * magic,
+        (0.8 + Math.sin(a * 2) * 0.18) * (1 - magic) + (0.55 - Math.abs(i - 2) * 0.1) * magic,
+        Math.sin(a) * 1.05 * (1 - magic) + 0.9 * magic,
+      );
+      c.rotation.set(-0.2 * magic, (1 - magic) * -a, -spread * 0.45 * magic);
+      c.scale.setScalar(0.8);
+    });
+  };
+  return stage;
 }

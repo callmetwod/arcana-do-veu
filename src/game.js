@@ -47,8 +47,8 @@ import {
   surging,
 } from './places.js';
 import { mobPose } from './anim.js';
-import { createHero } from './puppet.js';
-import { wheelRig } from './rigs.js';
+import { createHero, createShow } from './puppet.js';
+import { createBoss, RIGGED } from './rigs.js';
 import { glow, setOutline } from './looks.js';
 import { apiUrl, fetchScores, historyUrl, sendRun, sendScore } from './online.js';
 import { createMonitor, decideLite, perf } from './perf.js';
@@ -511,7 +511,7 @@ function spawn(type, pos, elite) {
   const m = actor(geo(type, d.g), x, z, vmat, d.r * 1.6);
   const size = d.size || 1;
   m.scale.setScalar(size * (elite ? 1.45 : 1));
-  if (d.rig === 'wheel') dress(m, wheelRig(vmat, glowMat));
+  if (d.boss && RIGGED.includes(type)) dress(m, createBoss(type, vmat, glowMat));
   setOutline(m.body, looks.outline);
   const hp = d.hp * scale * night * crush.hp * (elite ? 5 : 1) * (1 + 0.15 * envy);
   const e = {
@@ -622,7 +622,7 @@ function startPurification(at) {
   toast('Purifique o local: não deixe nenhum espírito', 3200);
 }
 function crumble(e, n) {
-  const geometry = e.d.rig ? geo(e.type, e.d.g) : e.m.body.geometry;
+  const geometry = e.m.body.tick ? geo(e.type, e.d.g) : e.m.body.geometry;
   shatter(geometry, e.m.position, e.m.scale.x, n);
 }
 function kill(e) {
@@ -1232,8 +1232,10 @@ function update(dt) {
     q.z = Math.max(-ARENA - 1, Math.min(ARENA + 1, q.z));
     e.m.body.rotation.y = Math.atan2(dx, dz);
     const hit = e.flash > 0 ? 1.18 : 1;
-    if (e.d.rig) {
-      e.m.body.tick(dt, G.t, { angry: e.wind > 0 });
+    if (e.m.body.tick) {
+      // Franze a cara quando vai atacar, para dar para ver chegando.
+      const angry = e.wind > 0 || e.cool < 0.5;
+      e.m.body.tick(dt, G.t, { angry: angry && e.frozen <= 0 });
       e.m.body.scale.setScalar(hit);
     } else {
       // Congelado fica parado no lugar, sem balançar.
@@ -1342,8 +1344,8 @@ function draw(dt) {
     camera.position.set(side + Math.sin(t * 0.15) * 3, 7.5, 13);
     camera.lookAt(side, 1.3, 0);
     if (menuHero) {
-      menuHero.body.rotation.y = Math.sin(t * 0.7) * 0.5;
-      menuHero.body.tick(dt, false);
+      menuHero.show.tick(dt);
+      menuHero.body.rotation.y = Math.sin(t * 0.7) * 0.4 + menuHero.body.spin;
     }
   }
   renderer.render(scene, camera);
@@ -1477,6 +1479,8 @@ function menu() {
   const ch = CHARS.find((c) => c.id === save.char);
   setNight(looks.night);
   menuHero = heroActor(ch);
+  menuHero.show = createShow(menuHero.body, glowMat);
+  menuHero.add(menuHero.show);
   menuHero.scale.setScalar(1.5);
   screen(
     `<div class="topbar">

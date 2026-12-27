@@ -29,7 +29,8 @@ function shell(source) {
 export function setOutline(root, on) {
   const meshes = [];
   root.traverse((o) => {
-    if (o.isMesh && !o.userData.ink && o.geometry.getAttribute('color')) meshes.push(o);
+    const paint = o.isMesh && !o.userData.ink && !o.userData.noInk;
+    if (paint && o.geometry.getAttribute('color')) meshes.push(o);
   });
   for (const m of meshes) {
     let line = m.children.find((c) => c.userData.ink);
