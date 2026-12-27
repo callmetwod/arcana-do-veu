@@ -13,7 +13,7 @@ atacam sozinhas, e a sua build nasce das escolhas que faz.
 
 - 5 cartomantes (4 para desbloquear) e 5 orixás (3 para desbloquear), escolhidos ou sorteados
 - 5 ataques automáticos, um por personagem
-- Os 22 arcanos maiores do tarô, ilustrados, com 16 combos
+- Os 22 arcanos maiores do tarô, ilustrados, com 16 combos (até 9 por partida)
 - Tutorial que pausa para explicar e Grimório com tudo o que combina
 - 3 mapas de 3 fases, com 9 chefes inspirados em maldições e arcanos invertidos; cada mapa abre ao vencer o anterior, e o modo infinito depois dos três
 - Ranking por mapa e no modo infinito, com [servidor opcional](server/README.md) para o ranking geral
@@ -50,6 +50,7 @@ npm run check                      # formatação, lint e todos os testes
 | `src/game.js`        | Partida, combate e telas                            |
 | `src/grimoire.js`    | Textos do Grimório e dicas de combo                 |
 | `src/tutorial.js`    | Passos do tutorial                                  |
+| `src/history.js`     | Resumo anônimo das partidas, para o balanceamento   |
 | `src/ranking.js`     | Ranking por mapa e do modo infinito                 |
 | `src/maps.js`        | Mapas, fases, chefes e ondas                        |
 | `src/destination.js` | Tela de escolha do mapa e do Infinito               |

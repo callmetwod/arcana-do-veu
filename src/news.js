@@ -1,6 +1,17 @@
 // O que mudou em cada versão, da mais nova para a mais antiga.
 export const NEWS = [
   {
+    version: '1.7',
+    title: 'Builds maiores e mais desafio',
+    items: [
+      'Agora cabem 9 arcanos, e há cercos entre um chefe e outro',
+      'Cura e defesa têm limite, e a multidão encostada bate mais forte',
+      'Banhar uma alma dá duas cartas, uma delas a carta da alma',
+      'O Julgamento traz de volta uma vez só; o nível bônus vem da alma',
+      'O jogo guarda um resumo anônimo de cada partida para equilibrar',
+    ],
+  },
+  {
     version: '1.6',
     title: 'Mapas, chefes e os 22 arcanos',
     items: [

@@ -11,8 +11,8 @@ export function apiUrl() {
   return ['localhost', '127.0.0.1'].includes(window.location.hostname) ? '' : API;
 }
 
-async function call(options) {
-  const response = await fetch(`${apiUrl()}/scores`, {
+async function call(options, path = 'scores') {
+  const response = await fetch(`${apiUrl()}/${path}`, {
     ...options,
     signal: AbortSignal.timeout(6000),
   });
@@ -30,3 +30,10 @@ export async function sendScore(entry) {
   });
   return Number.isInteger(result.place) ? result.place : 0;
 }
+
+// O histórico é só para equilibrar o jogo: se não der para enviar, segue a partida.
+export const sendRun = (run) =>
+  call(
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(run) },
+    'runs',
+  ).catch(() => {});

@@ -392,14 +392,16 @@ test('no modo infinito os chefes voltam e não há vitória', async ({ page }) =
 
 test('com o servidor configurado, a pontuação vai para o ranking geral', async ({ page }) => {
   const sent = [];
-  await page.route('https://ranking.test/scores', (route) => {
+  const runs = [];
+  await page.route('https://ranking.test/*', (route) => {
     const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
     const request = route.request();
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
-    if (request.method() === 'POST') sent.push(request.postDataJSON());
+    const isRun = request.url().endsWith('/runs');
+    if (request.method() === 'POST') (isRun ? runs : sent).push(request.postDataJSON());
     const scores = [
-      { name: 'Duda', board: 6, won: true, time: 390, kills: 300, v: '1.6' },
-      { name: 'Ivo', board: 1, won: true, time: 290, kills: 300 },
+      { name: 'Duda', board: 6, won: true, time: 390, kills: 300, v: '1.7' },
+      { name: 'Ivo', board: 1, won: true, time: 290, kills: 300, v: '1.6' },
     ];
     return route.fulfill({ headers, json: { scores, place: 2 } });
   });
@@ -410,6 +412,10 @@ test('com o servidor configurado, a pontuação vai para o ranking geral', async
   await page.getByRole('button', { name: 'Entrar no ranking' }).tap();
   await expect(page.locator('#placed')).toContainText('2º lugar no ranking geral');
   expect(sent[0].name).toBe('Bia');
+  // O resumo da partida vai para o histórico, sem o nome.
+  await expect.poll(() => runs.length).toBe(1);
+  expect(runs[0].char).toBe('celeste');
+  expect(runs[0].name).toBeUndefined();
   await page.getByRole('button', { name: 'Menu' }).tap();
   await page.getByRole('button', { name: 'Ranking' }).tap();
   await expect(page.locator('#rows')).toContainText('Duda');

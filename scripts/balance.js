@@ -23,7 +23,7 @@ await page.route('**/three.module.js', (route) =>
 );
 
 async function play({ altar, skill, char = 'celeste' }) {
-  await page.goto('http://localhost:4173/?test');
+  await page.goto(`http://localhost:${process.env.PORT || 4173}/?test`);
   await page.evaluate(
     (levels) => {
       localStorage.setItem(
@@ -48,6 +48,7 @@ async function play({ altar, skill, char = 'celeste' }) {
   await page.reload();
   await page.click('[data-enter]');
   await page.click('[data-a=play]');
+  await page.click(`[data-map="${MAP}"]`);
   await page.click(`[data-id=${char}]`);
   await page.click('[data-id=random]');
   return page.evaluate((ability) => {
@@ -112,7 +113,8 @@ async function play({ altar, skill, char = 'celeste' }) {
       game.updateFx(1 / 20);
     }
     const run = game.run;
-    return { time: run.t, level: run.lvl, won: !!run.won, bosses: run.bossN };
+    const maxed = Object.keys(run.cards).length;
+    return { time: run.t, level: run.lvl, won: !!run.won, bosses: run.bossN, cards: maxed };
   }, skill);
 }
 
@@ -135,7 +137,7 @@ for (const profile of list) {
   const times = results.map((r) => r.time).sort((a, b) => a - b);
   const pct = (test) => Math.round((100 * results.filter(test).length) / RUNS) + '%';
   console.log(
-    `${profile.name.padEnd(22)} mediana ${Math.round(times[RUNS >> 1])}s · chegou ao 1º chefe ${pct((r) => r.bosses >= 1)} · ao 2º ${pct((r) => r.bosses >= 2)} · ao 3º ${pct((r) => r.bosses >= 3)} · venceu ${pct((r) => r.won)}`,
+    `${profile.name.padEnd(22)} mediana ${Math.round(times[RUNS >> 1])}s · chegou ao 1º chefe ${pct((r) => r.bosses >= 1)} · ao 2º ${pct((r) => r.bosses >= 2)} · ao 3º ${pct((r) => r.bosses >= 3)} · venceu ${pct((r) => r.won)} · nível médio ${Math.round(results.reduce((a, r) => a + r.level, 0) / RUNS)}`,
   );
 }
 await browser.close();

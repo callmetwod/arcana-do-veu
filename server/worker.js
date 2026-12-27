@@ -8,6 +8,7 @@ import {
   isRanked,
   versionOf,
 } from '../src/ranking.js';
+import { HISTORY_SIZE, cleanRun } from '../src/history.js';
 
 const SITE = 'https://callmetwod.github.io';
 // O endereço de teste pode ler o ranking, mas só o jogo publicado envia pontos.
@@ -55,7 +56,29 @@ export class Ranking {
     this.recent = new Map();
   }
 
+  // Guarda as últimas partidas, só com a data por conta do servidor.
+  async runs(request) {
+    const runs = (await this.ctx.storage.get('runs')) ?? [];
+    if (request.method === 'GET') return Response.json({ runs });
+    const who = 'runs:' + (request.headers.get('CF-Connecting-IP') ?? 'local');
+    if (Date.now() - (this.recent.get(who) ?? 0) < WAIT_MS)
+      return Response.json({ error: 'muitos envios' }, { status: 429 });
+    const text = await request.text();
+    let run;
+    try {
+      run = text.length < 1500 ? cleanRun(JSON.parse(text)) : null;
+    } catch {
+      run = null;
+    }
+    if (!run) return Response.json({ error: 'partida inválida' }, { status: 400 });
+    this.recent.set(who, Date.now());
+    runs.push({ at: new Date().toISOString(), ...run });
+    await this.ctx.storage.put('runs', runs.slice(-HISTORY_SIZE));
+    return Response.json({ ok: true });
+  }
+
   async fetch(request) {
+    if (new URL(request.url).pathname === '/runs') return this.runs(request);
     let scores = (await this.ctx.storage.get('scores')) ?? [];
     // O modo infinito mudou de regras: as marcas antigas saem uma única vez.
     if (!(await this.ctx.storage.get(RESET))) {
@@ -100,7 +123,7 @@ export default {
     };
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
     const { pathname } = new URL(request.url);
-    if (pathname !== '/scores' || !['GET', 'POST'].includes(request.method))
+    if (!['/scores', '/runs'].includes(pathname) || !['GET', 'POST'].includes(request.method))
       return new Response('Não encontrado', { status: 404, headers: cors });
     if (request.method === 'POST' && origin !== SITE)
       return new Response('Origem não permitida', { status: 403, headers: cors });

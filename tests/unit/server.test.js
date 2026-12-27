@@ -2,8 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { Ranking, merge, validate } from '../../server/worker.js';
 import { champions } from '../../src/ranking.js';
+import { PREVIOUS, VERSION } from '../../src/version.js';
 
-const score = { name: 'Ana', board: 1, time: 300, kills: 200, won: true };
+const score = {
+  name: 'Ana',
+  board: 1,
+  time: 300,
+  kills: 200,
+  won: true,
+  v: PREVIOUS,
+};
 const site = 'https://callmetwod.github.io';
 
 // Imita o armazenamento e o roteamento da Cloudflare.
@@ -63,10 +71,11 @@ test('as marcas antigas do infinito saem uma única vez', async () => {
 });
 
 test('cada versão tem o seu quadro e quem não informa a versão conta como 1.4', () => {
-  assert.equal(validate(score).v, '1.4');
-  assert.equal(validate({ ...score, v: '0.9' }), null);
-  const old = { ...score, v: '1.3', time: 280 };
-  const { scores, place } = merge([old], { ...score, v: '1.4' });
+  // Sem versão é 1.4, que já saiu do ranking.
+  assert.equal(validate({ ...score, v: undefined }), null);
+  assert.equal(validate({ ...score, v: VERSION }).v, VERSION);
+  const old = { ...score, v: PREVIOUS, time: 280 };
+  const { scores, place } = merge([old], { ...score, v: VERSION });
   assert.equal(place, 1);
   assert.equal(scores.length, 2);
 });
@@ -94,4 +103,39 @@ test('os campeões da versão anterior são o 1º de cada quadro', () => {
   ];
   assert.deepEqual(champions(scores, '1.3'), [scores[1]]);
   assert.deepEqual(champions(scores, ''), []);
+});
+
+test('o histórico guarda a partida sem nome e recusa o que não existe', async () => {
+  const env = fakeEnv();
+  const run = {
+    v: '1.6',
+    won: false,
+    map: 2,
+    time: 371,
+    level: 21,
+    bosses: 3,
+    kills: 900,
+    baths: 4,
+    souls: 2,
+    revived: 1,
+    crystals: 3,
+    char: 'celeste',
+    ent: 'mare',
+    cards: { julgamento: 4, forca: 5 },
+  };
+  const send = (body, ip) =>
+    worker.fetch(
+      new Request('https://x.dev/runs', {
+        method: 'POST',
+        headers: { Origin: site, 'CF-Connecting-IP': ip },
+        body: JSON.stringify(body),
+      }),
+      env,
+    );
+  assert.equal((await send({ ...run, name: 'Ana' }, '1')).status, 200);
+  assert.equal((await send({ ...run, cards: { forca: 9 } }, '2')).status, 400);
+  const { runs } = await (await worker.fetch(new Request('https://x.dev/runs'), env)).json();
+  assert.equal(runs.length, 1);
+  assert.deepEqual(runs[0].cards, run.cards);
+  assert.equal(runs[0].name, undefined);
 });

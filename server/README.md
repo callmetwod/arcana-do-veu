@@ -3,6 +3,9 @@
 Um Cloudflare Worker guarda os 10 melhores de cada Noite e do modo infinito.
 O plano gratuito basta.
 
+Ele também guarda o resumo das últimas 500 partidas (build, tempo e onde
+terminou), sem nome nem identificação, em `/runs`, para equilibrar o jogo.
+
 ## Publicar
 
 1. No painel da Cloudflare: **Workers & Pages → Create application → Import a repository**.

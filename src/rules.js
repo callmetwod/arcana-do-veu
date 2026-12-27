@@ -39,6 +39,7 @@ const STAT_KEYS = [
   'bathTime',
   'shield',
   'revive',
+  'reviveHp',
 ];
 
 export function computeStats({
@@ -84,8 +85,9 @@ export function computeStats({
   }
 
   stats.hp = Math.max(30, stats.hp);
-  stats.armor = Math.min(0.6, stats.armor);
-  stats.dodge = Math.min(0.5, stats.dodge);
+  stats.armor = Math.min(0.5, stats.armor);
+  stats.dodge = Math.min(0.35, stats.dodge);
+  stats.regen = softRegen(stats.regen);
   return stats;
 }
 
@@ -161,7 +163,14 @@ export function weaponSpec(id, s) {
 }
 
 // Cada partida comporta poucos arcanos diferentes: é preciso escolher uma build.
-export const ARCANA_SLOTS = 6;
+export const ARCANA_SLOTS = 9;
+
+// A cura contínua rende cada vez menos: acima de 2 de vida/s, só um terço conta.
+export const softRegen = (value) => (value <= 2 ? value : 2 + (value - 2) / 3);
+// Curar ao libertar espíritos tem intervalo, para a multidão não virar vida infinita.
+export const LEECH_REST = 1;
+// Cercada, cada espírito encostado a mais aumenta o golpe, até dobrar.
+export const swarmDamage = (touching) => 1 + 0.2 * Math.min(5, Math.max(0, touching - 1));
 
 // Depois de 5 min o modo infinito aperta sem teto, até ninguém aguentar.
 export function infinitePressure(seconds) {
@@ -174,13 +183,18 @@ export function infinitePressure(seconds) {
   };
 }
 
+export const maxLevel = (id, soul) => (soul && CARDS[id].bonus) || CARDS[id].max;
+
 // Sorteia até 3 arcanos. Os que você já tem, ou que fecham um combo, pesam mais.
-export function drawArcana(cards, random = Math.random) {
+// Na carta da alma, o nível bônus que estiver pronto sempre aparece.
+export function drawArcana(cards, random = Math.random, soul = false) {
   const full = Object.keys(cards).length >= ARCANA_SLOTS;
   const pool = Object.keys(CARDS).filter(
-    (id) => (cards[id] || 0) < CARDS[id].max && (!full || cards[id]),
+    (id) => (cards[id] || 0) < maxLevel(id, soul) && (!full || cards[id]),
   );
-  const choices = [];
+  const ready = soul ? pool.filter((id) => (cards[id] || 0) >= CARDS[id].max) : [];
+  for (const id of ready) pool.splice(pool.indexOf(id), 1);
+  const choices = ready.slice(0, 3);
   while (choices.length < 3 && pool.length) {
     const weights = pool.map(
       (id) => (cards[id] ? 2 : 1) + (COMBOS.some((c) => completesCombo(cards, c, id)) ? 1.5 : 0),

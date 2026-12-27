@@ -55,7 +55,7 @@ const CHANGES = {
     ['Duração do banho', (l) => percent(l * 0.25)],
     ['Ervas que aparecem', (l) => percent(l * 0.15)],
   ],
-  julgamento: [['Voltas à vida', (l) => number(l)]],
+  julgamento: [['Vida ao voltar', (l) => `${l * 25}%`]],
   imperatriz: [
     ['Vida máxima', (l) => plus(l * 25)],
     ['Alcance de coleta', (l) => percent(l * 0.25)],

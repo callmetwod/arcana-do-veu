@@ -34,7 +34,7 @@ import { $, pickOne, rand } from './utils.js';
 import { beginMarks, endMarks, mark } from './overlay.js';
 import { createArsenal } from './weapons.js';
 import { INFINITE, addScore, boardOf, boardOfMap, champions, cleanName } from './ranking.js';
-import { apiUrl, fetchScores, sendScore } from './online.js';
+import { apiUrl, fetchScores, sendRun, sendScore } from './online.js';
 import { createMonitor, decideLite, perf } from './perf.js';
 import { attempt, report, watchErrors } from './report.js';
 import { BUILD, PREVIOUS, VERSION } from './version.js';
@@ -42,7 +42,7 @@ import { NEWS } from './news.js';
 import { TESTING } from './env.js';
 import { destinationList, openedNote } from './destination.js';
 import { TYPES, createFoes } from './foes.js';
-import { BOSS_SLOTS, BOSS_TIMES, MAPS, bossFor, mapOfArea, pickMob } from './maps.js';
+import { BOSS_SLOTS, BOSS_TIMES, SIEGE_TIMES, MAPS, bossFor, mapOfArea, pickMob } from './maps.js';
 import { initMusic, playTrack, refreshMusic } from './music.js';
 import { STEPS, isReading, nextStep } from './tutorial.js';
 import { icon, moonArc } from './icons.js';
@@ -199,9 +199,12 @@ function startRun() {
     shield: 0,
     ward: 0,
     revived: 0,
+    soulPicks: 0,
     spawn: 1,
     herbT: 3,
     soulT: 40,
+    leechAt: 0,
+    siege: 0,
     eliteT: 50,
     boltT: 2,
     novaT: 3,
@@ -383,6 +386,7 @@ function endTutorial() {
   G.spawn = 1;
   G.soulT = 40;
   G.eliteT = 50;
+  G.leechAt = 0;
   save.tutorial = true;
   persist();
   showCoach();
@@ -435,7 +439,9 @@ function spawn(type, pos, elite) {
   const night = 1 + 0.18 * (G.map - 1),
     // A vida dos espíritos para de crescer em 3x, senão viram muralha no fim.
     // No infinito o teto sobe a cada chefe, e os chefes voltam mais fortes.
-    scale = d.boss ? 1 + 0.7 * G.cycle : Math.min(3 + G.cycle, 1 + G.t / 160 + (G.t / 280) ** 2),
+    // Depois do 2º chefe o teto volta a subir: a build já está forte.
+    cap = 3 + G.cycle + Math.max(0, G.t - 230) / 100,
+    scale = d.boss ? 1 + 0.7 * G.cycle : Math.min(cap, 1 + G.t / 150 + (G.t / 270) ** 2),
     crush = pressure();
   const m = actor(geo(type, d.g), x, z, vmat, d.r * 1.6);
   const size = d.size || 1;
@@ -478,6 +484,21 @@ function spawn(type, pos, elite) {
   }
   if (elite) toast('Um espírito ancestral carrega um cristal', 2200);
   return e;
+}
+// Uma roda de espíritos se fecha em volta, puxada por um ancestral.
+function siege() {
+  const { mobs } = mapOfArea(G.area),
+    p = player.position,
+    size = 8 + 4 * G.siege;
+  for (let i = 0; i < size; i++) {
+    const a = (i / size) * 6.283;
+    spawn(pickMob(mobs, G.t, Math.random()), [
+      Math.max(-ARENA, Math.min(ARENA, p.x + Math.cos(a) * 7)),
+      Math.max(-ARENA, Math.min(ARENA, p.z + Math.sin(a) * 7)),
+    ]);
+  }
+  spawn('brute', null, true);
+  toast('Cerco! Os espíritos fecham o círculo', 2600);
 }
 // Na chegada de um chefe os espíritos menores se desfazem e deixam o que carregavam.
 function scatter() {
@@ -548,7 +569,10 @@ function kill(e) {
   if (Math.random() < 0.035 * (1 + G.s.herbRate)) dropItem('herb', p.x + 0.5, p.z);
   if (Math.random() < 0.09 || e.d.boss || e.elite) G.coins += e.d.boss ? 40 : e.elite ? 8 : 1;
   if (e.elite) dropItem('crystal', p.x - 0.6, p.z);
-  if (G.s.leech && Math.random() < G.s.leech) heal(4);
+  if (G.s.leech && G.t >= G.leechAt && Math.random() < G.s.leech) {
+    G.leechAt = G.t + rules.LEECH_REST;
+    heal(4);
+  }
   if (e.d.boss) {
     G.boss = null;
     $('bosswrap').hidden = true;
@@ -594,7 +618,16 @@ function hurt(amt) {
     beep(700, 0.15, 'sine', 0.08);
     return;
   }
-  G.hp -= amt * (1 - G.s.armor) * (1 + 0.08 * (G.map - 1)) * pressure().damage;
+  const p = player.position,
+    touching = enemies.filter(
+      (e) => Math.hypot(e.m.position.x - p.x, e.m.position.z - p.z) < e.r + 0.7,
+    ).length;
+  G.hp -=
+    amt *
+    rules.swarmDamage(touching) *
+    (1 - G.s.armor) *
+    (1 + 0.08 * (G.map - 1)) *
+    pressure().damage;
   G.inv = 0.55;
   G.shake = 0.3;
   G.hurt = 0.2;
@@ -641,7 +674,7 @@ function updateHazards(dt) {
 function rise() {
   const p = player.position;
   G.revived++;
-  G.hp = G.s.hp * 0.5;
+  G.hp = G.s.hp * G.s.reviveHp;
   G.inv = 2.5;
   areaHit(p.x, p.z, 6, 80 * (1 + G.s.dmg), '#ffe9a0');
   ring('#ffe9a0', p.x, p.z, 0.5, 6, 0.8);
@@ -654,6 +687,7 @@ function rise() {
 const BATH_TIME = 25;
 const BATH_REST = 20; // descanso depois que o efeito acaba
 const RITUAL = 4; // segundos dentro do círculo para banhar uma alma
+const SOUL_CARDS = 2; // ficar parada no meio dos espíritos tem que valer a pena
 const RITUAL_R = 1.5;
 const halos = {};
 const herbHalo = (id) =>
@@ -799,10 +833,11 @@ function helpSoul() {
   G.coins += 12 * mul;
   heal(20 * mul);
   dropItem('crystal', p.x, p.z);
-  G.pending++;
+  G.pending += SOUL_CARDS;
+  G.soulPicks += SOUL_CARDS - 1;
   burst(p.x, 1, p.z, '#ffe9a0', 30, 3);
   chord([784, 988, 1175]);
-  toast(`A alma seguiu em paz. +${12 * mul} moedas e um presente`, 2600);
+  toast(`A alma seguiu em paz. +${12 * mul} moedas e ${SOUL_CARDS} cartas`, 2600);
   scene.remove(soul.m);
   soul = null;
   hudSlots();
@@ -880,6 +915,11 @@ function update(dt) {
   if (G.eliteT <= 0) {
     G.eliteT = 55;
     spawn(G.t > 100 ? 'brute' : 'ghost', null, true);
+  }
+  // No meio do intervalo entre os chefes vem um cerco, para nada ficar parado.
+  if (G.siege < SIEGE_TIMES.length && G.t >= SIEGE_TIMES[G.siege] && !G.boss && !G.purify) {
+    G.siege++;
+    siege();
   }
   // Os três chefes têm hora marcada; no infinito, depois deles vem um a cada 90 s.
   const due = G.bossN < BOSS_TIMES.length ? BOSS_TIMES[G.bossN] : G.nextBoss;
@@ -1537,18 +1577,21 @@ function openLevel() {
   state = 'level';
   hideCtx();
   chord([440, 554, 659], 0.2);
-  const choices = rules.drawArcana(G.cards);
+  const soulPick = G.soulPicks > 0;
+  const choices = rules.drawArcana(G.cards, Math.random, soulPick);
   const done = () => {
+    if (soulPick) G.soulPicks--;
     G.pending--;
     G.pending > 0 ? openLevel() : resume();
   };
   if (!choices.length) {
-    heal(30);
+    G.coins += 5;
+    toast('Todos os arcanos no máximo: +5 moedas');
     done();
     return;
   }
   screen(
-    `<h2>Escolha um arcano</h2><p>Nível ${G.lvl} · arcanos ${Object.keys(G.cards).length}/${rules.ARCANA_SLOTS} · toque numa carta para ler</p>
+    `<h2>${soulPick ? 'Carta da alma' : 'Escolha um arcano'}</h2><p>Nível ${G.lvl} · arcanos ${Object.keys(G.cards).length}/${rules.ARCANA_SLOTS} · toque numa carta para ler</p>
     <div class="fan">${choices
       .map(
         (id) =>
@@ -1568,7 +1611,7 @@ function openLevel() {
     for (const card of $('screen').querySelectorAll('.tarot'))
       card.setAttribute('aria-pressed', String(card.dataset.id === id));
     $('screen').querySelector('.reading').innerHTML =
-      `<h3>${c.n}</h3><small class="meaning">No tarô: ${c.tarot}</small><em>${l ? `nível ${l} → ${l + 1} (máximo ${c.max})` : 'arcano novo'}</em><p>${cardText(id, G.ch.weapon)}</p>
+      `<h3>${c.n}</h3><small class="meaning">No tarô: ${c.tarot}</small><em>${l ? (l >= c.max ? `nível bônus da alma: ${l} → ${l + 1}` : `nível ${l} → ${l + 1} (máximo ${c.max})`) : 'arcano novo'}</em><p>${cardText(id, G.ch.weapon)}</p>
       <ul>${levelChanges(id, l, G.ch.weapon)
         .map((x) => `<li>${x.label}<b>${x.from ? `${x.from} → ` : ''}${x.to}</b></li>`)
         .join('')}</ul>${comboHint(G.cards, id)}`;
@@ -1673,6 +1716,23 @@ function endRun(won) {
     on('[data-a]', menu);
   }
 }
+// O que vai para o histórico: a build e até onde ela chegou.
+const summary = (won) => ({
+  v: VERSION,
+  won,
+  map: G.inf ? 0 : G.map,
+  time: Math.max(1, Math.floor(G.t)),
+  level: G.lvl,
+  bosses: G.bossN,
+  kills: G.kills,
+  baths: G.baths,
+  souls: G.helped,
+  revived: G.revived,
+  crystals: Object.values(G.crystals).reduce((a, b) => a + b, 0),
+  char: G.ch.id,
+  ent: G.ent.id,
+  cards: G.cards,
+});
 function showEnd(won) {
   attempt(hideCtx);
   attempt(() => playTrack('menu'));
@@ -1686,6 +1746,7 @@ function showEnd(won) {
   });
   save.coins += earned;
   save.best = Math.max(save.best, G.t);
+  if (apiUrl() && G.tut === null) sendRun(summary(won));
   if (won) {
     save.wins++;
   }

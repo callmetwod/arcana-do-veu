@@ -30,7 +30,7 @@ test('vida mínima e armadura máxima são respeitadas', () => {
     entity: { fx: {} },
   });
   assert.equal(stats.hp, 30);
-  assert.equal(stats.armor, 0.6);
+  assert.equal(stats.armor, 0.5);
 });
 
 test('todas as combinações de ervas geram um banho válido', () => {
@@ -75,7 +75,7 @@ test('recompensa considera vitória, sorte e noite', () => {
   assert.equal(rules.runReward({ ...base, map: 2 }), 26);
 });
 
-test('com os 6 arcanos escolhidos, só vêm melhorias deles', () => {
+test('com todos os arcanos escolhidos, só vêm melhorias deles', () => {
   const cards = Object.fromEntries(
     Object.keys(CARDS)
       .slice(0, rules.ARCANA_SLOTS)
@@ -96,11 +96,27 @@ test('nenhum arcano copia as cartas em órbita da Morgana', () => {
 });
 
 test('O Julgamento dá uma volta à vida por nível, nunca sem limite', () => {
-  assert.equal(CARDS.julgamento.fx(CARDS.julgamento.max).revive, 2);
+  // Uma volta só; o que cresce é a vida, e o nível bônus devolve tudo.
+  assert.equal(CARDS.julgamento.fx(CARDS.julgamento.max).revive, 1);
+  assert.equal(CARDS.julgamento.fx(1).reviveHp, 0.25);
+  assert.equal(CARDS.julgamento.fx(CARDS.julgamento.bonus).reviveHp, 1);
 });
 
 test('estão no jogo os 22 arcanos maiores, sem número repetido', () => {
   const numbers = Object.values(CARDS).map((card) => card.num);
   assert.equal(new Set(numbers).size, 22);
   assert.equal(numbers.length, 22);
+});
+
+test('o nível bônus só aparece na carta da alma', () => {
+  const cards = { julgamento: 3 };
+  for (let i = 0; i < 50; i++) assert.ok(!rules.drawArcana(cards).includes('julgamento'));
+  assert.equal(rules.drawArcana(cards, Math.random, true)[0], 'julgamento');
+});
+
+test('cura, multidão e defesa têm limite', () => {
+  assert.equal(rules.softRegen(1.5), 1.5);
+  assert.equal(rules.softRegen(8), 4);
+  assert.equal(rules.swarmDamage(1), 1);
+  assert.equal(rules.swarmDamage(30), 2);
 });

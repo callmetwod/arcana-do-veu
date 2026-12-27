@@ -351,9 +351,11 @@ export const CARDS = {
     num: 'XX',
     n: 'O Julgamento',
     tarot: 'despertar, chamado e renascimento',
-    max: 2,
-    d: 'Quando cair, você volta à vida',
-    fx: (l) => ({ revive: l }),
+    max: 3,
+    // Nível que só a carta da alma alcança.
+    bonus: 4,
+    d: 'Quando cair, você volta à vida uma vez',
+    fx: (l) => ({ revive: 1, reviveHp: l * 0.25 }),
   },
   mundo: {
     num: 'XXI',
