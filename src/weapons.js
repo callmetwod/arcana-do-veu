@@ -18,7 +18,7 @@ const flat = (color, opacity) =>
   });
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-// game: { player, stats, color, enemies, nearest, damage, boss }
+// game: { player, stats, color, enemies, nearest, damage, boss, swing }
 export function createArsenal(game) {
   let shots = [];
   let clouds = [];
@@ -267,7 +267,10 @@ export function createArsenal(game) {
     const p = game.player().position;
     const attack = { cartas: throwCards, dados: throwDice, defumacao: smoke, arruda: sweep }[id];
     cool -= dt;
-    if (attack && cool <= 0 && attack(spec, p)) cool = spec.cooldown;
+    if (attack && cool <= 0 && attack(spec, p)) {
+      cool = spec.cooldown;
+      game.swing();
+    }
     updateOrbit(dt, p);
     updateShots(dt, spec);
     updateClouds(dt, spec);

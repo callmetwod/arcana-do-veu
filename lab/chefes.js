@@ -1,8 +1,10 @@
-// Vitrine dos chefes: os mesmos bonecos do jogo, sem precisar chegar até eles.
+// Vitrine dos chefes e das cartomantes: os mesmos bonecos do jogo.
 import * as THREE from 'three';
 import { createBoss, RIGGED } from '../src/rigs.js';
 import { setOutline } from '../src/looks.js';
 import { TYPES } from '../src/foes.js';
+import { createHero, createShow } from '../src/puppet.js';
+import { CHARS } from '../src/data.js';
 
 const canvas = document.querySelector('canvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -24,20 +26,37 @@ let boss;
 let attack = false;
 let ink = true;
 const tabs = document.getElementById('tabs');
-function open(type) {
+let show;
+function open(id) {
   if (boss) scene.remove(boss);
-  boss = createBoss(type, mat, glow);
-  boss.scale.setScalar(TYPES[type].size || 1);
-  setOutline(boss, ink);
+  const ch = CHARS.find((c) => c.id === id);
+  if (ch) {
+    // Cartomante: o mesmo número que ela faz no menu.
+    const hero = createHero(ch, mat, glow);
+    show = createShow(hero, ch, glow);
+    boss = new THREE.Group();
+    boss.add(hero, show);
+    boss.scale.setScalar(1.6);
+    boss.hero = hero;
+    setOutline(hero, ink);
+  } else {
+    show = null;
+    boss = createBoss(id, mat, glow);
+    boss.scale.setScalar(TYPES[id].size || 1);
+    setOutline(boss, ink);
+  }
   scene.add(boss);
-  for (const b of tabs.children) b.setAttribute('aria-pressed', b.dataset.type === type);
+  for (const b of tabs.children) b.setAttribute?.('aria-pressed', b.dataset.type === id);
 }
-for (const type of RIGGED) {
-  const b = Object.assign(document.createElement('button'), { textContent: TYPES[type].short });
-  b.dataset.type = type;
-  b.onclick = () => open(type);
+function chip(id, label) {
+  const b = Object.assign(document.createElement('button'), { textContent: label });
+  b.dataset.type = id;
+  b.onclick = () => open(id);
   tabs.append(b);
 }
+for (const ch of CHARS) chip(ch.id, ch.n);
+tabs.append(Object.assign(document.createElement('hr'), {}));
+for (const type of RIGGED) chip(type, TYPES[type].short);
 document.getElementById('attack').onclick = (event) => {
   attack = !attack;
   event.target.setAttribute('aria-pressed', attack);
@@ -45,7 +64,7 @@ document.getElementById('attack').onclick = (event) => {
 document.getElementById('ink').onclick = (event) => {
   ink = !ink;
   event.target.setAttribute('aria-pressed', ink);
-  setOutline(boss, ink);
+  setOutline(boss.hero || boss, ink);
 };
 open(RIGGED[0]);
 
@@ -64,6 +83,9 @@ renderer.setAnimationLoop((now) => {
   camera.position.set(0, 1.6 + distance * 0.4, distance * 0.86);
   camera.lookAt(0, 1.6, 0);
   boss.rotation.y = Math.sin(time * 0.5) * 0.45;
-  boss.tick(dt, time, { angry: attack });
+  if (show) {
+    show.tick(dt);
+    boss.hero.rotation.y = boss.hero.spin;
+  } else boss.tick(dt, time, { angry: attack });
   renderer.render(scene, camera);
 });

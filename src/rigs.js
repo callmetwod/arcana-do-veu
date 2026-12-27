@@ -1,17 +1,21 @@
 // Chefes com peças próprias. Por serem um só na tela, podem ter micro animações.
 import * as THREE from 'three';
-import { MODEL, Vox } from './models.js';
+import { MODEL, Vox, nudge } from './models.js';
 
 const cache = new Map();
 
+// Quantas peças o boneco em montagem já tem.
+let serial = 0;
+
 // Uma peça: desenhada uma vez e reaproveitada.
-function part(key, size, draw, material) {
-  if (!cache.has(key)) {
+function part(key, size, draw, material, model) {
+  const id = `${key}:${(serial += 1)}`;
+  if (!cache.has(id)) {
     const v = Vox();
-    draw(v);
-    cache.set(key, v.geo(size));
+    if (draw) draw(v);
+    cache.set(id, nudge(model ? MODEL[model]() : v.geo(size), serial));
   }
-  const m = new THREE.Mesh(cache.get(key), material);
+  const m = new THREE.Mesh(cache.get(id), material);
   if (material.isMeshBasicMaterial) m.userData.noInk = true;
   return m;
 }
@@ -461,20 +465,10 @@ const BOSSES = {
   roda(mat, glow) {
     const hub = new THREE.Group();
     hub.position.y = 1.85;
-    const geo = (name) => {
-      if (!cache.has(name)) cache.set(name, MODEL[name]());
-      return cache.get(name);
-    };
-    const wheel = new THREE.Mesh(geo('wheel'), mat);
-    const face = at(new THREE.Mesh(geo('wheelFace'), mat), 0, 0, 0.1);
-    const gazes = [-0.28, 0.28].map((x) => {
-      const eye = at(new THREE.Mesh(geo('eye'), glow), x, 0.12, 0.47);
-      const pupil = at(new THREE.Mesh(geo('pupil'), glow), -0.05, -0.05, 0.16);
-      eye.userData.noInk = pupil.userData.noInk = true;
-      eye.add(pupil);
-      face.add(eye);
-      return eye;
-    });
+    const wheel = part('roda-wheel', 0.15, null, mat, 'wheel');
+    const face = at(part('roda-face', 0.15, null, mat, 'wheelFace'), 0, 0, 0.1);
+    const gaze = eyes('roda', 0.15, '#ffd23f', 0.28, 2, 2, glow);
+    face.add(at(gaze, 0, 0.12, 0.47));
     hub.add(wheel, face);
     const root = group(hub);
     let turn = 0;
@@ -482,12 +476,7 @@ const BOSSES = {
       turn += dt * (angry ? 11 : 1.8);
       wheel.rotation.z = -turn;
       face.position.y = sin(time * 3) * 0.08;
-      const blink = time % 3.3 < 0.13;
-      gazes.forEach((eye, i) => {
-        eye.scale.set(angry ? 1.25 : 1, blink ? 0.12 : angry ? 0.55 : 1, 1);
-        eye.rotation.z = angry ? (i ? 0.45 : -0.45) : 0;
-        eye.children[0].position.x = -0.05 + (angry ? 0 : sin(time * 1.4) * 0.07);
-      });
+      gaze.look(time, angry);
     };
     return root;
   },
@@ -496,6 +485,7 @@ const BOSSES = {
 export const RIGGED = Object.keys(BOSSES);
 
 export function createBoss(type, material, glow) {
+  serial = 0;
   const root = BOSSES[type](material, glow);
   root.tick(0.016, 0.5, { angry: false });
   return root;

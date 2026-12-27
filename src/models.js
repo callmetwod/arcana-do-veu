@@ -64,6 +64,10 @@ const FACES = [
     0.7,
   ],
 ];
+// Desloca um fio de cabelo cada peça de um boneco: faces no mesmo plano não piscam.
+export function nudge(geometry, n) {
+  return geometry.clone().translate(n * 0.0019, n * 0.0023, n * 0.0017);
+}
 export function Vox() {
   const m = new Map();
   const api = {
@@ -485,12 +489,6 @@ export const MODEL = {
   },
   wheelFace() {
     return Vox().box(-4, -4, -1, 8, 8, 3, '#4a2a6e').box(-4, -4, 2, 8, 1, 1, '#2f1a4a').geo(0.15);
-  },
-  eye() {
-    return Vox().box(-1, -1, 0, 2, 2, 1, '#ffd23f').geo(0.15);
-  },
-  pupil() {
-    return Vox().box(0, 0, 0, 1, 1, 1, '#2a0a1e').geo(0.11);
   },
   candle() {
     return Vox()

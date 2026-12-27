@@ -116,6 +116,7 @@ let enemies = [],
   soul = null;
 
 const arsenal = createArsenal({
+  swing: () => player.body.swing?.(),
   player: () => player,
   stats: () => G.s,
   weapon: () => G.ch.weapon,
@@ -192,7 +193,7 @@ function heroActor(ch) {
       0,
       0,
     ),
-    createHero(ch, vmat),
+    createHero(ch, vmat, glowMat),
   );
   // A luz da própria cartomante.
   root.lantern = glow('#8a6cff', 3.2, 0.6);
@@ -1479,7 +1480,7 @@ function menu() {
   const ch = CHARS.find((c) => c.id === save.char);
   setNight(looks.night);
   menuHero = heroActor(ch);
-  menuHero.show = createShow(menuHero.body, glowMat);
+  menuHero.show = createShow(menuHero.body, ch, glowMat);
   menuHero.add(menuHero.show);
   menuHero.scale.setScalar(1.5);
   screen(
