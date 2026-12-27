@@ -1065,11 +1065,15 @@ span.slot {
   .bath .shelf {
     gap: 8px;
   }
-  .bath .herbcard {
-    width: calc((100% - 32px) / 5);
+  #screen.bath button.herb {
+    padding: 4px;
+  }
+  .bath .herb svg {
+    width: 34px;
+    height: 34px;
   }
   .bath .herb b {
-    font-size: 12px;
+    font-size: 13px;
   }
   .bath .effect {
     grid-column: 2;
