@@ -60,6 +60,8 @@ export function sanitize(input) {
   for (const look of ['outline', 'night'])
     if (typeof input[look] === 'boolean') save[look] = input[look];
   save.slow = input.slow === true;
+  // Sem resposta ainda, fica de fora: o jogo pergunta antes da Viúva.
+  if (typeof input.calm === 'boolean') save.calm = input.calm;
   save.name = cleanName(input.name);
   if (/^\d{1,3}\.\d{1,3}$/.test(input.seen)) save.seen = input.seen;
   save.infinite = input.infinite === true && infiniteOpen(save);

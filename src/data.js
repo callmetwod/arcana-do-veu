@@ -124,7 +124,7 @@ export const CHARS = [
     hair: '#e8e4f5',
     base: { hp: 90 },
     start: {},
-    need: ['boss1', 3, 'Derrote a Viúva do Véu 3 vezes'],
+    need: ['boss1', 3, 'Derrote o Quebranto 3 vezes'],
   },
   {
     id: 'zulmira',
@@ -164,7 +164,7 @@ export const ENTITIES = [
     n: 'Nanã',
     c: '#c7b8ff',
     d: 'Seu ataque deixa lentos. 15% de chance de esquiva.',
-    need: ['boss1', 1, 'Derrote a Viúva do Véu'],
+    need: ['boss1', 1, 'Derrote o Quebranto'],
     fx: { slow: 0.3, dodge: 0.15 },
   },
   {

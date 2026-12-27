@@ -11,7 +11,7 @@ test('são 3 mapas com 3 fases e 9 chefes diferentes', () => {
 test('no infinito os chefes de todos os mapas se revezam', () => {
   assert.equal(bossFor(2, 0, false), 'collector');
   assert.equal(bossFor(1, 3, true), 'collector');
-  assert.equal(bossFor(1, 9, true), 'widow');
+  assert.equal(bossFor(1, 9, true), 'quebranto');
 });
 
 test('inimigos novos só entram depois da hora deles', () => {

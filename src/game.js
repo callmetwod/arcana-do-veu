@@ -343,6 +343,8 @@ function arenaAction(action, value) {
   if (action === 'go') return resume();
   if (action === 'leave') return leaveArena();
   if (action === 'boss') {
+    // Na arena a pergunta aparece sempre, para dar para testar.
+    if (value === 'widow') return askSpiders(() => arenaBoss(value));
     arenaBoss(value);
     return resume();
   }
@@ -651,8 +653,8 @@ function spawn(type, pos, elite) {
   const base = TYPES[type],
     slot = G.bossN - 1,
     // Chefe ganha vida, dano e tamanho conforme a vez em que aparece.
-    d = base.boss ? { ...base, ...BOSS_SLOTS[slot % BOSS_SLOTS.length] } : base,
     [x, z] = pos || spawnPoint();
+  let d = base.boss ? { ...base, ...BOSS_SLOTS[slot % BOSS_SLOTS.length] } : base;
   const envy = d.envies ? Object.keys(G.cards).length : 0;
   const night = 1 + 0.18 * (G.map - 1),
     // A vida dos espíritos para de crescer em 3x, senão viram muralha no fim.
@@ -661,11 +663,14 @@ function spawn(type, pos, elite) {
     cap = 3 + G.cycle + Math.max(0, G.t - 230) / 100,
     scale = d.boss ? 1 + 0.7 * G.cycle : Math.min(cap, 1 + G.t / 150 + (G.t / 270) ** 2),
     crush = pressure();
+  // No modo aracnofobia as aranhas voltam a ser bolas roxas, sem patas, que só seguem.
+  const simple = type === 'aranha' && save.calm;
+  if (simple) d = { ...d, move: undefined };
   const m = actor(geo(type, d.g), x, z, vmat, d.r * 1.6);
   const size = d.size || 1;
   m.scale.setScalar(size * (elite ? 1.45 : 1));
   if (d.boss && RIGGED.includes(type)) dress(m, createBoss(type, vmat, glowMat));
-  else if (BUGS.includes(type)) dress(m, createBug(type, vmat, glowMat));
+  else if (BUGS.includes(type) && !simple) dress(m, createBug(type, vmat, glowMat));
   setOutline(m.body, looks.outline);
   const hp = d.hp * (d.tough || 1) * scale * night * crush.hp * (elite ? 5 : 1) * (1 + 0.15 * envy);
   const e = {
@@ -865,7 +870,8 @@ function kill(e) {
       scene.remove(e.m);
       return;
     }
-    if (e.type === 'widow') {
+    // O primeiro chefe é o que abre personagens e orixás.
+    if (e.type === MAPS[0].bosses[0]) {
       G.b1 = 1;
       save.boss1++;
       persist();
@@ -1378,6 +1384,8 @@ function update(dt) {
   // Os três chefes têm hora marcada; no infinito, depois deles vem um a cada 90 s.
   const due = G.bossN < BOSS_TIMES.length ? BOSS_TIMES[G.bossN] : G.nextBoss;
   if (due && G.t >= due && !G.boss && !G.purify && !G.arena) {
+    // Antes da primeira Viúva, pergunta sobre aracnofobia; ela só chega depois da resposta.
+    if (bossFor(G.map, G.bossN, G.inf) === 'widow' && save.calm === undefined) return askSpiders();
     G.nextBoss = 0;
     G.bossN++;
     spawn(bossFor(G.map, G.bossN - 1, G.inf));
@@ -1899,6 +1907,7 @@ function settings(message = '') {
     <button data-a="music">${toggle('Música', save.music)}</button>
     <button data-a="mute">${toggle('Efeitos sonoros', !save.mute)}</button>
     <button data-a="quality">Gráficos: <b>${QUALITY[save.quality]}</b></button>
+    <button data-a="calm">${toggle('Modo aracnofobia', save.calm)}</button>
     <button data-a="howto">Como jogar</button>
     <button data-a="tutorial">Rever tutorial</button>
     <button data-a="code">Código de save</button>
@@ -1910,6 +1919,11 @@ function settings(message = '') {
       save[a] = !save[a];
       persist();
       refreshMusic();
+      settings();
+    }
+    if (a === 'calm') {
+      save.calm = !save.calm;
+      persist();
       settings();
     }
     if (a === 'quality') {
@@ -2038,6 +2052,23 @@ function book(tab = 'combos') {
   );
   on('[data-tab]', (b) => book(b.dataset.tab));
   on('[data-back]', menu);
+}
+function askSpiders(then) {
+  state = 'ask';
+  stick.x = stick.y = 0;
+  hideCtx();
+  screen(
+    `<h2>Aranhas à frente</h2><p>A próxima batalha tem aranhas que andam como as de verdade. Você tem aracnofobia?</p>
+    <button class="main" data-calm="yes">Tenho, deixar as aranhas simples</button>
+    <button data-calm="no">Não tenho</button>
+    <p>Dá para mudar depois em Ajustes.</p>`,
+  );
+  on('[data-calm]', (b) => {
+    save.calm = b.dataset.calm === 'yes';
+    persist();
+    resume();
+    then?.();
+  });
 }
 function resume() {
   state = 'play';
