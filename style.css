@@ -1001,6 +1001,12 @@ input#name {
   background: #ff8a1f;
 }
 
+#screen.menu button.quiet {
+  min-height: 34px;
+  margin-block: -6px 0;
+  padding-block: 2px;
+}
+
 /* para onde vamos */
 .dest {
   display: flex;
