@@ -431,9 +431,6 @@ p {
   text-align: center;
   color: var(--mist);
 }
-.wallet {
-  font-size: 14px;
-}
 nav {
   display: flex;
   justify-content: space-between;
@@ -963,81 +960,99 @@ input#name {
   filter: grayscale(1) brightness(0.8);
 }
 
-#screen.menu button.quiet {
-  min-height: 34px;
-  margin-block: -6px 0;
-  padding-block: 2px;
-}
-
-/* escolha do mapa e do infinito */
-.maps {
+/* menu: moedas e novidades nos cantos */
+.topbar {
   display: flex;
-  justify-content: center;
-  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
 }
-#screen.menu .maps button {
-  flex: 0 1 76px;
-  min-width: 0;
-  min-height: 0;
-  margin: 0;
+.coins {
+  padding: 6px 14px;
+  border-radius: 18px;
+  background: #0e1030b3;
+  font-size: 14px;
+  color: var(--gold);
+}
+#screen.menu .bell {
+  position: relative;
+  width: 44px;
+  min-height: 44px;
   padding: 0;
   border: 0;
-  background: transparent;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  color: #b9b6d8;
-}
-.maps .medal {
-  width: 60px;
-  aspect-ratio: 1;
   border-radius: 50%;
-  border: 2px solid #6c5f9e;
-  background: #1c1f47;
+  background: #0e1030b3;
   display: grid;
   place-items: center;
-  overflow: hidden;
 }
-.maps img {
+.bell svg {
+  width: 22px;
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.bell i {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff8a1f;
+}
+
+/* para onde vamos */
+.dest {
+  display: flex;
+  flex-shrink: 0;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  padding: 12px;
+  border-radius: 22px;
+  text-align: left;
+  background: var(--panel);
+}
+.dest[aria-current='true'] {
+  border: 2px solid var(--gold);
+}
+.dest b {
+  display: block;
+  font:
+    400 20px Marcellus,
+    serif;
+}
+.dest small {
+  display: block;
+  font-size: 13px;
+  color: var(--gold);
+}
+.dest .medal {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #13334a;
+  color: #7fe3e6;
+  font-size: 36px;
+  line-height: 1;
+}
+.dest .medal img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.maps svg {
-  width: 22px;
-  fill: none;
-  stroke: currentcolor;
-  stroke-width: 1.8;
+.dest.done small {
+  color: #7fd36f;
 }
-.maps .done .medal {
-  border-color: #7fd36f;
-}
-.maps .inf .medal {
-  border-color: #7fe3e6;
-  background: #13334a;
-  color: #fff;
-  font-size: 34px;
-  line-height: 1;
-}
-.maps .locked .medal {
-  border-color: #6c5f9e;
-  background: #1c1f47;
+.dest.locked small {
   color: #b9b6d8;
 }
-#screen.menu .maps button[aria-pressed='true'] {
-  color: var(--gold);
-}
-.maps button[aria-pressed='true'] .medal {
-  border: 3px solid var(--gold);
-  box-shadow: 0 0 14px #e8c57a80;
-}
-#screen.menu #mapnote {
-  margin: 0;
-  flex-shrink: 0;
-  min-height: 2.6em;
-  font-size: 13px;
+.dest.locked img {
+  filter: grayscale(1) brightness(0.5);
 }
 
 /* aviso de erro, por cima de tudo, para o teste no celular */
@@ -1096,14 +1111,6 @@ input#name {
 }
 
 /* ---------- novidades ---------- */
-.news i {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #ff8a1f;
-  vertical-align: middle;
-}
 .release h3 {
   margin: 0 0 4px;
   font:
@@ -1194,21 +1201,24 @@ input#name {
   }
 }
 @media (orientation: landscape) and (max-height: 560px) {
+  #screen.destinations {
+    gap: 6px;
+    padding-block: 8px;
+  }
+  #screen.destinations .spacer {
+    display: none;
+  }
+  .dest {
+    padding: 6px 10px;
+  }
+  .dest .medal {
+    width: 46px;
+    height: 46px;
+    font-size: 28px;
+  }
   #screen.menu {
     gap: 3px;
     padding-block: 8px;
-  }
-  .maps .medal {
-    width: 40px;
-  }
-  #screen.menu #mapnote {
-    min-height: 0;
-    margin-bottom: 4px;
-    font-size: 11px;
-    line-height: 1.25;
-  }
-  .menu .moonarc {
-    display: none;
   }
   .menu h1 {
     font-size: 30px;
@@ -1219,9 +1229,6 @@ input#name {
   }
   .menu button.main {
     min-height: 46px;
-  }
-  .menu .wallet {
-    margin: 0;
   }
   .arcana .tarot {
     max-width: 76px;
