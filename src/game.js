@@ -48,6 +48,7 @@ import {
   surging,
 } from './places.js';
 import { mobPose } from './anim.js';
+import { SHOTS, shotGeo } from './shots.js';
 import { createHero, createShow } from './puppet.js';
 import { createBoss, RIGGED } from './rigs.js';
 import { glow, setOutline } from './looks.js';
@@ -154,11 +155,11 @@ const think = createFoes({
   ring,
   beep,
   player: () => player.position,
-  quake: (x, z, radius) => quake(x, z, radius),
+  quake: (...args) => quake(...args),
 });
 // O chão da fase racha, com as lascas na cor do caminho para aparecerem.
-function quake(x, z, radius) {
-  breakGround(x, z, radius, PHASES[G.area % PHASES.length].path[0]);
+function quake(kind, x, z, radius) {
+  breakGround(kind, x, z, radius, PHASES[G.area % PHASES.length].path[0]);
   G.shake = Math.max(G.shake || 0, 0.12 * radius);
 }
 function clearRun() {
@@ -555,7 +556,7 @@ function spawn(type, pos, elite) {
   if (d.boss) {
     scatter();
     G.bossAge = 0;
-    quake(x, z, 4);
+    quake(type, x, z, 4);
   }
   enemies.push(e);
   if (d.boss) {
@@ -729,11 +730,12 @@ function areaHit(x, z, r, amt, color) {
   for (const e of [...enemies])
     if (Math.hypot(e.m.position.x - x, e.m.position.z - z) < r + e.r) damage(e, amt, color);
 }
-function enemyShot(x, z, a, sp = 4.5, dmg = 10) {
-  const m = M(geo('bullet', MODEL.bullet), glowMat);
-  m.position.set(x, 0.6, z);
+function enemyShot(x, z, a, sp = 4.5, dmg = 10, kind) {
+  const m = M(shotGeo(kind), glowMat);
+  m.position.set(x, 0.65, z);
+  m.rotation.y = a;
   scene.add(m);
-  bullets.push({ m, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, life: 4, dmg });
+  bullets.push({ m, kind, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, life: 4, dmg });
 }
 
 // Encosto: deixa lenta até passar, ou até um banho tirar.
@@ -744,7 +746,7 @@ function cling(seconds, strength = 0.6) {
 }
 // Armadilhas dos chefes: o círculo avisa antes de valer.
 function hazard(trap) {
-  G.hazards.push({ ...trap, left: trap.warn });
+  G.hazards.push({ ...trap, by: G.boss?.type, left: trap.warn });
   ring(trap.color, trap.x, trap.z, 0.3, trap.r, trap.warn, 0.95);
 }
 function updateHazards(dt) {
@@ -754,7 +756,7 @@ function updateHazards(dt) {
     if (h.left > 0) continue;
     ring(h.color, h.x, h.z, h.r * 0.6, h.r, 0.3, 0.95);
     burst(h.x, 0.5, h.z, h.color, 10, 2);
-    quake(h.x, h.z, h.r);
+    quake(h.by, h.x, h.z, h.r);
     if (Math.hypot(p.x - h.x, p.z - h.z) < h.r) {
       hurt(h.dmg);
       if (h.slow) cling(h.slow, h.hold ? 0.15 : 0.55);
@@ -1303,7 +1305,7 @@ function update(dt) {
   for (const b of bullets) {
     b.m.position.x += b.vx * dt;
     b.m.position.z += b.vz * dt;
-    b.m.rotation.y += dt * 6;
+    SHOTS[b.kind].turn(b.m, G.t, dt);
     b.life -= dt;
     if (Math.hypot(b.m.position.x - p.x, b.m.position.z - p.z) < 0.55) {
       hurt(b.dmg);

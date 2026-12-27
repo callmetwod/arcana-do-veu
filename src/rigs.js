@@ -400,66 +400,30 @@ const BOSSES = {
   },
 
   praga(mat, glow) {
-    const thorn = '#9fe06a';
-    const mound = part(
-      'praga-mound',
-      0.15,
-      (v) => v.c(14, 0, 2, 12, '#1a2613').c(10, 2, 2, 10, '#26351c'),
-      mat,
-    );
     const core = group(
-      part(
-        'praga-core',
-        0.15,
-        (v) => {
-          v.c(10, 0, 9, 8, '#33471f').c(12, 2, 4, 6, '#2b3d1a');
-          v.pair(2, 9, -2, 2, 3, 3, '#26351c').pair(4, 11, -2, 2, 2, 2, thorn);
-          v.c(2, 9, 2, 2, thorn, 0, -2);
-        },
-        mat,
-      ),
+      part('praga-core', 0.15, (v) => v.c(8, 0, 8, 8, '#26351c').c(12, 3, 3, 4, '#33471f'), mat),
     );
-    const gaze = eyes('praga', 0.15, '#f4ffb0', 0.36, 2, 2, glow);
-    core.add(at(gaze, 0, 1, 0.62));
-    const mouth = part(
-      'praga-mouth',
-      0.15,
-      (v) => v.c(6, -1, 1, 1, '#0c1207').pair(1, 0, 0, 1, 1, 1, '#f4ffb0'),
-      mat,
-    );
-    mouth.userData.face = 'mouth';
-    core.add(at(mouth, 0, 0.42, 0.62));
-    const arms = [-1, 1].map((s) =>
-      at(
-        part('praga-arm', 0.15, (v) => v.c(3, -7, 7, 3, '#26351c').c(4, -9, 2, 4, thorn), mat),
-        s * 1.05,
-        1.5,
-      ),
-    );
+    const gaze = eyes('praga', 0.15, '#f4ffb0', 0.3, 2, 2, glow);
+    core.add(at(gaze, 0, 0.9, 0.62));
+    core.position.y = 0.8;
     const swarms = [0, 1, 2].map((n) =>
       orbit(8, (i) =>
         part(
           `praga-fly${(i + n) % 2}`,
           0.15,
-          (v) => v.box(-1, 0, 0, 2, 1, 1, (i + n) % 2 ? thorn : '#5e8a3a'),
+          (v) => v.box(-1, 0, 0, 2, 1, 1, (i + n) % 2 ? '#9fe06a' : '#5e8a3a'),
           mat,
         ),
       ),
     );
-    const root = group(mound, core, ...arms, ...swarms);
+    const root = group(core, ...swarms);
     root.tick = (dt, time, { angry }) => {
-      core.position.y = 0.5 + sin(time * 2) * 0.1;
-      core.scale.setScalar(angry ? 1.08 + sin(time * 18) * 0.04 : 1);
-      mouth.scale.y = angry ? 2 : 1;
-      mound.scale.x = mound.scale.z = 1 + sin(time * 3) * 0.04;
-      arms.forEach((arm, i) => {
-        const side = i ? 1 : -1;
-        arm.position.y = 1.5 + sin(time * 2) * 0.1;
-        arm.rotation.z = side * (angry ? 2 + sin(time * 14) * 0.2 : 0.3 + sin(time * 2 + i) * 0.15);
-      });
+      core.position.y = 0.8 + sin(time * 2) * 0.15;
+      const s = angry ? 1.12 + sin(time * 18) * 0.05 : 1;
+      core.scale.setScalar(s);
       swarms.forEach((swarm, n) => {
         const speed = (n % 2 ? -1 : 1) * (angry ? 5 : 1.6 + n * 0.3);
-        swarm.spin(time + n, speed, (angry ? 1.8 : 1.4) + n * 0.18, 0.6 + n * 0.75, 0.35);
+        swarm.spin(time + n, speed, (angry ? 1.5 : 1) + n * 0.18, 0.6 + n * 0.75, 0.35);
       });
       gaze.look(time, angry, 2.2);
     };

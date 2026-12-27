@@ -1,3 +1,7 @@
+import { MODEL } from '../../src/models.js';
+import { TYPES } from '../../src/foes.js';
+import { SHOTS } from '../../src/shots.js';
+import { GROUNDS } from '../../src/ground.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -114,3 +118,22 @@ for (const type of RIGGED) {
     }
   });
 }
+
+test('todo chefe é maior que o mini-chefe (brutamontes ancestral)', () => {
+  const big = (object) => {
+    const size = new THREE.Box3().setFromObject(object).getSize(new THREE.Vector3());
+    return Math.max(size.x, size.y);
+  };
+  const elite = big(new THREE.Mesh(MODEL.brute(), solid)) * 1.45;
+  for (const type of RIGGED) {
+    const boss = createBoss(type, solid, material);
+    boss.scale.setScalar(TYPES[type].size || 1);
+    assert.ok(big(boss) > elite, `${type}: ${big(boss).toFixed(2)} contra ${elite.toFixed(2)}`);
+  }
+});
+
+test('quem atira tem um projétil próprio e um chão próprio', () => {
+  const shooters = Object.keys(TYPES).filter((id) => TYPES[id].shoot);
+  for (const id of shooters) assert.ok(SHOTS[id], id);
+  for (const id of RIGGED) assert.ok(GROUNDS[id], id);
+});

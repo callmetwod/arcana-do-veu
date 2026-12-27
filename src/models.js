@@ -261,13 +261,6 @@ export const MODEL = {
   orb() {
     return Vox().box(0, 0, 0, 2, 2, 2, '#7ff0ff').geo(0.1);
   },
-  bullet() {
-    return Vox()
-      .c(3, 0, 3, 3, '#ff4f86')
-      .c(5, 1, 1, 1, '#ffb0c8')
-      .c(1, 1, 1, 5, '#ffb0c8')
-      .geo(0.1);
-  },
   tree(i) {
     const v = Vox(),
       leaf = ['#2f6b58', '#4a3f86', '#356a3f'][i % 3],

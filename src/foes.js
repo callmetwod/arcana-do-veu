@@ -14,8 +14,8 @@ export const TYPES = {
   reflexo: { hp: 30, sp: 2.2, dmg: 9, r: 0.6, xp: 1, g: MODEL.lua, size: 0.45 },
 
   widow: { boss: 'A Viúva do Véu', short: 'Viúva', sp: 1.2, g: MODEL.widow },
-  quebranto: { boss: 'O Quebranto', short: 'Quebranto', sp: 1.1, g: MODEL.quebranto },
-  lua: { boss: 'A Lua Invertida', short: 'Lua Invertida', sp: 1.3, g: MODEL.lua },
+  quebranto: { boss: 'O Quebranto', short: 'Quebranto', sp: 1.1, g: MODEL.quebranto, size: 1.15 },
+  lua: { boss: 'A Lua Invertida', short: 'Lua Invertida', sp: 1.3, g: MODEL.lua, size: 1.25 },
   collector: {
     boss: 'O Colecionador de Sombras',
     short: 'Colecionador',
@@ -36,7 +36,7 @@ export const TYPES = {
     short: 'Praga',
     sp: 1.7,
     g: MODEL.praga,
-    size: 1.35,
+    size: 1.8,
     // Mais vida que os outros chefes da mesma hora.
     tough: 1.8,
   },
@@ -45,13 +45,14 @@ export const TYPES = {
 };
 
 export function createFoes({ shot, summon, hazard, ring, beep, player, quake }) {
-  const circle = (q, n, turn, speed, dmg) => {
-    for (let i = 0; i < n; i++) shot(q.x, q.z, (i / n) * 6.283 + turn, speed, dmg);
-    quake(q.x, q.z, 2);
+  const circle = (e, n, turn, speed, dmg) => {
+    const q = e.m.position;
+    for (let i = 0; i < n; i++) shot(q.x, q.z, (i / n) * 6.283 + turn, speed, dmg, e.type);
+    quake(e.type, q.x, q.z, 2);
   };
   const fan = (e, aim, n, speed, dmg) => {
     for (let i = 0; i < n; i++)
-      shot(e.m.position.x, e.m.position.z, aim + (i - (n - 1) / 2) * 0.22, speed, dmg);
+      shot(e.m.position.x, e.m.position.z, aim + (i - (n - 1) / 2) * 0.22, speed, dmg, e.type);
   };
   // Parado um instante, avisando, e depois investe em linha reta.
   const charge = (e, color, warn = 0.8) => {
@@ -85,7 +86,7 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake }) 
       const q = e.m.position;
       if (e.n % 3 === 0) around(q, 'ghost', 4);
       else {
-        circle(q, 14, e.n * 0.22, 3.6, 11);
+        circle(e, 14, e.n * 0.22, 3.6, 11);
         ring('#ff4f86', q.x, q.z, 1, 3, 0.4);
         beep(220, 0.3, 'sine', 0.07, 200);
       }
@@ -108,8 +109,8 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake }) 
         q.z = p.z + Math.cos(a) * 6;
         ring('#c3cfff', q.x, q.z, 0.3, 2.5, 0.4);
       } else {
-        circle(q, 16, e.n * 0.4, 3.4, 13);
-        circle(q, 8, e.n * -0.4, 5, 13);
+        circle(e, 16, e.n * 0.4, 3.4, 13);
+        circle(e, 8, e.n * -0.4, 5, 13);
       }
       return 2.4;
     },
@@ -120,7 +121,7 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake }) 
       }
       const q = e.m.position;
       for (let i = 0; i < 22; i++)
-        shot(q.x, q.z, (i / 22) * 6.283 + e.n * 0.4, i % 2 ? 3 : 4.4, 13);
+        shot(q.x, q.z, (i / 22) * 6.283 + e.n * 0.4, i % 2 ? 3 : 4.4, 13, e.type);
       return 2.8;
     },
     encostoMor(e) {
@@ -142,10 +143,10 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake }) 
       const pools = (n) => traps(n, 4, { r: 1.6, warn: 1, dmg: 14, slow: 1.5, color: '#9fe06a' });
       if (e.n % 3 === 0) {
         around(q, 'wisp', 6);
-        circle(q, 10, e.n * 0.3, 3.2, 12);
+        circle(e, 10, e.n * 0.3, 3.2, 12);
       } else if (e.n % 3 === 1) pools(5);
       else {
-        circle(q, 16, e.n * 0.3, 3.8, 12);
+        circle(e, 16, e.n * 0.3, 3.8, 12);
         pools(2);
       }
       // Ferida, ela se desespera e ataca mais depressa.
@@ -160,8 +161,8 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake }) 
       const q = e.m.position;
       // A sorte vira a cada giro.
       if (e.n % 3 === 0) {
-        circle(q, 18, e.n * 0.3, 3.2, 14);
-        circle(q, 12, e.n * -0.3, 4.8, 14);
+        circle(e, 18, e.n * 0.3, 3.2, 14);
+        circle(e, 12, e.n * -0.3, 4.8, 14);
       } else if (e.n % 3 === 1) charge(e, '#ffd23f', 0.7);
       else {
         traps(3, 3.5, { r: 1.6, warn: 1, dmg: 16, color: '#d9a5ff' });
@@ -183,10 +184,10 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake }) 
       // A investida rasga o chão por onde passa e racha tudo onde para.
       if (e.d.boss) {
         e.trail = (e.trail || 0) - dt;
-        if (e.dash <= 0) quake(q.x, q.z, 3);
+        if (e.dash <= 0) quake(type, q.x, q.z, 3);
         else if (e.trail <= 0) {
           e.trail = 0.14;
-          quake(q.x, q.z, 1.1);
+          quake(type, q.x, q.z, 1.1);
         }
       }
     } else if (e.wind > 0) {
@@ -202,14 +203,14 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake }) 
     const aim = Math.atan2(dx, dz);
     if (e.d.shoot && d < (e.d.range || 9)) {
       e.cool = e.d.shoot;
-      shot(q.x, q.z, aim);
+      shot(q.x, q.z, aim, undefined, undefined, type);
     }
     const brain = BRAINS[e.d.brain || type];
     if (brain) {
       e.n = (e.n || 0) + 1;
       e.cool = brain(e, aim, d);
       // Todo golpe de chefe bate no chão.
-      if (e.d.boss && !e.wind) quake(q.x, q.z, 2.2);
+      if (e.d.boss && !e.wind) quake(type, q.x, q.z, 2.2);
     }
     return sp;
   };
