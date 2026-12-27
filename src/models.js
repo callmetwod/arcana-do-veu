@@ -118,6 +118,13 @@ export function Vox() {
 }
 
 export const MODEL = {
+  // Pedra redonda da vitrine dos mascotes.
+  pedestal() {
+    const v = Vox();
+    v.c(8, 0, 1, 12, '#3a3166').c(12, 0, 1, 8, '#3a3166').c(10, 0, 1, 10, '#3a3166');
+    v.c(6, 1, 1, 8, '#54468c').c(8, 1, 1, 6, '#54468c');
+    return v.geo(0.14);
+  },
   hero(ch) {
     const v = Vox(),
       gold = '#e8b85c';

@@ -36,7 +36,7 @@ import {
   zap,
 } from './effects.js';
 import { endStick, initControls, keys, stick } from './controls.js';
-import { PORTRAIT } from './portraits.js';
+import { PET_PORTRAIT, PORTRAIT } from './portraits.js';
 import { $, pickOne, rand } from './utils.js';
 import { beginMarks, endMarks, mark } from './overlay.js';
 import { createArsenal } from './weapons.js';
@@ -65,6 +65,7 @@ import { attempt, report, watchErrors } from './report.js';
 import { BUILD, PREVIOUS, VERSION } from './version.js';
 import { NEWS } from './news.js';
 import { LANGS, lang, nextLang, translatePage } from './i18n.js';
+import { createFollower } from './follow.js';
 import { PETS, createPetModel, petById, petPower, petPrice } from './pets.js';
 import { TESTING } from './env.js';
 import { destinationList, openedNote } from './destination.js';
@@ -81,7 +82,7 @@ import {
 } from './maps.js';
 import { initMusic, playTrack, refreshMusic } from './music.js';
 import { STEPS, isReading, nextStep } from './tutorial.js';
-import { icon, moonArc } from './icons.js';
+import { icon, moonArc, flag } from './icons.js';
 import {
   CREDITS,
   HOW_TO,
@@ -209,6 +210,7 @@ function clearRun() {
   }
   if (pet) scene.remove(pet.m);
   pet = null;
+  clearStage();
 }
 
 // Contorno e noite vêm ligados; no modo leve ficam de fora para não pesar.
@@ -284,7 +286,7 @@ function setPet() {
   m.add(body);
   setOutline(body, looks.outline);
   scene.add(m);
-  pet = { id: save.pet, level, m, body, cool: 3, goal: null };
+  pet = { id: save.pet, level, m, body, cool: 3, goal: null, follow: createFollower() };
 }
 const petHas = (id) => (pet?.id === id ? petPower(id, pet.level) : 0);
 function petTick(dt, time) {
@@ -314,33 +316,33 @@ function petTick(dt, time) {
       pet.cool = petHas('cobra');
     } else pet.cool = 0.5;
   }
-  // Anda ao lado da personagem; o gato sai atrás do item e volta com ele.
-  let tx = p.x - 1.3,
-    tz = p.z + 0.5,
-    speed = 6;
+  // Segue com folga; o gato sai atrás do item e volta com ele.
+  let moving, heading;
+  if (pet.goal && !drops.includes(pet.goal)) pet.goal = null;
   if (pet.goal) {
-    if (!drops.includes(pet.goal)) pet.goal = null;
-    else {
-      tx = pet.goal.m.position.x;
-      tz = pet.goal.m.position.z;
-      speed = 14;
-      if (Math.hypot(tx - at.x, tz - at.z) < 0.4) {
-        pet.goal.m.position.set(p.x, pet.goal.m.position.y, p.z);
-        pet.goal = null;
-        pet.cool = petHas('gato');
-      }
-    }
-  }
-  const dx = tx - at.x,
-    dz = tz - at.z,
-    dist = Math.hypot(dx, dz),
-    moving = dist > 0.25;
-  if (dist > 9) at.set(tx, 0, tz);
-  else if (moving) {
-    const step = Math.min(dist, speed * dt);
+    const to = pet.goal.m.position,
+      dx = to.x - at.x,
+      dz = to.z - at.z,
+      dist = Math.hypot(dx, dz) || 1,
+      step = Math.min(dist, 14 * dt);
     at.x += (dx / dist) * step;
     at.z += (dz / dist) * step;
-    pet.m.rotation.y = Math.atan2(dx, dz);
+    moving = true;
+    heading = Math.atan2(dx, dz);
+    if (dist < 0.4) {
+      to.set(p.x, to.y, p.z);
+      pet.goal = null;
+      pet.cool = petHas('gato');
+      pet.follow.reset();
+    }
+  } else ({ moving, heading } = pet.follow.step(at, p, dt));
+  if (heading !== undefined) {
+    // Vira aos poucos, sem estalar.
+    const turn = Math.atan2(
+      Math.sin(heading - pet.m.rotation.y),
+      Math.cos(heading - pet.m.rotation.y),
+    );
+    pet.m.rotation.y += turn * Math.min(1, dt * 10);
   }
   pet.body.tick(time, moving);
 }
@@ -1736,6 +1738,16 @@ function draw(dt) {
     camera.position.set(fx + rand(-k, k), dist * 0.79, fz + dist * 0.61 + rand(-k, k));
     camera.lookAt(fx, 0, fz + 0.4);
     $('vig').classList.toggle('hurt', state === 'play' && G.hurt > 0);
+  } else if (stage) {
+    const side = camera.aspect > 1 ? 2.2 : 0;
+    camera.position.set(side, STAGE_Y + 4.6, 11);
+    camera.lookAt(side, STAGE_Y + 0.15, 0);
+    stage.m.rotation.y = Math.sin(t * 0.55) * 0.9;
+    // De tempos em tempos ele se mexe, para mostrar o andar e o voo.
+    const happy = t - (stage.cheer || -9) < 1.2;
+    stage.m.position.y = STAGE_Y + 0.18 + (happy ? Math.abs(Math.sin(t * 9)) * 0.25 : 0);
+    stage.m.scale.setScalar(1.55);
+    stage.body.tick(t, happy || t % 7 > 4.6);
   } else {
     // Deitado, o menu fica à direita e a personagem vai para a esquerda.
     const side = camera.aspect > 1 ? 4.6 : 0;
@@ -1884,14 +1896,17 @@ function menu() {
   // O mascote escolhido fica ao lado, no menu.
   setPet();
   if (pet) {
-    pet.m.position.set(menuHero.position.x + 1.25, 0, menuHero.position.z + 0.7);
-    pet.m.scale.setScalar(1.5);
+    pet.m.position.set(menuHero.position.x + 1.35, 0, menuHero.position.z + 1.9);
+    pet.m.scale.setScalar(1.3);
     pet.m.rotation.y = -0.4;
   }
   screen(
     `<div class="topbar">
       <span class="coins">${save.coins} moedas</span>
-      <button class="bell" data-a="news" aria-label="Novidades">${bell}${save.seen === VERSION ? '' : '<i></i>'}</button>
+      <div class="tools">
+        <button class="bell flag" data-a="lang" aria-label="Idioma: ${LANGS[lang]}">${flag(lang)}</button>
+        <button class="bell" data-a="news" aria-label="Novidades">${bell}${save.seen === VERSION ? '' : '<i></i>'}</button>
+      </div>
     </div>
     <header class="title"><h1>Arcana <span>do Véu</span></h1></header><div class="spacer"></div>
     <button class="main" data-a="play">Atravessar o Véu</button>
@@ -1917,6 +1932,7 @@ function menu() {
     if (a === 'rank') ranking(save.infinite ? INFINITE : boardOfMap(save.map));
     if (a === 'name') askName(menu);
     if (a === 'news') news();
+    if (a === 'lang') nextLang();
     if (a === 'book') book();
     if (a === 'gear') settings();
   });
@@ -2004,7 +2020,6 @@ function settings(message = '') {
     <button data-a="mute">${toggle('Efeitos sonoros', !save.mute)}</button>
     <button data-a="quality">Gráficos: <b>${QUALITY[save.quality]}</b></button>
     <button data-a="calm">${toggle('Modo aracnofobia', save.calm)}</button>
-    <button data-a="lang">Idioma: <b>${LANGS[lang]}</b></button>
     <button data-a="howto">Como jogar</button>
     <button data-a="tutorial">Rever tutorial</button>
     <button data-a="code">Código de save</button>
@@ -2037,7 +2052,6 @@ function settings(message = '') {
       persist();
       settings('O tutorial volta na próxima partida.');
     }
-    if (a === 'lang') nextLang();
     if (a === 'howto') page('Como jogar', HOW_TO, settings);
     if (a === 'credits') page('Créditos', CREDITS, settings);
     if (a === 'code') saveCode();
@@ -2139,47 +2153,88 @@ function altar() {
   });
   on('[data-back]', menu);
 }
-function petShop() {
-  const cards = PETS.map((p) => {
-    const level = save.pets[p.id] || 0,
-      price = petPrice(p, level),
-      on = save.pet === p.id;
-    const now = level ? p.text(p.power[level - 1]) : p.d;
-    const buy =
-      price === null
-        ? '<button disabled>Nível máximo</button>'
-        : `<button data-buy="${p.id}" ${save.coins < price ? 'disabled' : ''}>${level ? `Nível ${level + 1}` : 'Desbloquear'} · ${price} moedas</button>`;
-    const use = level
-      ? `<button class="${on ? 'main' : ''}" data-use="${p.id}">${on ? 'Com você · tirar' : 'Levar comigo'}</button>`
-      : '';
-    return `<section class="pet"><b>${p.n}${level ? ` · nível ${level}` : ''}</b><small>${now}</small>${use}${buy}</section>`;
+// A vitrine: o mascote escolhido em 3D, os quatro embaixo.
+let stage = null;
+// A vitrine fica bem acima do mapa, para nada do cenário passar na frente.
+const STAGE_Y = 40;
+function setStage(id) {
+  clearStage();
+  const m = new THREE.Group(),
+    body = createPetModel(id, vmat, glowMat),
+    base = M(geo('pet-base', () => MODEL.pedestal()));
+  m.add(body);
+  setOutline(body, looks.outline);
+  m.position.set(0, STAGE_Y, 0);
+  base.position.set(0, STAGE_Y, 0);
+  scene.add(m, base);
+  stage = { id, m, body, base };
+  if (menuHero) menuHero.visible = false;
+  if (pet) pet.m.visible = false;
+}
+function clearStage() {
+  if (!stage) return;
+  scene.remove(stage.m, stage.base);
+  stage = null;
+  if (menuHero) menuHero.visible = true;
+  if (pet) pet.m.visible = true;
+}
+function petShop(id = save.pet || PETS[0].id) {
+  const p = petById(id),
+    level = save.pets[id] || 0,
+    price = petPrice(p, level),
+    on_ = save.pet === id;
+  const pips = [0, 1, 2].map((i) => `<i${i < level ? ' class="on"' : ''}></i>`).join('');
+  const now = level ? `<small>${p.text(p.power[level - 1])}</small>` : `<small>${p.d}</small>`;
+  const next =
+    price === null
+      ? ''
+      : `<small class="next"><b>${level ? 'Próximo nível' : 'Ao desbloquear'}</b><span>${p.text(p.power[level])}</span></small>`;
+  const use = level
+    ? `<button class="${on_ ? '' : 'main'}" data-use="${id}">${on_ ? 'Com você · tirar' : 'Levar comigo'}</button>`
+    : '';
+  const buy =
+    price === null
+      ? '<button disabled>Nível máximo</button>'
+      : `<button class="${level ? '' : 'main'}" data-buy="${id}" ${save.coins < price ? 'disabled' : ''}>${level ? `Nível ${level + 1}` : 'Desbloquear'} · ${price} moedas</button>`;
+  const row = PETS.map((q) => {
+    const lv = save.pets[q.id] || 0;
+    return `<button data-pet="${q.id}" class="${lv ? '' : 'locked'}" aria-pressed="${q.id === id}" aria-label="${q.n}">
+      <img src="${PET_PORTRAIT[q.id]}" alt="">${save.pet === q.id ? '<em>✦</em>' : ''}<span>${lv ? `Nível ${lv}` : `${q.cost} moedas`}</span></button>`;
   }).join('');
+  if (stage?.id !== id) setStage(id);
   screen(
-    `<h2>Mascotes</h2><p>Um por partida. ✦ ${save.coins} moedas</p>${cards}<button data-back>Voltar</button>`,
+    `<div class="topbar"><h2>Mascotes</h2><span class="coins">${save.coins} moedas</span></div>
+    <div class="spacer"></div>
+    <section class="petcard"><h3>${p.n}</h3><div class="pips">${pips}</div>${now}${next}</section>
+    <div class="petrow">${row}</div>
+    <div class="petacts">${use}${buy}</div>
+    <button class="quiet" data-back>Voltar</button>`,
+    'pets',
   );
   const redraw = () => {
-    const top = $('screen').scrollTop;
     persist();
     setPet();
-    petShop();
-    $('screen').scrollTop = top;
+    if (pet) pet.m.visible = false;
+    petShop(id);
   };
-  on('[data-buy]', (b) => {
-    const p = petById(b.dataset.buy),
-      level = save.pets[p.id] || 0,
-      price = petPrice(p, level);
+  on('[data-pet]', (b) => petShop(b.dataset.pet));
+  on('[data-buy]', () => {
     if (price === null || save.coins < price) return;
     save.coins -= price;
-    save.pets[p.id] = level + 1;
-    if (!level) save.pet = p.id;
+    save.pets[id] = level + 1;
+    if (!level) save.pet = id;
     chord([523, 784]);
+    stage.cheer = performance.now() / 1000;
     redraw();
   });
-  on('[data-use]', (b) => {
-    save.pet = save.pet === b.dataset.use ? '' : b.dataset.use;
+  on('[data-use]', () => {
+    save.pet = on_ ? '' : id;
     redraw();
   });
-  on('[data-back]', menu);
+  on('[data-back]', () => {
+    clearStage();
+    menu();
+  });
 }
 function book(tab = 'combos') {
   const tabs = Object.entries(PAGES)

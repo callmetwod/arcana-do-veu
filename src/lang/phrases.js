@@ -1345,4 +1345,8 @@ export default [
     'After the last boss, purify the place',
     'Después del último jefe, purifica el lugar',
   ],
+  ['Próximo nível', 'Next level', 'Próximo nivel'],
+  ['Ao desbloquear', 'On unlock', 'Al desbloquear'],
+  ['Nível {0}', 'Level {0}', 'Nivel {0}'],
+  ['Idioma: {0}', 'Language: {0}', 'Idioma: {0}'],
 ];

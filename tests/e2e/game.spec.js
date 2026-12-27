@@ -731,8 +731,12 @@ test('em inglês, as telas do menu não mostram frases em português', async ({ 
   await page.goto('/?test');
   await page.getByRole('button', { name: 'Tap to start' }).click();
   await expect(page.getByRole('button', { name: 'Cross the Veil' })).toBeVisible();
-  await page.locator('[data-a=gear]').click();
-  await expect(page.locator('#screen')).toContainText('Language: English');
+  await page.locator('[data-a=pets]').click();
+  await expect(page.locator('[data-pet]')).toHaveCount(4);
+  await page.locator('[data-pet=coruja]').click();
+  await expect(page.locator('.petcard h3')).toHaveText('Owl');
+  await page.locator('[data-back]').click();
+  await expect(page.getByRole('button', { name: 'Language: English' })).toBeVisible();
   await page.locator('[data-a=lang]').click();
   await page.getByRole('button', { name: 'Toca para empezar' }).click();
   await expect(page.getByRole('button', { name: 'Cruzar el Velo' })).toBeVisible();

@@ -1364,22 +1364,113 @@ input#name {
 }
 
 /* mascotes */
-.pet {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px 10px;
+#screen.pets {
+  background: transparent;
+  gap: 10px;
 }
-.pet b,
-.pet small {
-  grid-column: 1 / -1;
+.pets h2 {
+  margin: 0;
 }
-.pet b {
-  font-size: 19px;
+.pets .spacer {
+  flex: 1;
+  min-height: 120px;
+}
+.petcard {
+  text-align: center;
+}
+.petcard h3 {
+  margin: 0;
+  font-size: 24px;
   color: var(--gold);
 }
-.pet small {
-  color: var(--mist);
+.pips {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 6px 0;
 }
-.pet button:only-of-type {
-  grid-column: 1 / -1;
+.pips i {
+  width: 22px;
+  height: 6px;
+  border-radius: 3px;
+  background: #ffffff26;
+}
+.pips i.on {
+  background: var(--gold);
+}
+.petcard small {
+  display: block;
+  color: var(--mist);
+  font-size: 15px;
+}
+.petcard .next {
+  font-size: 13px;
+  opacity: 0.75;
+  margin-top: 4px;
+}
+.petcard .next b {
+  margin-right: 6px;
+}
+.petcard .next b::after {
+  content: ':';
+}
+.petrow {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+#screen .petrow button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  min-height: 0;
+  padding: 4px 2px 6px;
+  font-size: 11px;
+}
+#screen .petrow button[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: #3a2f6e;
+}
+.petrow img {
+  width: 100%;
+  max-width: 72px;
+  aspect-ratio: 1;
+}
+.petrow .locked img {
+  filter: brightness(0.35) saturate(0.4);
+}
+.petrow em {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  font-style: normal;
+  color: var(--gold);
+}
+.petacts {
+  display: flex;
+  gap: 8px;
+}
+.petacts button {
+  flex: 1;
+}
+.topbar .tools {
+  display: flex;
+  gap: 8px;
+}
+#screen.menu .flag .flagicon {
+  width: 28px;
+  height: 19px;
+  border-radius: 3px;
+  stroke: none;
+}
+@media (orientation: landscape) {
+  #screen.pets {
+    background: linear-gradient(90deg, #0e103000 40%, #0e1030cc 62%);
+    padding-left: calc(100% - max(320px, 48%));
+  }
+  .pets .spacer {
+    min-height: 0;
+  }
 }
