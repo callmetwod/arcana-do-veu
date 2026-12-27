@@ -5,6 +5,8 @@ export const NEWS = [
     title: 'Builds maiores e mais desafio',
     items: [
       'Agora cabem 9 arcanos, e há cercos entre um chefe e outro',
+      'Altares com velas dão bênçãos, e encruzilhadas trazem um guardião que vale uma carta',
+      'Antes do último chefe o Véu se rasga',
       'Cura e defesa têm limite, e a multidão encostada bate mais forte',
       'Banhar uma alma dá duas cartas, uma delas a carta da alma',
       'O Julgamento traz de volta uma vez só; o nível bônus vem da alma',

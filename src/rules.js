@@ -50,6 +50,7 @@ export function computeStats({
   combos = [],
   crystals = {},
   bath = null,
+  blessing = null,
 }) {
   const stats = Object.fromEntries(STAT_KEYS.map((key) => [key, 0]));
   stats.crit = 0.05;
@@ -83,6 +84,8 @@ export function computeStats({
     add(timed, bath.mul);
     stats.count += bath.count || 0;
   }
+
+  if (blessing) add(blessing.fx);
 
   stats.hp = Math.max(30, stats.hp);
   stats.armor = Math.min(0.5, stats.armor);

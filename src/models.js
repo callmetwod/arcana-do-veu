@@ -217,6 +217,14 @@ export const MODEL = {
     for (const x of [-5, 0, 5]) v.box(x - 1, 9, 5, 2, 2, 1, '#35e0c8');
     return v.geo(0.15);
   },
+  altarCandle() {
+    const v = Vox();
+    v.c(7, 0, 1, 7, '#6b5a4a')
+      .c(3, 1, 6, 3, '#efe6d0')
+      .c(1, 7, 2, 1, '#ffb13d')
+      .c(1, 9, 1, 1, '#ffe9a0');
+    return v.geo(0.13);
+  },
   soul() {
     const v = Vox();
     v.c(6, 1, 6, 4, '#fff3c4')

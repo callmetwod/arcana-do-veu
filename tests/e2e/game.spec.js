@@ -599,3 +599,33 @@ test('os nove chefes aparecem e atacam sem erro', async ({ page }) => {
     }
   }
 });
+
+test('a vela abençoa e o guardião da encruzilhada vale uma carta', async ({ page }) => {
+  await startRun(page);
+  const result = await page.evaluate(() => {
+    const game = window.arcana;
+    // Fica no círculo do lugar, sem morrer, até ele acontecer.
+    const stay = () => {
+      for (let step = 0; step < 300 && game.place; step++) {
+        game.run.hp = game.run.s.hp;
+        game.player.position.copy(game.place.m.position);
+        game.resume();
+        game.update(1 / 30);
+      }
+    };
+    game.run.altarT = 0;
+    game.update(1 / 30);
+    stay();
+    const blessed = Boolean(game.run.blessing);
+    game.run.t = 140;
+    game.run.siege = 9;
+    game.run.bossN = 1;
+    game.update(1 / 30);
+    stay();
+    const guard = game.enemies.find((e) => e.guard);
+    const pending = game.run.pending;
+    guard.hp = 0;
+    return { blessed, guard: Boolean(guard), pending };
+  });
+  expect(result).toMatchObject({ blessed: true, guard: true });
+});

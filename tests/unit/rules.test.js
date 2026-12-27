@@ -1,3 +1,4 @@
+import { surging } from '../../src/places.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CARDS, CHARS, COMBOS, ENTITIES, HERBS } from '../../src/data.js';
@@ -119,4 +120,11 @@ test('cura, multidão e defesa têm limite', () => {
   assert.equal(rules.softRegen(8), 4);
   assert.equal(rules.swarmDamage(1), 1);
   assert.equal(rules.swarmDamage(30), 2);
+});
+
+test('o Véu só se rasga antes do último chefe', () => {
+  const times = [110, 230, 360];
+  assert.equal(surging(340, 2, times), true);
+  assert.equal(surging(320, 2, times), false);
+  assert.equal(surging(220, 1, times), false);
 });

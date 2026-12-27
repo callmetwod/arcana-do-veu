@@ -56,6 +56,7 @@ npm run check                      # formatação, lint e todos os testes
 | `src/destination.js` | Tela de escolha do mapa e do Infinito               |
 | `src/foes.js`        | Comportamento dos inimigos e chefes                 |
 | `src/online.js`      | Envio e leitura do ranking geral                    |
+| `src/places.js`      | Altares, encruzilhadas e o pico final               |
 | `server/worker.js`   | Servidor do ranking (Cloudflare Worker)             |
 | `src/music.js`       | Trilha sonora                                       |
 | `scripts/balance.js` | Mede a dificuldade jogando partidas sozinho         |

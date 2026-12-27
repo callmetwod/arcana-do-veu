@@ -34,6 +34,16 @@ import { $, pickOne, rand } from './utils.js';
 import { beginMarks, endMarks, mark } from './overlay.js';
 import { createArsenal } from './weapons.js';
 import { INFINITE, addScore, boardOf, boardOfMap, champions, cleanName } from './ranking.js';
+import {
+  ALTAR_EVERY,
+  ALTAR_FIRST,
+  BLESSING_TIME,
+  CANDLES,
+  CROSS_TIMES,
+  PLACE_LIFE,
+  PLACE_STAY,
+  surging,
+} from './places.js';
 import { apiUrl, fetchScores, historyUrl, sendRun, sendScore } from './online.js';
 import { createMonitor, decideLite, perf } from './perf.js';
 import { attempt, report, watchErrors } from './report.js';
@@ -94,6 +104,7 @@ let G = null,
 let enemies = [],
   bullets = [],
   drops = [],
+  place = null,
   player = null,
   menuHero = null,
   soul = null;
@@ -133,6 +144,8 @@ function clearRun() {
   clearEffects();
   arsenal.clear();
   for (const l of [enemies, bullets, drops]) for (const e of l) scene.remove(e.m || e);
+  if (place) scene.remove(place.m);
+  place = null;
   enemies = [];
   bullets = [];
   drops = [];
@@ -159,6 +172,7 @@ const stats = () =>
     combos: G.combos,
     crystals: G.crystals,
     bath: G.bath,
+    blessing: G.blessing,
   });
 function refresh() {
   const old = G.s ? G.s.hp : null;
@@ -203,6 +217,10 @@ function startRun() {
     spawn: 1,
     herbT: 3,
     soulT: 40,
+    altarT: ALTAR_FIRST,
+    cross: 0,
+    blessing: null,
+    surged: false,
     leechAt: 0,
     curve: [],
     bathLog: [],
@@ -504,14 +522,16 @@ function siege() {
 }
 // Na chegada de um chefe os espíritos menores se desfazem e deixam o que carregavam.
 function scatter() {
+  const guards = enemies.filter((e) => e.guard);
   for (const e of enemies) {
+    if (e.guard) continue;
     const p = e.m.position;
     burst(p.x, 0.7, p.z, '#b9fff0', 5, 2);
     dropItem('orb', p.x, p.z, e.d.xp);
     if (e.elite) dropItem('crystal', p.x - 0.6, p.z);
     scene.remove(e.m);
   }
-  enemies = [];
+  enemies = guards;
 }
 // Durante a luta cabem poucos espíritos, para sobrar espaço até o chefe.
 const BOSS_CROWD = 10;
@@ -571,6 +591,10 @@ function kill(e) {
   if (Math.random() < 0.035 * (1 + G.s.herbRate)) dropItem('herb', p.x + 0.5, p.z);
   if (Math.random() < 0.09 || e.d.boss || e.elite) G.coins += e.d.boss ? 40 : e.elite ? 8 : 1;
   if (e.elite) dropItem('crystal', p.x - 0.6, p.z);
+  if (e.guard) {
+    G.pending++;
+    toast('O guardião se desfez: o caminho te dá uma carta', 2600);
+  }
   if (G.s.leech && G.t >= G.leechAt && Math.random() < G.s.leech) {
     G.leechAt = G.t + rules.LEECH_REST;
     heal(4);
@@ -851,6 +875,90 @@ function helpSoul() {
   hudSlots();
 }
 
+/* ---------- altares e encruzilhadas ---------- */
+function spawnPlace(kind) {
+  const [x, z] = spawnPoint(5, 7),
+    candle = kind === 'altar' ? pickOne(CANDLES) : null,
+    color = candle ? candle.c : '#c79bff';
+  const circle = (opacity) =>
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
+  const m = new THREE.Group();
+  const edge = M(ringGeo, circle(0.9)),
+    fill = M(discGeo, circle(0.3));
+  edge.scale.setScalar(RITUAL_R);
+  edge.position.y = 0.09;
+  fill.scale.setScalar(0.01);
+  fill.position.y = 0.08;
+  m.add(edge, fill);
+  // O altar tem uma vela; a encruzilhada, quatro, uma em cada caminho.
+  const spots = candle
+    ? [[0, 0]]
+    : [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ];
+  for (const [dx, dz] of spots) {
+    const v = M(geo('altarCandle', MODEL.altarCandle), glowMat);
+    v.position.set(dx * 1.2, 0, dz * 1.2);
+    m.add(v);
+  }
+  m.position.set(x, 0, z);
+  scene.add(m);
+  place = { kind, candle, color, m, fill, t: PLACE_LIFE, progress: 0 };
+  toast(
+    candle
+      ? `${candle.n} acesa: fique no círculo (${candle.d})`
+      : 'Uma encruzilhada se abre: vença o guardião e ganhe uma carta',
+    3200,
+  );
+}
+function removePlace() {
+  scene.remove(place.m);
+  place = null;
+}
+function takePlace() {
+  const { candle, m } = place;
+  burst(m.position.x, 1, m.position.z, place.color, 30, 3);
+  chord([659, 784, 988]);
+  if (candle) {
+    G.blessing = { ...candle, t: BLESSING_TIME };
+    refresh();
+    toast(`${candle.n}: ${candle.d} por ${BLESSING_TIME} s`, 2600);
+  } else {
+    spawn('brute', null, true).guard = true;
+    toast('O guardião da encruzilhada chegou', 2600);
+  }
+  removePlace();
+}
+function placesTick(dt) {
+  if (G.blessing) {
+    G.blessing.t -= dt;
+    if (G.blessing.t <= 0) {
+      G.blessing = null;
+      refresh();
+    }
+  }
+  G.altarT -= dt;
+  if (place) {
+    const inside = place.m.position.distanceTo(player.position) < RITUAL_R;
+    place.progress = Math.max(0, place.progress + (inside ? dt : -dt));
+    if (!inside) place.t -= dt;
+    place.fill.scale.setScalar(Math.max(0.01, (RITUAL_R * place.progress) / PLACE_STAY));
+    if (place.progress >= PLACE_STAY) takePlace();
+    else if (place.t <= 0) removePlace();
+  } else if (G.tut === null && !G.boss && !G.purify) {
+    if (G.cross < CROSS_TIMES.length && G.t >= CROSS_TIMES[G.cross]) {
+      G.cross++;
+      spawnPlace('cross');
+    } else if (G.altarT <= 0) {
+      G.altarT = ALTAR_EVERY;
+      spawnPlace('altar');
+    }
+  }
+}
+
 /* ---------- atualização ---------- */
 function update(dt) {
   G.t += dt;
@@ -912,12 +1020,19 @@ function update(dt) {
 
   // ondas
   if (G.boss) G.bossAge += dt;
-  const crowd = G.boss ? BOSS_CROWD : perf.lite ? 45 : 70;
+  const surge = !G.boss && !G.purify && G.tut === null && surging(G.t, G.bossN, BOSS_TIMES);
+  if (surge && !G.surged) {
+    G.surged = true;
+    G.shake = 0.5;
+    toast('O Véu se rasga! Aguente até o último chefe', 3000);
+  }
+  const crowd = G.boss ? BOSS_CROWD : (perf.lite ? 45 : 70) + (surge ? 15 : 0);
   G.spawn -= dt;
   if (G.spawn <= 0 && !G.purify) {
     const n = 1 + ((G.t / 55) | 0);
     G.spawn =
-      (1.15 * Math.max(0.75, 1.7 - G.t / 300) * (G.boss ? 2.4 : 1)) / (1 + 0.05 * (G.map - 1));
+      (1.15 * Math.max(0.75, 1.7 - G.t / 300) * (G.boss ? 2.4 : surge ? 0.6 : 1)) /
+      (1 + 0.05 * (G.map - 1));
     for (let i = 0; i < n && enemies.length < crowd; i++) {
       spawn(pickMob(mapOfArea(G.area).mobs, G.t, Math.random()));
     }
@@ -962,6 +1077,8 @@ function update(dt) {
       toast('A alma se perdeu na névoa');
     }
   }
+
+  placesTick(dt);
 
   // ataques
   arsenal.update(dt);
@@ -1213,6 +1330,7 @@ function drawMarks(dt) {
     mark('arrow', cx, cy, label).style.background = color;
   };
   if (soul) arrow(soul.m.position, '#ffe9a0', '?');
+  if (place) arrow(place.m.position, place.color, place.candle ? '🕯' : '✚');
   if (G.boss) arrow(G.boss.m.position, '#ff4f86', '!');
   // Na purificação, setas apontam os espíritos que faltam.
   if (G.purify) for (const e of enemies) arrow(e.m.position, '#b9fff0', '✦');
@@ -1891,6 +2009,9 @@ if (new URLSearchParams(location.search).has('test')) {
     takeBath,
     spawnSoul,
     endRun,
+    get place() {
+      return place;
+    },
     get soul() {
       return soul;
     },
