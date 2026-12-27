@@ -7,6 +7,8 @@ import {
   loadSave,
   sanitize,
   storeSave,
+  openMaps,
+  infiniteOpen,
 } from '../../src/save.js';
 
 const memory = () => {
@@ -32,15 +34,13 @@ test('valores inválidos são corrigidos', () => {
     coins: '<img>',
     kills: -5,
     map: 99,
-    maxMap: 99,
+    cleared: 99,
     char: 'ninguem',
     altar: { vigor: 1000, outro: 3 },
   });
   assert.equal(save.coins, 0);
   assert.equal(save.kills, 0);
   assert.equal(save.map, 3);
-  // Noites abertas no save antigo viram mapas abertos.
-  assert.equal(sanitize({ maxNight: 5 }).maxMap, 3);
   assert.equal(save.char, 'celeste');
   assert.deepEqual(save.altar, { vigor: 5 });
 });
@@ -51,4 +51,20 @@ test('código de save vai e volta, e recusa código alterado', () => {
   assert.deepEqual(importCode(`  ${code}\n`), save);
   assert.equal(importCode(code.slice(0, -1)), null);
   assert.equal(importCode('qualquer coisa'), null);
+});
+
+test('os mapas abertos antes recomeçam, sem perder o resto', () => {
+  const old = { coins: 50, wins: 4, maxMap: 3, maxNight: 5, map: 3, infinite: true };
+  const save = sanitize(old);
+  assert.equal(save.coins, 50);
+  assert.equal(save.wins, 4);
+  assert.equal(openMaps(save), 1);
+  assert.equal(save.map, 1);
+  assert.equal(save.infinite, false);
+});
+
+test('cada mapa abre ao vencer o anterior e o infinito só depois de todos', () => {
+  assert.equal(openMaps(sanitize({ cleared: 1 })), 2);
+  assert.equal(infiniteOpen(sanitize({ cleared: 2 })), false);
+  assert.equal(sanitize({ cleared: 3, infinite: true }).infinite, true);
 });

@@ -355,7 +355,12 @@ test('o nome entra no ranking ao fim da partida', async ({ page }) => {
 });
 
 test('no modo infinito os chefes voltam e não há vitória', async ({ page }) => {
-  await page.getByRole('button', { name: /Modo/ }).tap();
+  await page.evaluate(() => {
+    window.arcana.save.cleared = 3;
+  });
+  await page.getByRole('button', { name: 'Ajustes' }).tap();
+  await page.getByRole('button', { name: 'Voltar' }).tap();
+  await page.getByRole('button', { name: 'Infinito', exact: true }).tap();
   await startRun(page);
   const result = await page.evaluate(() => {
     const game = window.arcana;
@@ -536,11 +541,21 @@ test('vencer o primeiro chefe leva à próxima fase', async ({ page }) => {
   await expect(page.locator('#toast')).toContainText('Cachoeira');
 });
 
+test('mapas e infinito começam fechados e avisam como abrir', async ({ page }) => {
+  await expect(page.locator('.maps .locked')).toHaveCount(3);
+  await page.locator('[data-map="2"]').click();
+  await expect(page.locator('#mapnote')).toContainText('Vença a Mata Sagrada');
+  await page.locator('[data-map=inf]').click();
+  await expect(page.locator('#mapnote')).toContainText('três mapas');
+  await expect(page.locator('[data-map="1"]')).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('no teste vem tudo liberado', async ({ page }) => {
   await page.goto('/?test&teste');
   await page.getByRole('button', { name: 'Toque para começar' }).click();
-  await page.locator('[data-a=map]').click();
-  await expect(page.locator('[data-a=map]')).toContainText('Cemitério das Almas');
+  await page.locator('[data-map="2"]').click();
+  await expect(page.locator('#mapnote')).toContainText('Cemitério das Almas');
+  await expect(page.locator('.maps .locked')).toHaveCount(0);
   await page.getByRole('button', { name: 'Atravessar o Véu' }).click();
   await expect(page.locator('button.pick[disabled], [data-id][disabled]')).toHaveCount(0);
 });

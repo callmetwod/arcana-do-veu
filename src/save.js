@@ -6,6 +6,10 @@ export const SAVE_KEY = 'arcana-veu-v1';
 const PREFIX = 'AV1';
 const MAX_MAP = 3;
 
+// Cada mapa só abre ao vencer o anterior; o Infinito, ao vencer todos.
+export const openMaps = (save) => Math.min(save.cleared + 1, MAX_MAP);
+export const infiniteOpen = (save) => save.cleared >= MAX_MAP;
+
 export const freshSave = () => ({
   coins: 0,
   kills: 0,
@@ -15,7 +19,7 @@ export const freshSave = () => ({
   wins: 0,
   best: 0,
   map: 1,
-  maxMap: 1,
+  cleared: 0,
   altar: {},
   mute: false,
   music: true,
@@ -42,9 +46,9 @@ export function sanitize(input) {
   for (const key of ['coins', 'kills', 'helped', 'baths', 'boss1', 'wins', 'best']) {
     save[key] = count(input[key]);
   }
-  // Quem tinha Noites abertas começa com os mapas correspondentes.
-  save.maxMap = Math.max(1, count(input.maxMap ?? input.maxNight, MAX_MAP));
-  save.map = Math.max(1, count(input.map, save.maxMap));
+  // Só conta o que foi vencido desde a v1.6: os mapas abertos de antes recomeçam.
+  save.cleared = count(input.cleared, MAX_MAP);
+  save.map = Math.max(1, count(input.map, openMaps(save)));
   for (const upgrade of ALTAR) {
     const level = count(input.altar?.[upgrade.id], upgrade.max);
     if (level) save.altar[upgrade.id] = level;
@@ -56,7 +60,7 @@ export function sanitize(input) {
   save.slow = input.slow === true;
   save.name = cleanName(input.name);
   if (/^\d{1,3}\.\d{1,3}$/.test(input.seen)) save.seen = input.seen;
-  save.infinite = input.infinite === true;
+  save.infinite = input.infinite === true && infiniteOpen(save);
   save.scores = sanitizeScores(input.scores);
   if (Array.isArray(input.combos)) {
     save.combos = COMBOS.map((c) => c.n).filter((name) => input.combos.includes(name));
