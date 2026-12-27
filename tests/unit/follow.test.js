@@ -66,3 +66,32 @@ test('não entra na personagem', () => {
   for (let i = 0; i < 120; i++) f.step(pos, player, 1 / 60);
   assert.ok(Math.hypot(pos.x, pos.z) >= 1.05);
 });
+
+test('o corpo não treme de um lado para o outro', () => {
+  const paths = [
+    (p) => (p.x += 4.3 / 60),
+    (p, t) => {
+      p.x += (Math.cos(t * 1.5) * 4.3) / 60;
+      p.z += (Math.sin(t * 1.5) * 4.3) / 60;
+    },
+    (p) => (p.x += 1.5 / 60),
+  ];
+  for (const walk of paths) {
+    const f = createFollower(),
+      pos = { x: 1.3, z: 0.5 },
+      player = { x: 0, z: 0 };
+    let last,
+      before = 0,
+      flips = 0;
+    for (let i = 0; i < 1200; i++) {
+      walk(player, i / 60);
+      const { heading } = f.step(pos, player, 1 / 60);
+      if (heading === undefined) continue;
+      const turn = last === undefined ? 0 : Math.sin(heading - last);
+      if (turn * before < 0 && Math.abs(turn) > 0.1) flips++;
+      before = turn;
+      last = heading;
+    }
+    assert.ok(flips <= 4, `virou de repente ${flips} vezes`);
+  }
+});

@@ -10,82 +10,80 @@ export const FOLLOW = {
 };
 // Onde ele se ajeita quando tudo para: ao lado, para o chapéu não escondê-lo.
 const SIDE = { x: 1.4, z: 0.5 };
+// Abaixo disso a direção não diz nada: o corpo fica como está, sem tremer.
+const FACING = 0.5;
 
 export function createFollower() {
-  const trail = [];
-  let walking = false,
-    speed = 0,
+  // A velocidade muda aos poucos: é ela que dá o caminho e a direção, sem solavanco.
+  let vx = 0,
+    vz = 0,
+    walking = false,
     still = 0,
     hold = 0,
     seen = null;
   return {
     reset() {
-      trail.length = 0;
+      vx = vz = still = hold = 0;
       walking = false;
-      speed = 0;
-      still = 0;
-      hold = 0;
       seen = null;
     },
-    // pos é alterado no lugar; devolve se andou e para onde.
+    // pos é alterado no lugar; devolve se andou, para onde e o quanto vai de lado.
     step(pos, player, dt) {
-      const out = this.walk(pos, player, dt);
-      // Não entra na personagem.
-      const gx = pos.x - player.x,
-        gz = pos.z - player.z,
-        gap = Math.hypot(gx, gz);
-      if (gap < FOLLOW.near) {
-        const push = Math.min(FOLLOW.near - gap, 3 * dt);
-        pos.x += (gap ? gx / gap : 1) * push;
-        pos.z += (gap ? gz / gap : 0) * push;
-      }
-      // Um passo curto não interrompe o andar: senão quem voa fica subindo e descendo.
-      hold = out.moving ? FOLLOW.linger : Math.max(0, hold - dt);
-      return { ...out, moving: hold > 0 };
-    },
-    walk(pos, player, dt) {
-      const gap = Math.hypot(player.x - pos.x, player.z - pos.z);
+      const dx = player.x - pos.x,
+        dz = player.z - pos.z,
+        gap = Math.hypot(dx, dz);
       if (gap > FOLLOW.leap) {
         this.reset();
         pos.x = player.x - 1.2;
         pos.z = player.z + 0.5;
-        return { moving: false };
+        return { moving: false, side: 0 };
       }
       const stood = seen && Math.hypot(player.x - seen.x, player.z - seen.z) < 0.005;
       still = stood ? still + dt : 0;
       seen = { x: player.x, z: player.z };
-      const last = trail[trail.length - 1];
-      if (!last || Math.hypot(player.x - last.x, player.z - last.z) > 0.35)
-        trail.push({ x: player.x, z: player.z });
-      if (trail.length > 30) trail.shift();
       if (gap > FOLLOW.start) walking = true;
       else if (gap < FOLLOW.stop) walking = false;
-      const want = walking ? Math.min(FOLLOW.top, 1.5 + (gap - FOLLOW.stop) * 4.5) : 0;
-      speed += (want - speed) * Math.min(1, dt * 7);
-      if (speed < 0.25) {
-        speed = 0;
-        if (still < FOLLOW.rest) return { moving: false };
+
+      let wx = 0,
+        wz = 0;
+      if (walking) {
+        const want = Math.min(FOLLOW.top, 1.5 + (gap - FOLLOW.stop) * 4.5);
+        wx = (dx / gap) * want;
+        wz = (dz / gap) * want;
+      } else if (still >= FOLLOW.rest) {
         // Chega devagar ao lugar de descanso, do lado em que já está.
-        const x = player.x + (pos.x > player.x ? SIDE.x : -SIDE.x),
-          z = player.z + SIDE.z,
-          far = Math.hypot(x - pos.x, z - pos.z);
-        if (far < 0.12) return { moving: false };
-        const hop = Math.min(far, 2.4 * dt);
-        pos.x += ((x - pos.x) / far) * hop;
-        pos.z += ((z - pos.z) / far) * hop;
-        return { moving: true, heading: Math.atan2(x - pos.x, z - pos.z) };
+        const x = player.x + (pos.x > player.x ? SIDE.x : -SIDE.x) - pos.x,
+          z = player.z + SIDE.z - pos.z,
+          far = Math.hypot(x, z);
+        if (far > 0.12) {
+          const want = Math.min(2.4, far * 4);
+          wx = (x / far) * want;
+          wz = (z / far) * want;
+        }
       }
-      // Vai pelo caminho que a pessoa fez, descartando o que já passou.
-      while (trail.length > 1 && Math.hypot(trail[0].x - pos.x, trail[0].z - pos.z) < 0.45)
-        trail.shift();
-      const to = gap > FOLLOW.start * 1.8 ? player : trail[0];
-      const dx = to.x - pos.x,
-        dz = to.z - pos.z,
-        d = Math.hypot(dx, dz) || 1,
-        move = Math.min(d, speed * dt);
-      pos.x += (dx / d) * move;
-      pos.z += (dz / d) * move;
-      return { moving: true, heading: Math.atan2(dx, dz) };
+      const blend = Math.min(1, dt * 6);
+      vx += (wx - vx) * blend;
+      vz += (wz - vz) * blend;
+      pos.x += vx * dt;
+      pos.z += vz * dt;
+
+      // Não entra na personagem.
+      const gx = pos.x - player.x,
+        gz = pos.z - player.z,
+        close = Math.hypot(gx, gz);
+      if (close < FOLLOW.near) {
+        const push = Math.min(FOLLOW.near - close, 3 * dt);
+        pos.x += (close ? gx / close : 1) * push;
+        pos.z += (close ? gz / close : 0) * push;
+      }
+      const speed = Math.hypot(vx, vz);
+      // Um passo curto não interrompe o andar: senão quem voa fica subindo e descendo.
+      hold = speed > 0.25 ? FOLLOW.linger : Math.max(0, hold - dt);
+      return {
+        moving: hold > 0,
+        heading: speed > FACING ? Math.atan2(vx, vz) : undefined,
+        side: vx,
+      };
     },
   };
 }

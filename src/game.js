@@ -323,7 +323,9 @@ function petTick(dt, time) {
     else pet.cool = 0.5;
   }
   // Segue com folga; o gato busca o item e a cobra vai até o inimigo dar o bote.
-  let moving, heading;
+  let moving,
+    heading,
+    side = 0;
   if (pet.goal && !drops.includes(pet.goal)) pet.goal = null;
   if (pet.prey && (pet.prey.hp <= 0 || !enemies.includes(pet.prey))) pet.prey = null;
   if (pet.prey) {
@@ -358,16 +360,18 @@ function petTick(dt, time) {
       pet.cool = petHas('gato');
       pet.follow.reset();
     }
-  } else ({ moving, heading } = pet.follow.step(at, p, dt));
-  if (heading !== undefined) {
+  } else ({ moving, heading, side } = pet.follow.step(at, p, dt));
+  if (pet.id === 'coruja') {
+    // A coruja mostra sempre o rosto (de perfil ela vira um bloco): só se inclina para o lado.
+    const lean = Math.max(-0.45, Math.min(0.45, side * 0.1));
+    pet.m.rotation.y += (lean - pet.m.rotation.y) * Math.min(1, dt * 4);
+  } else if (heading !== undefined) {
     // Vira aos poucos, sem estalar.
     const turn = Math.atan2(
       Math.sin(heading - pet.m.rotation.y),
       Math.cos(heading - pet.m.rotation.y),
     );
-    pet.m.rotation.y += turn * Math.min(1, dt * 10);
-    // A coruja mostra sempre o rosto: de perfil ela vira um bloco.
-    if (pet.id === 'coruja') pet.m.rotation.y = Math.max(-0.75, Math.min(0.75, pet.m.rotation.y));
+    pet.m.rotation.y += turn * Math.min(1, dt * 8);
   }
   pet.body.tick(time, moving);
 }
