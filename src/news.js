@@ -6,6 +6,7 @@ export const NEWS = [
     items: [
       'Gato preto, coruja, cobra e corvo: leve um com você, com três níveis cada',
       'O Altar recomeçou, com preços novos, e as moedas guardadas foram convertidas',
+      'O jogo agora também fala inglês e espanhol: escolha em Ajustes',
     ],
   },
   {

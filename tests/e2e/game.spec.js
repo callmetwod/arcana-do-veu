@@ -721,3 +721,20 @@ test('os golpes de todos os chefes abrem o chão sem erro', async ({ page }) => 
   }
   expect(errors).toEqual([]);
 });
+
+test('em inglês, as telas do menu não mostram frases em português', async ({ browser }) => {
+  const context = await browser.newContext({
+    locale: 'en-US',
+    viewport: { width: 390, height: 760 },
+  });
+  const page = await context.newPage();
+  await page.goto('/?test');
+  await page.getByRole('button', { name: 'Tap to start' }).click();
+  await expect(page.getByRole('button', { name: 'Cross the Veil' })).toBeVisible();
+  await page.locator('[data-a=gear]').click();
+  await expect(page.locator('#screen')).toContainText('Language: English');
+  await page.locator('[data-a=lang]').click();
+  await page.getByRole('button', { name: 'Toca para empezar' }).click();
+  await expect(page.getByRole('button', { name: 'Cruzar el Velo' })).toBeVisible();
+  await context.close();
+});

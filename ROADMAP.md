@@ -17,18 +17,19 @@
   cercos, animações em voxel, contorno e luz da noite
 - Arena de testes no endereço de teste
 
+- Modo aracnofobia, com a Viúva do Véu como última chefe da Mata Sagrada
+
 ## Em teste
 
-- [ ] Modo aracnofobia: pergunta antes da Viúva do Véu, que passa a ser a última chefe da Mata
-      Sagrada
+- [ ] Mascotes (gato preto, coruja, cobra e corvo), Altar mais caro e moedas antigas convertidas
+- [ ] Inglês e espanhol, com escolha de idioma
 
 ## Próxima leva
 
-- [ ] Mascotes com bônus, desbloqueados com moedas, revendo quanto se ganha e quanto se gasta
+- [ ] Publicar em portais de jogos sem exclusividade, com divisão da receita de anúncios
 - [ ] Personagem nova: a da oração, com um ataque de poder da fé
 - [ ] Impacto: tremor de tela, partículas nos golpes, vibração e efeitos sonoros melhores
-- [ ] Inglês e espanhol, com escolha de idioma
-- [ ] Publicar em portais de jogos com divisão da receita de anúncios
+- [ ] Site do jogo
 
 ## Atualização dos novos mapas
 

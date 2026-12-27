@@ -7,6 +7,7 @@ export default defineConfig({
   workers: 1,
   use: {
     baseURL: 'http://localhost:4173',
+    locale: 'pt-BR',
     viewport: { width: 390, height: 760 },
     hasTouch: true,
     isMobile: true,

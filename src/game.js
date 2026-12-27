@@ -64,6 +64,7 @@ import { createMonitor, decideLite, perf } from './perf.js';
 import { attempt, report, watchErrors } from './report.js';
 import { BUILD, PREVIOUS, VERSION } from './version.js';
 import { NEWS } from './news.js';
+import { LANGS, lang, nextLang, translatePage } from './i18n.js';
 import { PETS, createPetModel, petById, petPower, petPrice } from './pets.js';
 import { TESTING } from './env.js';
 import { destinationList, openedNote } from './destination.js';
@@ -122,6 +123,7 @@ if (TESTING) {
   document.body.classList.add('testing');
   dispatchEvent(new Event('resize'));
 }
+translatePage();
 initAudio(() => save.mute);
 initMusic(() => save.music);
 
@@ -2002,6 +2004,7 @@ function settings(message = '') {
     <button data-a="mute">${toggle('Efeitos sonoros', !save.mute)}</button>
     <button data-a="quality">Gráficos: <b>${QUALITY[save.quality]}</b></button>
     <button data-a="calm">${toggle('Modo aracnofobia', save.calm)}</button>
+    <button data-a="lang">Idioma: <b>${LANGS[lang]}</b></button>
     <button data-a="howto">Como jogar</button>
     <button data-a="tutorial">Rever tutorial</button>
     <button data-a="code">Código de save</button>
@@ -2034,6 +2037,7 @@ function settings(message = '') {
       persist();
       settings('O tutorial volta na próxima partida.');
     }
+    if (a === 'lang') nextLang();
     if (a === 'howto') page('Como jogar', HOW_TO, settings);
     if (a === 'credits') page('Créditos', CREDITS, settings);
     if (a === 'code') saveCode();
