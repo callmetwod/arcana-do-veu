@@ -2334,9 +2334,6 @@ function takeCard(id) {
   refresh();
 }
 function openLevel() {
-  state = 'level';
-  hideCtx();
-  chord([440, 554, 659], 0.2);
   const soulPick = G.soulPicks > 0;
   const choices = rules.drawArcana(G.cards, Math.random, soulPick);
   const done = () => {
@@ -2344,12 +2341,20 @@ function openLevel() {
     G.pending--;
     G.pending > 0 ? openLevel() : resume();
   };
+  // Sem carta para escolher, a partida segue: parar aqui soltaria o direcional.
   if (!choices.length) {
     G.coins += 5;
+    if (soulPick) G.soulPicks--;
+    G.pending--;
+    chord([440, 554, 659], 0.2);
     toast('Todos os arcanos no máximo: +5 moedas');
-    done();
+    if (G.pending > 0) openLevel();
+    else if (state === 'level') resume();
     return;
   }
+  state = 'level';
+  hideCtx();
+  chord([440, 554, 659], 0.2);
   screen(
     `<h2>${soulPick ? 'Carta da alma' : 'Escolha um arcano'}</h2><p>Nível ${G.lvl} · arcanos ${Object.keys(G.cards).length}/${rules.ARCANA_SLOTS} · toque numa carta para ler</p>
     <div class="fan">${choices

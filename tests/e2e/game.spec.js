@@ -158,6 +158,22 @@ test('o arcano mostra com o que combina e só vale ao aceitar', async ({ page })
   expect(await page.evaluate((card) => window.arcana.run.cards[card], id)).toBe(1);
 });
 
+test('subir de nível sem arcano disponível não para a partida', async ({ page }) => {
+  await startRun(page);
+  const after = await page.evaluate(async () => {
+    const game = window.arcana;
+    const { ARCANA_SLOTS, maxLevel } = await import('/src/rules.js');
+    const { CARDS } = await import('/src/data.js');
+    for (const id of Object.keys(CARDS).slice(0, ARCANA_SLOTS))
+      game.run.cards[id] = maxLevel(id, false);
+    const coins = game.run.coins;
+    game.run.pending = 2;
+    game.openLevel();
+    return { state: game.state, pending: game.run.pending, gained: game.run.coins - coins };
+  });
+  expect(after).toEqual({ state: 'play', pending: 0, gained: 10 });
+});
+
 test('o grimório lista todos os combos', async ({ page }) => {
   await page.getByRole('button', { name: 'Grimório' }).tap();
   await expect(page.locator('.combo')).toHaveCount(16);
