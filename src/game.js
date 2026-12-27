@@ -59,6 +59,8 @@ import { SHOTS, shotGeo } from './shots.js';
 import { createHero, createShow } from './puppet.js';
 import { createBoss, RIGGED } from './rigs.js';
 import { glow, setOutline } from './looks.js';
+import { guia, pix } from './pixels.js';
+import { coins, head, tile, toggle } from './ui.js';
 import { apiUrl, fetchScores, historyUrl, sendRun, sendScore } from './online.js';
 import { createMonitor, decideLite, perf } from './perf.js';
 import { attempt, report, watchErrors } from './report.js';
@@ -82,7 +84,7 @@ import {
 } from './maps.js';
 import { initMusic, playTrack, refreshMusic } from './music.js';
 import { STEPS, isReading, nextStep } from './tutorial.js';
-import { icon, flag } from './icons.js';
+import { flag } from './icons.js';
 import {
   CREDITS,
   HOW_TO,
@@ -630,13 +632,12 @@ function ctxButton(id, label, show, fn) {
 }
 const herbTotal = () => Object.values(G.herbs).reduce((a, b) => a + b, 0);
 const clock = (t) => `${(t / 60) | 0}:${String((t % 60) | 0).padStart(2, '0')}`;
-const RING = 2 * Math.PI * 30;
 const setText = (id, text) => {
   if ($(id).textContent !== text) $(id).textContent = text;
 };
 function hud() {
   const hp = Math.max(0, G.hp) / G.s.hp;
-  $('hpring').style.strokeDasharray = `${RING * hp} ${RING}`;
+  $('hpring').style.strokeDasharray = `${100 * hp} 100`;
   setText('lvl', String(G.lvl));
   setText('clock', clock(G.t));
   setText('kills', `✦ ${G.kills}`);
@@ -1897,16 +1898,14 @@ function hideCtx() {
 function news() {
   save.seen = VERSION;
   persist();
-  screen(`<h2>Novidades</h2>
+  screen(`${head('Novidades')}
     ${NEWS.map(
       (n) =>
         `<section class="release"><h3>${n.title} <small>v${n.version}</small></h3><ul>${n.items.map((item) => `<li>${item}</li>`).join('')}</ul></section>`,
-    ).join('')}
-    <button data-back>Voltar</button>`);
+    ).join('')}`);
   on('[data-back]', menu);
 }
-const bell =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>';
+const bell = pix('bell', 28);
 function menu() {
   state = 'menu';
   clearRun();
@@ -1948,7 +1947,7 @@ function menu() {
       ['book', 'Grimório'],
       ['gear', 'Ajustes'],
     ]
-      .map(([a, label]) => `<button data-a="${a}">${icon(a)}${label}</button>`)
+      .map(([a, label]) => tile(a, a, label, 36))
       .join('')}</nav>`,
     'menu',
   );
@@ -1985,10 +1984,7 @@ function pickLanguage() {
   on('[data-lang]', (b) => (b.dataset.lang === lang ? close() : setLang(b.dataset.lang)));
 }
 function chooseDestination() {
-  screen(
-    `<h2>Para onde vamos?</h2>${destinationList(save)}<div class="spacer"></div><button class="quiet" data-back>Voltar</button>`,
-    'destinations',
-  );
+  screen(`${head('Para onde vamos?')}${destinationList(save)}`, 'destinations');
   on('[data-map]', (b) => {
     const { map } = b.dataset;
     save.infinite = map === 'inf';
@@ -2006,8 +2002,8 @@ function saveName() {
   return save.name;
 }
 function askName(back) {
-  screen(`<h2>Como te chamam?</h2><p>É o nome que aparece no ranking.${apiUrl() ? ' O ranking é público: prefira um apelido.' : ''}</p>${nameField()}
-    <button class="main" data-a="ok">Guardar nome</button><button data-back>Voltar</button>`);
+  screen(`${head('Como te chamam?')}<p>É o nome que aparece no ranking.${apiUrl() ? ' O ranking é público: prefira um apelido.' : ''}</p>${nameField()}
+    <button class="main" data-a="ok">Guardar nome</button>`);
   on('[data-a]', () => saveName() && back());
   on('[data-back]', () => back());
 }
@@ -2016,7 +2012,7 @@ const rankRows = (scores, board) => {
   const rows = boardOf(scores, board)
     .map(
       (s, i) =>
-        `<li><b>${i + 1}º</b><span>${s.name}<small>${s.won ? 'venceu' : board === INFINITE ? 'resistiu' : 'caiu'} · ${s.kills} espíritos</small></span><em>${clock(s.time)}</em></li>`,
+        `<li class="place${i + 1}"><b>${i + 1}º</b><span>${s.name}<small>${s.won ? 'venceu' : board === INFINITE ? 'resistiu' : 'caiu'} · ${s.kills} espíritos</small></span><em>${clock(s.time)}</em></li>`,
     )
     .join('');
   return rows
@@ -2034,14 +2030,13 @@ const championRows = (scores) => {
 };
 function ranking(board) {
   const tabs = MAPS.map((_, i) => boardOfMap(i + 1)).concat(INFINITE);
-  screen(`<h2>Ranking</h2>
+  screen(`${head('Ranking')}
     <div class="tabs">${tabs.map((t) => `<button data-board="${t}" aria-pressed="${t === board}">${boardName(t)}</button>`).join('')}</div>
     <p>${board === INFINITE ? 'Quem resiste mais tempo fica na frente.' : 'Quem vence mais rápido fica na frente.'}</p>
     <p id="scope">${apiUrl() ? 'Buscando o ranking geral…' : 'Só deste aparelho.'}</p>
     <div id="rows" data-shown="${board}">${rankRows(save.scores, board)}</div>
     <div id="champions">${championRows(save.scores)}</div>
-    <p>${save.wins} vitórias</p>
-    <button data-back>Voltar</button>`);
+    <p>${save.wins} vitórias</p>`);
   on('[data-board]', (b) => ranking(Number(b.dataset.board)));
   on('[data-back]', menu);
   if (!apiUrl()) return;
@@ -2061,17 +2056,16 @@ function ranking(board) {
 }
 const QUALITY = { auto: 'automático', alta: 'bonito', leve: 'leve' };
 function settings(message = '') {
-  const toggle = (label, isOn) => `${label}: <b>${isOn ? 'ligado' : 'desligado'}</b>`;
-  screen(`<h2>Ajustes</h2>
-    <button data-a="music">${toggle('Música', save.music)}</button>
-    <button data-a="mute">${toggle('Efeitos sonoros', !save.mute)}</button>
-    <button data-a="quality">Gráficos: <b>${QUALITY[save.quality]}</b></button>
-    <button data-a="calm">${toggle('Modo aracnofobia', save.calm)}</button>
-    <button data-a="howto">Como jogar</button>
-    <button data-a="tutorial">Rever tutorial</button>
-    <button data-a="code">Código de save</button>
-    <button data-a="credits">Créditos</button>
-    <p aria-live="polite">${message}</p><button data-back>Voltar</button>`);
+  screen(`${head('Ajustes')}
+    <h4>Som</h4>
+    ${toggle('music', 'music', 'Música', save.music)}
+    ${toggle('mute', 'sound', 'Efeitos sonoros', !save.mute)}
+    <h4>Imagem</h4>
+    <button class="row" data-a="quality">${pix('gem', 30)}<span>Gráficos</span><b class="val">${QUALITY[save.quality]}</b></button>
+    ${toggle('calm', 'web', 'Modo aracnofobia', save.calm)}
+    <h4>Ajuda e jogo salvo</h4>
+    <div class="quad">${tile('howto', 'scroll', 'Como jogar')}${tile('tutorial', 'redo', 'Rever tutorial')}${tile('code', 'seal', 'Código de save')}${tile('credits', 'heart', 'Créditos')}</div>
+    <p aria-live="polite">${message}</p>`);
   on('[data-a]', (b) => {
     const a = b.dataset.a;
     if (a === 'music' || a === 'mute') {
@@ -2106,14 +2100,14 @@ function settings(message = '') {
   on('[data-back]', menu);
 }
 function page(title, body, back) {
-  screen(`<h2>${title}</h2>${body}<button data-back>Voltar</button>`);
+  screen(`${head(title)}${body}`);
   on('[data-back]', () => back());
 }
 function saveCode() {
-  screen(`<h2>Código de save</h2><p>O progresso fica salvo neste navegador. Para levar a outro aparelho, copie o código e cole lá.</p>
+  screen(`${head('Código de save')}<p>O progresso fica salvo neste navegador. Para levar a outro aparelho, copie o código e cole lá.</p>
     <textarea id="code" rows="6" aria-label="Código de save" spellcheck="false">${exportCode(save)}</textarea>
     <button class="main" data-a="copy">Copiar meu código</button><button data-a="load">Carregar o código colado</button>
-    <p id="msg" aria-live="polite"></p><button data-back>Voltar</button>`);
+    <p id="msg" aria-live="polite"></p>`);
   on('[data-a]', async (b) => {
     const box = $('code'),
       msg = $('msg');
@@ -2141,12 +2135,11 @@ function saveCode() {
 }
 function chooseChar() {
   screen(
-    `<h2>Quem vai ler as cartas?</h2>` +
+    head('Quem vai ler as cartas?') +
       CHARS.map((c) => {
         const ok = unlocked(c);
         return `<button class="pick" data-id="${c.id}" ${ok ? '' : 'disabled'}><img src="${PORTRAIT[c.id]}" alt="" style="${ok ? '' : 'filter:brightness(0)'}"><span><b>${c.n} · ${c.role}</b><small><b class="weapon">${WEAPONS[c.weapon].n}</b>${ok ? `${WEAPONS[c.weapon].d} ${c.d}` : `Bloqueada: ${c.need[2]} (${Math.min(save[c.need[0]], c.need[1])}/${c.need[1]})`}</small></span></button>`;
-      }).join('') +
-      `<button data-back>Voltar</button>`,
+      }).join(''),
   );
   on('[data-id]', (b) => {
     save.char = b.dataset.id;
@@ -2157,15 +2150,15 @@ function chooseChar() {
 }
 function chooseEnt() {
   screen(
-    `<h2>De quem você é filha ou filho?</h2><button class="pick arc" data-id="random"><span class="gem" style="background:conic-gradient(#4fc3ff,#ff7a3d,#e5483f,#7ddc6f,#4fc3ff)"></span><span><b>Deixar o destino revelar</b><small>Sorteia o orixá e rende +25% de moedas</small></span></button>` +
+    head('De quem você é filha ou filho?') +
+      `<button class="pick arc" data-id="random">${guia(['#4fc3ff', '#ff7a3d', '#e5483f', '#7ddc6f'], 46)}<span><b>Deixar o destino revelar</b><small>Sorteia o orixá e rende +25% de moedas</small></span></button>` +
       ENTITIES.map((e) => {
         const ok = unlocked(e);
         const text = ok
           ? e.d
           : `Bloqueada: ${e.need[2]} (${Math.min(save[e.need[0]], e.need[1])}/${e.need[1]})`;
-        return `<button class="pick" data-id="${e.id}" ${ok ? '' : 'disabled'}><span class="gem" style="background:${ok ? e.c : '#3a3560'}"></span><span><b>${e.n}</b><small>${text}</small></span></button>`;
-      }).join('') +
-      `<button data-back>Voltar</button>`,
+        return `<button class="pick" data-id="${e.id}" ${ok ? '' : 'disabled'}>${guia([ok ? e.c : '#4a4470', ok ? '#f6ecd2' : '#5d5678'], 46)}<span><b>${e.n}</b><small>${text}</small></span></button>`;
+      }).join(''),
   );
   on('[data-id]', (b) => {
     const r = b.dataset.id === 'random';
@@ -2175,16 +2168,21 @@ function chooseEnt() {
   });
   on('[data-back]', chooseChar);
 }
+const ALTAR_ICON = { vigor: 'heart', poder: 'eye', sorte: 'dice', ima: 'magnet' };
 function altar() {
   screen(
-    `<h2>Altar</h2><p>Melhorias permanentes. ✦ ${save.coins} moedas</p>` +
+    head('Altar', coins(save.coins)) +
+      `<p>Melhorias permanentes.</p>` +
       ALTAR.map((a) => {
         const l = save.altar[a.id] || 0,
           cost = a.cost * (l + 1),
           full = l >= a.max;
-        return `<button class="pick" data-id="${a.id}" ${full || save.coins < cost ? 'disabled' : ''}><span class="num">${l}/${a.max}</span><span><b>${a.n}</b><small>${a.d} · ${full ? 'completo' : cost + ' moedas'}</small></span></button>`;
-      }).join('') +
-      `<button data-back>Voltar</button>`,
+        const pips = Array.from(
+          { length: a.max },
+          (_, i) => `<i${i < l ? ' class="on"' : ''}></i>`,
+        );
+        return `<button class="pick upgrade" data-id="${a.id}" ${full || save.coins < cost ? 'disabled' : ''}><span class="badge">${pix(ALTAR_ICON[a.id], 36)}</span><span><b>${a.n}</b><small>${a.d}</small><span class="pips" aria-label="${l}/${a.max}">${pips.join('')}</span></span><em class="${full ? 'done' : ''}">${full ? 'completo' : cost + ' moedas'}</em></button>`;
+      }).join(''),
   );
   on('[data-id]', (b) => {
     const a = ALTAR.find((x) => x.id === b.dataset.id),
@@ -2246,16 +2244,15 @@ function petShop(id = save.pet || PETS[0].id) {
   const row = PETS.map((q) => {
     const lv = save.pets[q.id] || 0;
     return `<button data-pet="${q.id}" class="${lv ? '' : 'locked'}" aria-pressed="${q.id === id}" aria-label="${q.n}">
-      <img src="${PET_PORTRAIT[q.id]}" alt="">${save.pet === q.id ? '<em>✦</em>' : ''}<span>${lv ? `Nível ${lv}` : `${q.cost} moedas`}</span></button>`;
+      <img src="${PET_PORTRAIT[q.id]}" alt="">${lv ? '' : pix('lock', 20)}${save.pet === q.id ? '<em>✦</em>' : ''}<span>${lv ? `Nível ${lv}` : `${q.cost} moedas`}</span></button>`;
   }).join('');
   if (stage?.id !== id) setStage(id);
   screen(
-    `<div class="topbar"><h2>Mascotes</h2><span class="coins">${save.coins} moedas</span></div>
+    `${head('Mascotes', coins(save.coins))}
     <div class="spacer"></div>
     <section class="petcard"><h3>${p.n}</h3><div class="pips">${pips}</div>${now}${next}</section>
     <div class="petrow">${row}</div>
-    <div class="petacts">${use}${buy}</div>
-    <button class="quiet" data-back>Voltar</button>`,
+    <div class="petacts">${use}${buy}</div>`,
     'pets',
   );
   const redraw = () => {
@@ -2289,9 +2286,7 @@ function book(tab = 'combos') {
       ([id, [label]]) => `<button data-tab="${id}" aria-pressed="${id === tab}">${label}</button>`,
     )
     .join('');
-  screen(
-    `<h2>Grimório</h2><div class="tabs">${tabs}</div>${PAGES[tab][1](save.combos)}<button data-back>Voltar</button>`,
-  );
+  screen(`${head('Grimório')}<div class="tabs">${tabs}</div>${PAGES[tab][1](save.combos)}`);
   on('[data-tab]', (b) => book(b.dataset.tab));
   on('[data-back]', menu);
 }
@@ -2413,7 +2408,7 @@ function openBath() {
           .filter((k) => G.herbs[k])
           .map(
             (k) =>
-              `<button data-h="${k}" class="${sel.includes(k) ? 'sel' : ''}">${dot(HERBS[k].c)}${HERBS[k].n} (${left(k)})<br><small>${HERBS[k].d}</small></button>`,
+              `<button class="herb${sel.includes(k) ? ' sel' : ''}" data-h="${k}">${dot(HERBS[k].c)}${HERBS[k].n} (${left(k)})<br><small>${HERBS[k].d}</small></button>`,
           )
           .join('') +
         `</div>${r ? bathPreview(r) : '<p>O efeito aparece aqui.</p>'}<button class="main" data-go ${r ? '' : 'disabled'}>Tomar banho</button>
@@ -2452,8 +2447,8 @@ function pauseGame() {
    }</p>
    ${G.combos.length ? `<p>Combos: ${G.combos.map((c) => c.n).join(', ')}</p>` : ''}
    <button class="main" data-a="go">Continuar</button>
-   <button data-a="outline">Contorno: <b>${looks.outline ? 'ligado' : 'desligado'}</b></button>
-   <button data-a="night">Luz da noite: <b>${looks.night ? 'ligada' : 'desligada'}</b></button>
+   ${toggle('outline', 'gem', 'Contorno', looks.outline)}
+   ${toggle('night', 'altar', 'Luz da noite', looks.night)}
    <button data-a="quit">${G.arena ? 'Sair da arena' : 'Encerrar partida'}</button><div class="spacer"></div>`);
   on('[data-a]', (b) => {
     const a = b.dataset.a;
