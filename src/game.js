@@ -1269,6 +1269,7 @@ function menu() {
     </div>
     <header class="title"><h1>Arcana <span>do Véu</span></h1></header><div class="spacer"></div>
     <button class="main" data-a="play">Atravessar o Véu</button>
+    <button class="quiet" data-a="name">${save.name ? `Jogando como <b>${save.name}</b> · trocar` : 'Escrever meu nome'}</button>
     <nav>${[
       ['rank', 'Ranking'],
       ['altar', 'Altar'],
@@ -1284,6 +1285,7 @@ function menu() {
     if (a === 'play') chooseDestination();
     if (a === 'altar') altar();
     if (a === 'rank') ranking(save.infinite ? INFINITE : boardOfMap(save.map));
+    if (a === 'name') askName(menu);
     if (a === 'news') news();
     if (a === 'book') book();
     if (a === 'gear') settings();
@@ -1346,9 +1348,7 @@ function ranking(board) {
     <div id="rows" data-shown="${board}">${rankRows(save.scores, board)}</div>
     <div id="champions">${championRows(save.scores)}</div>
     <p>${save.wins} vitórias</p>
-    <button class="quiet" data-name>${save.name ? `Jogando como <b>${save.name}</b> · trocar` : 'Escrever meu nome'}</button>
     <button data-back>Voltar</button>`);
-  on('[data-name]', () => askName(() => ranking(board)));
   on('[data-board]', (b) => ranking(Number(b.dataset.board)));
   on('[data-back]', menu);
   if (!apiUrl()) return;
