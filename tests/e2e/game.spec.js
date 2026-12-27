@@ -35,6 +35,8 @@ async function startRun(page, map) {
   await page.locator('[data-id=mare]').tap();
   await expect(page.locator('#screen')).toBeHidden();
   await page.getByRole('button', { name: 'Pular tutorial' }).tap();
+  // A pergunta sobre aranhas tem teste próprio; nos outros já está respondida.
+  await page.evaluate(() => (window.arcana.save.calm = false));
 }
 
 async function openSaveCode(page) {
@@ -572,6 +574,20 @@ test('no teste vem tudo liberado', async ({ page }) => {
   await expect(page.locator('button.pick[disabled], [data-id][disabled]')).toHaveCount(0);
 });
 
+test('antes da Viúva o jogo pergunta sobre aracnofobia', async ({ page }) => {
+  await startRun(page);
+  await page.evaluate(() => {
+    delete window.arcana.save.calm;
+    window.arcana.run.bossN = 2;
+    window.arcana.run.t = 361;
+  });
+  await expect(page.getByRole('heading', { name: 'Aranhas à frente' })).toBeVisible();
+  expect(await page.evaluate(() => Boolean(window.arcana.run.boss))).toBe(false);
+  await page.getByRole('button', { name: /Tenho, deixar/ }).tap();
+  await expect.poll(() => page.evaluate(() => window.arcana.run.boss?.type)).toBe('widow');
+  expect(await page.evaluate(() => window.arcana.save.calm)).toBe(true);
+});
+
 test('os nove chefes aparecem e atacam sem erro', async ({ page }) => {
   await startRun(page);
   for (const map of [1, 2, 3]) {
@@ -692,6 +708,7 @@ test('os golpes de todos os chefes abrem o chão sem erro', async ({ page }) => 
   ];
   for (const name of names) {
     await page.getByRole('button', { name, exact: true }).click();
+    if (name === 'Viúva') await page.getByRole('button', { name: 'Não tenho' }).click();
     // Três golpes seguidos, para passar por todos os ataques.
     await page.evaluate(() => {
       const { run, update } = window.arcana;

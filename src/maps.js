@@ -11,7 +11,7 @@ const plaza = (x, z) => Math.hypot(x, z) < 7;
 export const MAPS = [
   {
     name: 'Mata Sagrada',
-    bosses: ['widow', 'quebranto', 'lua'],
+    bosses: ['quebranto', 'lua', 'widow'],
     mobs: [
       ['brute', 160, 0.09],
       ['olho', 120, 0.08],

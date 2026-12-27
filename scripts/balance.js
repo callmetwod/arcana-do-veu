@@ -32,6 +32,7 @@ async function play({ altar, skill, char = 'celeste' }) {
           cleared: 3,
           ...levels,
           tutorial: true,
+          calm: false,
           mute: true,
           music: false,
           // Libera todo mundo, para medir cada ataque.

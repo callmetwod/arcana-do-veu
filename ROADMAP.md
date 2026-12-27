@@ -7,50 +7,55 @@
 - Grimório com todos os combos, e aviso de combo em cada carta
 - Tutorial da primeira partida
 - Um ataque próprio para cada personagem
-- Ranking geral com quadros por Noite e do modo infinito
+- Ranking geral por mapa e do modo infinito
 - Modo leve para celulares modestos
-- Balanceamento: até 6 arcanos por partida e modo infinito que aperta até vencer qualquer build
 - Modo deitado em 16:9 no PC e no celular
 - Tela de Novidades e barra de versão nos testes
-- Os 22 arcanos maiores, com 16 combos
+- Os 22 arcanos maiores, com 16 combos, e até 9 por partida
 - 3 mapas com 3 fases, inimigos próprios e 9 chefes
+- v1.7: chefes com chegada e jeito de lutar próprios, chão que se destrói, altares, encruzilhadas,
+  cercos, animações em voxel, contorno e luz da noite
+- Arena de testes no endereço de teste
 
-## Agora: mecânicas
+## Em teste
+
+- [ ] Modo aracnofobia: pergunta antes da Viúva do Véu, que passa a ser a última chefe da Mata
+      Sagrada
+
+## Próxima leva
+
+- [ ] Mascotes com bônus, desbloqueados com moedas, revendo quanto se ganha e quanto se gasta
+- [ ] Personagem nova: a da oração, com um ataque de poder da fé
+- [ ] Impacto: tremor de tela, partículas nos golpes, vibração e efeitos sonoros melhores
+- [ ] Inglês e espanhol, com escolha de idioma
+- [ ] Publicar em portais de jogos com divisão da receita de anúncios
+
+## Atualização dos novos mapas
+
+- [ ] Fases 4, 5 e 6, cada uma em 3 níveis, com inimigos e chefes novos
+- [ ] Skins para as personagens
+
+## Depois da fase 6
+
+- [ ] Uma fase de chefe gigante, bem mais brutal
+- [ ] Repetir o ciclo: 6 fases e um chefe gigante
+- [ ] Novo ciclo com outro baralho e temática própria, como o baralho cigano (só ideia por
+      enquanto)
+
+## Sem data
 
 - [ ] Arcanos menores (o tarô tem 78 cartas), mantendo o limite por partida
-- [ ] Afinar os 3 mapas e os chefes com o retorno de quem jogar
-
-## Em seguida
-
-- [ ] Mais personagens, entre elas a da oração, com um ataque de poder da fé
 - [ ] Desafio diário
 - [ ] Conquistas
-
-## Depois: acabamento
-
-- [ ] Identidade visual própria: o visual está simples. Variações em `lab/animacoes.html`
-      (peças com mola, roda girando, morte em cubinhos, contorno, luz da noite), a escolher,
-      sem deixar o jogo pesado
-- [ ] Mascotes (gato, coruja, cobra): decidir como entram. Ideias: só enfeite, como as skins,
-      ou um pequeno bônus cada (o gato busca itens, a coruja avisa perigo, a cobra envenena)
-- [ ] Impacto: tremor de tela, partículas nos golpes e vibração
-- [ ] Efeitos sonoros melhores
-- [ ] Skins para as personagens
 - [ ] Mais banhos
-- [ ] Instalar como aplicativo (PWA) e jogar sem internet
+- [ ] Skins pagas (R$ 1 a 3). Antes é preciso um servidor que confirme o pagamento e guarde as
+      compras, porque o progresso salvo no aparelho pode ser editado
+- [ ] Instalar como aplicativo, de preferência só quando der para lançar na Play Store
 - [ ] Dividir `game.js` entre partida e telas
-
-O David achou a teste um pouco fácil (27/12). Medir a taxa de vitória com mais jogadores e
-partidas antes de apertar.
-
-## Ideias em aberto
-
-- **Monetização:** skins a R$ 1, 2 ou 3, como forma de ganhar com o jogo; personagens pagas,
-  talvez (a decidir). Antes disso é preciso um servidor que confirme o pagamento e guarde as
-  compras, porque o progresso salvo no aparelho pode ser editado.
 
 ## Regras de equilíbrio
 
+- Em cada mapa, o primeiro chefe é o mais brando, o segundo é mais forte e o último é o mais forte.
 - O ataque de uma personagem não pode ser copiado por arcano.
 - Build é escolha: poucas vagas, para não dar para ter tudo.
 - Nenhuma build pode ser imortal.

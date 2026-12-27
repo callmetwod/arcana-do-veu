@@ -13,6 +13,7 @@ export const NEWS = [
       'Os chefes destroem o chão de verdade e cada um luta do seu jeito: teias, raízes, fogo, veneno, teleporte',
       'Cada chefe tem a sua própria chegada, e aranhas e moscas se mexem como bichos',
       'Arena de testes no endereço de teste',
+      'A Viúva do Véu agora é a última chefe da Mata Sagrada, e há um modo para quem tem aracnofobia',
       'A Praga cresceu e ficou mais dura, e as hordas chegam de longe',
       'Cura e defesa têm limite, e a multidão encostada bate mais forte',
       'Banhar uma alma dá duas cartas, uma delas a carta da alma',
