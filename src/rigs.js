@@ -394,6 +394,7 @@ const BOSSES = {
     );
     const upper = group(body, at(head, 0, 1.95), ...arms);
     const root = group(upper, ...legs);
+    root.arms = arms;
     let walk = 0;
     root.tick = (dt, time, { angry, moving }) => {
       if (moving) walk += dt * (angry ? 11 : 6);

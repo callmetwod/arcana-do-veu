@@ -243,6 +243,8 @@ const SCENES = {
       });
       const climb = ease(span(k, 0.5, 0.82));
       body.visible = k >= 0.48;
+      // Só dois braços: os dele aparecem quando as mãos da borda somem.
+      for (const arm of body.arms) arm.visible = k >= 0.82;
       body.position.y = -3.4 * (1 - climb) + Math.sin(climb * Math.PI) * 0.5;
       body.rotation.x = 0.5 * Math.sin(climb * Math.PI);
       if (k > 0.45 && k < 0.8 && Math.random() < 0.3) fx.burst(x, 0.2, z, '#ffb02e', 2, 3);
@@ -362,6 +364,7 @@ export function createIntro(type, { scene, root, body, shadow, fx, dark }) {
     for (const o of props) scene.remove(o);
     props.length = 0;
     body.visible = true;
+    for (const arm of body.arms || []) arm.visible = true;
     body.position.set(0, 0, 0);
     body.scale.setScalar(1);
     body.rotation.x = body.rotation.z = 0;
