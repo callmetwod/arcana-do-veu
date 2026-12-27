@@ -91,10 +91,10 @@ const read = () => {
 
 export const lang = pickLang(read(), globalThis.navigator?.language);
 
-export function nextLang() {
-  const codes = Object.keys(LANGS);
+export function setLang(code) {
+  if (!Object.hasOwn(LANGS, code)) return;
   try {
-    localStorage.setItem(KEY, codes[(codes.indexOf(lang) + 1) % codes.length]);
+    localStorage.setItem(KEY, code);
   } catch {
     return;
   }

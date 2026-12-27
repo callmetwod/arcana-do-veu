@@ -1,5 +1,13 @@
 // O mascote segue quem joga com vida própria: espera, sai atrás e para a um passo.
-export const FOLLOW = { start: 2.1, stop: 1.4, top: 9, leap: 9, rest: 0.6 };
+export const FOLLOW = {
+  start: 2.1,
+  stop: 1.4,
+  top: 9,
+  leap: 9,
+  rest: 0.6,
+  near: 1.1,
+  linger: 0.45,
+};
 // Onde ele se ajeita quando tudo para: ao lado, para o chapéu não escondê-lo.
 const SIDE = { x: 1.4, z: 0.5 };
 
@@ -8,6 +16,7 @@ export function createFollower() {
   let walking = false,
     speed = 0,
     still = 0,
+    hold = 0,
     seen = null;
   return {
     reset() {
@@ -15,10 +24,26 @@ export function createFollower() {
       walking = false;
       speed = 0;
       still = 0;
+      hold = 0;
       seen = null;
     },
     // pos é alterado no lugar; devolve se andou e para onde.
     step(pos, player, dt) {
+      const out = this.walk(pos, player, dt);
+      // Não entra na personagem.
+      const gx = pos.x - player.x,
+        gz = pos.z - player.z,
+        gap = Math.hypot(gx, gz);
+      if (gap < FOLLOW.near) {
+        const push = Math.min(FOLLOW.near - gap, 3 * dt);
+        pos.x += (gap ? gx / gap : 1) * push;
+        pos.z += (gap ? gz / gap : 0) * push;
+      }
+      // Um passo curto não interrompe o andar: senão quem voa fica subindo e descendo.
+      hold = out.moving ? FOLLOW.linger : Math.max(0, hold - dt);
+      return { ...out, moving: hold > 0 };
+    },
+    walk(pos, player, dt) {
       const gap = Math.hypot(player.x - pos.x, player.z - pos.z);
       if (gap > FOLLOW.leap) {
         this.reset();

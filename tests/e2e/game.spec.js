@@ -15,10 +15,8 @@ test.beforeEach(async ({ page }) => {
   await open(page);
 });
 
-const enter = (page) => page.getByRole('button', { name: 'Toque para começar' }).tap();
 async function open(page) {
   await page.goto('/?test');
-  await enter(page);
 }
 
 test.afterEach(() => expect(errors).toEqual([]));
@@ -104,14 +102,12 @@ test('o progresso sobrevive a recarregar e viaja por código', async ({ page }) 
   expect(coins).toBeGreaterThanOrEqual(50);
 
   await page.reload();
-  await enter(page);
   expect(await page.evaluate(() => window.arcana.save.coins)).toBe(coins);
 
   await openSaveCode(page);
   const code = await page.locator('#code').inputValue();
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await enter(page);
   await openSaveCode(page);
   await page.locator('#code').fill(code);
   await page.getByRole('button', { name: 'Carregar o código colado' }).tap();
@@ -209,6 +205,7 @@ test('a vitória e a derrota têm telas diferentes', async ({ page }) => {
 });
 
 test('a música começa no primeiro toque', async ({ page }) => {
+  await page.locator('header.title').tap();
   await expect
     .poll(() =>
       page.evaluate(() =>
@@ -236,7 +233,6 @@ test('cada personagem ataca de um jeito e causa dano', async ({ page }) => {
   });
   for (const id of HERO_IDS) {
     await page.reload();
-    await enter(page);
     await play(page);
     await page.locator(`[data-id=${id}]`).tap();
     await page.locator('[data-id=mare]').tap();
@@ -440,7 +436,6 @@ test('no celular, a tela de morte sempre mostra como sair da partida', async ({ 
     ),
   );
   await page.reload();
-  await page.getByRole('button', { name: 'Toque para começar' }).tap();
   await page.locator('[data-a=play]').tap();
   await page.locator('[data-map="1"]').tap();
   await page.locator('[data-id=celeste]').tap();
@@ -468,7 +463,6 @@ test('se algo falhar ao encerrar, a partida termina e o erro aparece', async ({ 
     localStorage.setItem('arcana-veu-v1', JSON.stringify({ tutorial: true, name: 'Bia' })),
   );
   await page.reload();
-  await page.getByRole('button', { name: 'Toque para começar' }).click();
   await page.locator('[data-a=play]').click();
   await page.locator('[data-map="1"]').click();
   await page.locator('[data-id=celeste]').click();
@@ -489,7 +483,6 @@ test('dois dados do Nico ainda acertam o alvo', async ({ page }) => {
     localStorage.setItem('arcana-veu-v1', JSON.stringify({ tutorial: true, kills: 1500 })),
   );
   await page.reload();
-  await page.getByRole('button', { name: 'Toque para começar' }).click();
   await page.locator('[data-a=play]').click();
   await page.locator('[data-map="1"]').click();
   await page.locator('[data-id=nico]').click();
@@ -518,7 +511,6 @@ test('deitado, o jogo ocupa 16:9 e a barra de teste mostra a versão', async ({ 
   await expect(page.locator('#testbar')).toContainText('TESTE · v');
   const box = await page.locator('#app').boundingBox();
   expect(box.width / box.height).toBeCloseTo(16 / 9, 1);
-  await page.getByRole('button', { name: 'Toque para começar' }).click();
   await page.locator('[data-a=news]').click();
   await expect(page.getByRole('heading', { name: 'Novidades' })).toBeVisible();
 });
@@ -567,7 +559,6 @@ test('mapas e infinito começam fechados e dizem como abrir', async ({ page }) =
 
 test('no teste vem tudo liberado', async ({ page }) => {
   await page.goto('/?test&teste');
-  await page.getByRole('button', { name: 'Toque para começar' }).click();
   await page.getByRole('button', { name: 'Atravessar o Véu' }).click();
   await expect(page.locator('.dest.locked')).toHaveCount(0);
   await page.locator('[data-map="2"]').click();
@@ -650,7 +641,6 @@ test('a arena deixa escolher chefe, cartomante e cartas sem mexer no save', asyn
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?test&teste');
-  await page.getByRole('button', { name: 'Toque para começar' }).click();
   await page.getByRole('button', { name: 'Arena de testes' }).click();
   await page.getByRole('button', { name: 'Vó Zulmira' }).click();
   await page.getByRole('button', { name: 'Mais O Louco' }).click();
@@ -693,7 +683,6 @@ test('os golpes de todos os chefes abrem o chão sem erro', async ({ page }) => 
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/?test&teste');
-  await page.getByRole('button', { name: 'Toque para começar' }).click();
   await page.getByRole('button', { name: 'Arena de testes' }).click();
   const names = [
     'Viúva',
@@ -729,7 +718,6 @@ test('em inglês, as telas do menu não mostram frases em português', async ({ 
   });
   const page = await context.newPage();
   await page.goto('/?test');
-  await page.getByRole('button', { name: 'Tap to start' }).click();
   await expect(page.getByRole('button', { name: 'Cross the Veil' })).toBeVisible();
   await page.locator('[data-a=pets]').click();
   await expect(page.locator('[data-pet]')).toHaveCount(4);
@@ -738,7 +726,15 @@ test('em inglês, as telas do menu não mostram frases em português', async ({ 
   await page.locator('[data-back]').click();
   await expect(page.getByRole('button', { name: 'Language: English' })).toBeVisible();
   await page.locator('[data-a=lang]').click();
-  await page.getByRole('button', { name: 'Toca para empezar' }).click();
+  await page.getByRole('button', { name: 'Español' }).click();
   await expect(page.getByRole('button', { name: 'Cruzar el Velo' })).toBeVisible();
   await context.close();
+});
+
+test('a bandeirinha abre a escolha de idioma', async ({ page }) => {
+  await page.locator('[data-a=lang]').tap();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByRole('button')).toHaveCount(4);
+  await sheet.getByRole('button', { name: 'Fechar' }).tap();
+  await expect(sheet).toHaveCount(0);
 });

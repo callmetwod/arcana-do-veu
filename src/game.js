@@ -64,7 +64,7 @@ import { createMonitor, decideLite, perf } from './perf.js';
 import { attempt, report, watchErrors } from './report.js';
 import { BUILD, PREVIOUS, VERSION } from './version.js';
 import { NEWS } from './news.js';
-import { LANGS, lang, nextLang, translatePage } from './i18n.js';
+import { LANGS, lang, setLang, translatePage } from './i18n.js';
 import { createFollower } from './follow.js';
 import { PETS, createPetModel, petById, petPower, petPrice } from './pets.js';
 import { TESTING } from './env.js';
@@ -82,7 +82,7 @@ import {
 } from './maps.js';
 import { initMusic, playTrack, refreshMusic } from './music.js';
 import { STEPS, isReading, nextStep } from './tutorial.js';
-import { icon, moonArc, flag } from './icons.js';
+import { icon, flag } from './icons.js';
 import {
   CREDITS,
   HOW_TO,
@@ -289,6 +289,16 @@ function setPet() {
   pet = { id: save.pet, level, m, body, cool: 3, goal: null, follow: createFollower() };
 }
 const petHas = (id) => (pet?.id === id ? petPower(id, pet.level) : 0);
+// O bote da cobra: dano na hora e veneno por alguns segundos.
+function bite(e) {
+  const { x, z } = e.m.position;
+  e.burn = 3;
+  e.burnD = 8 + 4 * pet.level;
+  e.venom = true;
+  burst(x, 1, z, '#9be05a', 16, 3);
+  beep(180, 0.1, 'sawtooth', 0.05, -90);
+  damage(e, 10 + 6 * pet.level, '#9be05a');
+}
 function petTick(dt, time) {
   if (!pet) return;
   const at = pet.m.position,
@@ -302,24 +312,37 @@ function petTick(dt, time) {
     if (far[0]) pet.goal = far[0];
     else pet.cool = 0.5;
   }
-  if (pet.id === 'cobra' && pet.cool <= 0) {
+  if (pet.id === 'cobra' && !pet.prey && pet.cool <= 0) {
     let near = null,
       best = 6;
     for (const e of enemies) {
       const d = e.hp > 0 ? e.m.position.distanceTo(p) : Infinity;
       if (d < best) [near, best] = [e, d];
     }
-    if (near) {
-      near.burn = 3;
-      near.burnD = 8 + 4 * pet.level;
-      burst(near.m.position.x, 1, near.m.position.z, '#9be05a', 8, 2);
-      pet.cool = petHas('cobra');
-    } else pet.cool = 0.5;
+    if (near) pet.prey = near;
+    else pet.cool = 0.5;
   }
-  // Segue com folga; o gato sai atrás do item e volta com ele.
+  // Segue com folga; o gato busca o item e a cobra vai até o inimigo dar o bote.
   let moving, heading;
   if (pet.goal && !drops.includes(pet.goal)) pet.goal = null;
-  if (pet.goal) {
+  if (pet.prey && (pet.prey.hp <= 0 || !enemies.includes(pet.prey))) pet.prey = null;
+  if (pet.prey) {
+    const to = pet.prey.m.position,
+      dx = to.x - at.x,
+      dz = to.z - at.z,
+      dist = Math.hypot(dx, dz) || 1,
+      step = Math.min(dist, 11 * dt);
+    at.x += (dx / dist) * step;
+    at.z += (dz / dist) * step;
+    moving = true;
+    heading = Math.atan2(dx, dz);
+    if (dist < 0.7) {
+      bite(pet.prey);
+      pet.prey = null;
+      pet.cool = petHas('cobra');
+      pet.follow.reset();
+    }
+  } else if (pet.goal) {
     const to = pet.goal.m.position,
       dx = to.x - at.x,
       dz = to.z - at.z,
@@ -343,6 +366,8 @@ function petTick(dt, time) {
       Math.cos(heading - pet.m.rotation.y),
     );
     pet.m.rotation.y += turn * Math.min(1, dt * 10);
+    // A coruja mostra sempre o rosto: de perfil ela vira um bloco.
+    if (pet.id === 'coruja') pet.m.rotation.y = Math.max(-0.75, Math.min(0.75, pet.m.rotation.y));
   }
   pet.body.tick(time, moving);
 }
@@ -1589,8 +1614,8 @@ function update(dt) {
       e.tick = (e.tick || 0) + dt;
       if (e.tick > 0.5) {
         e.tick = 0;
-        damage(e, e.burnD * 0.5, '#ff8a3d');
-        burst(q.x, 1, q.z, '#ff7a3d', 2, 1);
+        damage(e, e.burnD * 0.5, e.venom ? '#9be05a' : '#ff8a3d');
+        burst(q.x, 1, q.z, e.venom ? '#9be05a' : '#ff7a3d', e.venom ? 4 : 2, 1);
         if (e.hp <= 0) continue;
       }
     }
@@ -1932,10 +1957,28 @@ function menu() {
     if (a === 'rank') ranking(save.infinite ? INFINITE : boardOfMap(save.map));
     if (a === 'name') askName(menu);
     if (a === 'news') news();
-    if (a === 'lang') nextLang();
+    if (a === 'lang') pickLanguage();
     if (a === 'book') book();
     if (a === 'gear') settings();
   });
+}
+// Janela por cima do menu, com os três idiomas.
+function pickLanguage() {
+  const options = Object.entries(LANGS)
+    .map(
+      ([code, name]) =>
+        `<button data-lang="${code}" aria-pressed="${code === lang}" lang="${code}">${flag(code)}<span>${name}</span></button>`,
+    )
+    .join('');
+  $('screen').insertAdjacentHTML(
+    'beforeend',
+    `<div class="modal"><div class="sheet" role="dialog" aria-modal="true" aria-label="Idioma"><h3>Idioma</h3>${options}<button class="quiet" data-close>Fechar</button></div></div>`,
+  );
+  const modal = $('screen').querySelector('.modal');
+  const close = () => modal.remove();
+  modal.onclick = (e) => e.target === modal && close();
+  on('[data-close]', close);
+  on('[data-lang]', (b) => (b.dataset.lang === lang ? close() : setLang(b.dataset.lang)));
 }
 function chooseDestination() {
   screen(
@@ -2554,18 +2597,8 @@ function showEnd(won) {
   });
 }
 
-// Tela de entrada: o navegador só libera a música depois de um toque.
-function welcome() {
-  menu();
-  screen(
-    `<div class="spacer"></div><header class="title">${moonArc}<h1>Arcana <span>do Véu</span></h1></header>
-    <div class="spacer"></div><button class="main" data-enter>Toque para começar</button>`,
-    'menu',
-  );
-  on('[data-enter]', menu);
-}
 initControls({ canPlay: () => state === 'play', onPause: pauseGame });
-welcome();
+menu();
 requestAnimationFrame(loop);
 
 // Acesso para os testes de navegador: só existe com ?test na URL.

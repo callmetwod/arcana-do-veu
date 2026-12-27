@@ -43,3 +43,26 @@ test('se ficar muito para trás, reaparece perto', () => {
   createFollower().step(pet, { x: 20, z: 0 }, 1 / 60);
   assert.ok(gap(pet, { x: 20, z: 0 }) < FOLLOW.stop);
 });
+
+test('andando devagar não fica parando e voltando', () => {
+  const f = createFollower(),
+    pos = { x: 0, z: 0 },
+    player = { x: 1.3, z: 0 };
+  let last = false,
+    changes = 0;
+  for (let i = 0; i < 600; i++) {
+    player.x += 1.5 / 60;
+    const { moving } = f.step(pos, player, 1 / 60);
+    if (moving !== last) changes++;
+    last = moving;
+  }
+  assert.ok(changes <= 3, `mudou ${changes} vezes`);
+});
+
+test('não entra na personagem', () => {
+  const f = createFollower(),
+    pos = { x: 0.2, z: 0 },
+    player = { x: 0, z: 0 };
+  for (let i = 0; i < 120; i++) f.step(pos, player, 1 / 60);
+  assert.ok(Math.hypot(pos.x, pos.z) >= 1.05);
+});

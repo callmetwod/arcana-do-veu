@@ -2,7 +2,6 @@
 // {0}, {1} são pedaços que mudam (nomes e números).
 export default [
   // Tela inicial e menu
-  ['Toque para começar', 'Tap to start', 'Toca para empezar'],
   ['Arcana', 'Arcana', 'Arcana'],
   ['do Véu', 'of the Veil', 'del Velo'],
   ['Arcana do Véu', 'Arcana of the Veil', 'Arcana del Velo'],
@@ -23,6 +22,8 @@ export default [
   ['Menu', 'Menu', 'Menú'],
   // Destino
   ['Para onde vamos?', 'Where to?', '¿Adónde vamos?'],
+  ['Idioma', 'Language', 'Idioma'],
+  ['Fechar', 'Close', 'Cerrar'],
   ['Toque para entrar', 'Tap to enter', 'Toca para entrar'],
   ['Purificada ✓', 'Purified ✓', 'Purificada ✓'],
   ['Purificado ✓', 'Purified ✓', 'Purificado ✓'],

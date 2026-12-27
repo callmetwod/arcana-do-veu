@@ -1474,3 +1474,42 @@ input#name {
     min-height: 0;
   }
 }
+
+/* escolha de idioma */
+#screen .modal {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  background: rgb(8 9 26 / 0.72);
+}
+#screen .modal .sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(280px, 82vw);
+  padding: 18px;
+  background: var(--panel);
+  border: 1px solid var(--gold);
+  border-radius: 14px;
+}
+#screen .modal h3 {
+  margin: 0 0 4px;
+  color: var(--gold);
+  text-align: center;
+}
+#screen .modal [data-lang] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#screen .modal [data-lang] svg {
+  width: 30px;
+  height: 20px;
+  flex: none;
+}
+#screen .modal [aria-pressed='true'] {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}

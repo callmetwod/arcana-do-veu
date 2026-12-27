@@ -180,8 +180,10 @@ const BUILD = {
         part(
           (v) =>
             v
-              .box(s > 0 ? 0 : -1, -5, -3, 1, 5, 5, dark)
-              .box(s > 0 ? 0 : -1, -7, -3, 1, 2, 3, '#46301f'),
+              .box(s > 0 ? 0 : -1, -4, -3, 1, 4, 5, dark)
+              .box(s > 0 ? 0 : -1, -6, -3, 1, 2, 3, '#46301f')
+              .box(s > 0 ? 0 : -1, -2, -1, 1, 1, 1, face)
+              .box(s > 0 ? 0 : -1, -4, 0, 1, 1, 1, face),
           mat,
         ),
         s * 4 * U,
@@ -374,4 +376,10 @@ const BUILD = {
   },
 };
 
-export const createPetModel = (id, mat, glow) => BUILD[id](mat, glow);
+// Ajuste de tamanho por bicho.
+const SIZE = { corvo: 0.82 };
+export function createPetModel(id, mat, glow) {
+  const body = BUILD[id](mat, glow);
+  body.scale.setScalar(SIZE[id] || 1);
+  return body;
+}

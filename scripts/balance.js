@@ -47,7 +47,6 @@ async function play({ altar, skill, char = 'celeste' }) {
     { altar, map: MAP },
   );
   await page.reload();
-  await page.click('[data-enter]');
   await page.click('[data-a=play]');
   await page.click(`[data-map="${MAP}"]`);
   await page.click(`[data-id=${char}]`);

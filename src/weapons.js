@@ -54,6 +54,7 @@ export function createArsenal(game) {
     const p = e.m.position;
     if (s.burn) {
       e.burn = 3;
+      e.venom = false;
       e.burnD = amount * s.burn;
     }
     if (s.slow) e.slow = 1.5;
