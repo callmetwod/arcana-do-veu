@@ -8,7 +8,7 @@ export const NEWS = [
       'Altares com velas dão bênçãos, e encruzilhadas trazem um guardião que vale uma carta',
       'Antes do último chefe o Véu se rasga',
       'Personagem com passos e chapéu vivo, espíritos que se desmancham em cubos e uma Roda que olha para você',
-      'Na pausa dá para ligar o contorno e a luz da noite',
+      'Contorno e luz da noite vêm ligados, e dá para desligar na pausa',
       'Os nove chefes ganharam animação própria, e cada cartomante faz o seu número no menu, com o objeto dela na mão',
       'Os chefes destroem o chão de verdade e cada um luta do seu jeito: teias, raízes, fogo, veneno, teleporte',
       'Cada chefe tem a sua própria chegada, e aranhas e moscas se mexem como bichos',
