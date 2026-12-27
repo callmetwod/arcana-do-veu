@@ -114,8 +114,82 @@ function updateShards(dt) {
   if (shards.instanceColor) shards.instanceColor.needsUpdate = true;
 }
 
+// O chão quebrado: rachaduras escuras e lascas levantadas, que depois assentam.
+const PIECES = 420;
+const rubble = new THREE.InstancedMesh(
+  new THREE.BoxGeometry(1, 1, 1),
+  new THREE.MeshLambertMaterial(),
+  PIECES,
+);
+rubble.frustumCulled = false;
+rubble.count = 0;
+scene.add(rubble);
+let broken = [];
+const LIFE = 6;
+
+export function breakGround(x, z, radius, color) {
+  const lite = perf.lite;
+  const branches = Math.round((lite ? 3 : 4) + radius);
+  const stone = tint.set(color).getHex();
+  const piece = (data) => broken.push({ t: 0, color: stone, ...data });
+  for (let b = 0; b < branches; b++) {
+    let a = (b / branches) * 6.283 + rand(-0.3, 0.3),
+      px = x,
+      pz = z;
+    // Cada rachadura anda em ziguezague, afinando até a ponta.
+    for (let d = 0; d < radius; d += 0.5) {
+      a += rand(-0.6, 0.6);
+      px += Math.cos(a) * 0.5;
+      pz += Math.sin(a) * 0.5;
+      piece({
+        x: px - Math.cos(a) * 0.25,
+        y: 0.04,
+        z: pz - Math.sin(a) * 0.25,
+        sx: 0.58,
+        sy: 0.04,
+        sz: 0.34 * (1 - d / radius) + 0.08,
+        ry: -a,
+        rx: 0,
+        color: 0x0b0710,
+      });
+      if (Math.random() < (lite ? 0.2 : 0.45))
+        piece({
+          x: px + rand(-0.3, 0.3),
+          y: 0.1,
+          z: pz + rand(-0.3, 0.3),
+          sx: rand(0.26, 0.55),
+          sy: rand(0.16, 0.4),
+          sz: rand(0.26, 0.55),
+          ry: rand(0, 3),
+          rx: rand(-0.5, 0.5),
+        });
+    }
+  }
+  const limit = lite ? 150 : PIECES;
+  if (broken.length > limit) broken.splice(0, broken.length - limit);
+}
+function updateBroken(dt) {
+  broken = broken.filter((q) => (q.t += dt) < LIFE);
+  broken.forEach((q, i) => {
+    // Salta ao quebrar e afunda no fim.
+    const pop = q.sy > 0.05 ? Math.sin(Math.min(1, q.t / 0.3) * Math.PI) * 0.35 : 0;
+    const fade = Math.min(1, LIFE - q.t);
+    dummy.position.set(q.x, q.y * fade + pop, q.z);
+    dummy.rotation.set(q.rx, q.ry, 0);
+    dummy.scale.set(q.sx * fade, q.sy * fade, q.sz * fade);
+    dummy.updateMatrix();
+    rubble.setMatrixAt(i, dummy.matrix);
+    rubble.setColorAt(i, tint.setHex(q.color));
+  });
+  rubble.count = broken.length;
+  rubble.instanceMatrix.needsUpdate = true;
+  if (rubble.instanceColor) rubble.instanceColor.needsUpdate = true;
+  dummy.rotation.set(0, 0, 0);
+}
+
 export function updateFx(dt) {
   updateShards(dt);
+  updateBroken(dt);
   for (const q of parts) {
     q.t += dt;
     const k = q.t / q.life;
@@ -141,6 +215,8 @@ export function clearEffects() {
   texts = [];
   flying = [];
   shards.count = 0;
+  broken = [];
+  rubble.count = 0;
 }
 
 export function drawTexts(project, dt) {

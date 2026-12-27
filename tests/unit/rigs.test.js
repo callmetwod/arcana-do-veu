@@ -90,3 +90,27 @@ for (const ch of CHARS) {
     assert.equal(flicker(hero), 0);
   });
 }
+
+for (const type of RIGGED) {
+  test(`chefe ${type}: a boca não entra nos olhos`, () => {
+    for (const angry of [false, true]) {
+      const boss = createBoss(type, solid, material);
+      for (let i = 1; i <= 90; i++) {
+        boss.tick(1 / 30, i / 30, { angry });
+        boss.updateMatrixWorld(true);
+        const eyes = [];
+        const mouths = [];
+        boss.traverse((o) => {
+          const list = { eye: eyes, mouth: mouths }[o.userData.face];
+          if (list) list.push(new THREE.Box3().setFromObject(o));
+        });
+        for (const mouth of mouths)
+          for (const eye of eyes) {
+            const overX = Math.min(mouth.max.x, eye.max.x) - Math.max(mouth.min.x, eye.min.x);
+            const overY = Math.min(mouth.max.y, eye.max.y) - Math.max(mouth.min.y, eye.min.y);
+            assert.ok(overX <= 0 || overY <= 0, `bravo: ${angry}, quadro ${i}`);
+          }
+      }
+    }
+  });
+}

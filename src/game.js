@@ -20,6 +20,7 @@ import {
   setBiome,
 } from './world.js';
 import {
+  breakGround,
   burst,
   clearEffects,
   shatter,
@@ -58,7 +59,16 @@ import { NEWS } from './news.js';
 import { TESTING } from './env.js';
 import { destinationList, openedNote } from './destination.js';
 import { TYPES, createFoes } from './foes.js';
-import { BOSS_SLOTS, BOSS_TIMES, SIEGE_TIMES, MAPS, bossFor, mapOfArea, pickMob } from './maps.js';
+import {
+  BOSS_SLOTS,
+  BOSS_TIMES,
+  SIEGE_TIMES,
+  MAPS,
+  PHASES,
+  bossFor,
+  mapOfArea,
+  pickMob,
+} from './maps.js';
 import { initMusic, playTrack, refreshMusic } from './music.js';
 import { STEPS, isReading, nextStep } from './tutorial.js';
 import { icon, moonArc } from './icons.js';
@@ -144,7 +154,13 @@ const think = createFoes({
   ring,
   beep,
   player: () => player.position,
+  quake: (x, z, radius) => quake(x, z, radius),
 });
+// O chão da fase racha, com as lascas na cor do caminho para aparecerem.
+function quake(x, z, radius) {
+  breakGround(x, z, radius, PHASES[G.area % PHASES.length].path[0]);
+  G.shake = Math.max(G.shake || 0, 0.12 * radius);
+}
 function clearRun() {
   setBiome((save.map - 1) * 3);
   $('veil').classList.remove('crossing');
@@ -514,7 +530,7 @@ function spawn(type, pos, elite) {
   m.scale.setScalar(size * (elite ? 1.45 : 1));
   if (d.boss && RIGGED.includes(type)) dress(m, createBoss(type, vmat, glowMat));
   setOutline(m.body, looks.outline);
-  const hp = d.hp * scale * night * crush.hp * (elite ? 5 : 1) * (1 + 0.15 * envy);
+  const hp = d.hp * (d.tough || 1) * scale * night * crush.hp * (elite ? 5 : 1) * (1 + 0.15 * envy);
   const e = {
     m,
     type,
@@ -539,6 +555,7 @@ function spawn(type, pos, elite) {
   if (d.boss) {
     scatter();
     G.bossAge = 0;
+    quake(x, z, 4);
   }
   enemies.push(e);
   if (d.boss) {
@@ -553,17 +570,20 @@ function spawn(type, pos, elite) {
   if (elite) toast('Um espírito ancestral carrega um cristal', 2200);
   return e;
 }
+// Longe o bastante para a horda entrar andando na tela.
+const FAR = 11;
 // Uma roda de espíritos se fecha em volta, puxada por um ancestral.
 function siege() {
   const { mobs } = mapOfArea(G.area),
     p = player.position,
     size = 8 + 4 * G.siege;
   for (let i = 0; i < size; i++) {
-    const a = (i / size) * 6.283;
-    spawn(pickMob(mobs, G.t, Math.random()), [
-      Math.max(-ARENA, Math.min(ARENA, p.x + Math.cos(a) * 7)),
-      Math.max(-ARENA, Math.min(ARENA, p.z + Math.sin(a) * 7)),
-    ]);
+    const a = (i / size) * 6.283,
+      x = p.x + Math.cos(a) * FAR,
+      z = p.z + Math.sin(a) * FAR * 1.3,
+      inside = Math.abs(x) < ARENA && Math.abs(z) < ARENA;
+    // Perto da borda do mapa, quem ficaria de fora entra por outro lado, ainda longe.
+    spawn(pickMob(mobs, G.t, Math.random()), inside ? [x, z] : spawnPoint(FAR, FAR + 2));
   }
   spawn('brute', null, true);
   toast('Cerco! Os espíritos fecham o círculo', 2600);
@@ -734,6 +754,7 @@ function updateHazards(dt) {
     if (h.left > 0) continue;
     ring(h.color, h.x, h.z, h.r * 0.6, h.r, 0.3, 0.95);
     burst(h.x, 0.5, h.z, h.color, 10, 2);
+    quake(h.x, h.z, h.r);
     if (Math.hypot(p.x - h.x, p.z - h.z) < h.r) {
       hurt(h.dmg);
       if (h.slow) cling(h.slow, h.hold ? 0.15 : 0.55);
@@ -1079,7 +1100,8 @@ function update(dt) {
       (1.15 * Math.max(0.75, 1.7 - G.t / 300) * (G.boss ? 2.4 : surge ? 0.6 : 1)) /
       (1 + 0.05 * (G.map - 1));
     for (let i = 0; i < n && enemies.length < crowd; i++) {
-      spawn(pickMob(mapOfArea(G.area).mobs, G.t, Math.random()));
+      const mob = pickMob(mapOfArea(G.area).mobs, G.t, Math.random());
+      spawn(mob, surge ? spawnPoint(FAR, FAR + 3) : null);
     }
   }
   if (!G.boss && !G.purify) G.eliteT -= dt;

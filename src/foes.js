@@ -31,14 +31,23 @@ export const TYPES = {
     clings: true,
   },
   diabo: { boss: 'O Diabo Invertido', short: 'Diabo Invertido', sp: 1.5, g: MODEL.diabo },
-  praga: { boss: 'A Praga Rogada', short: 'Praga', sp: 1.3, g: MODEL.praga },
+  praga: {
+    boss: 'A Praga Rogada',
+    short: 'Praga',
+    sp: 1.7,
+    g: MODEL.praga,
+    size: 1.35,
+    // Mais vida que os outros chefes da mesma hora.
+    tough: 1.8,
+  },
   ouro: { boss: 'O Ouro Amaldiçoado', short: 'Ouro Amaldiçoado', sp: 1.4, g: MODEL.ouro },
   roda: { boss: 'A Roda Invertida', short: 'Roda Invertida', sp: 1.5, g: MODEL.roda },
 };
 
-export function createFoes({ shot, summon, hazard, ring, beep, player }) {
+export function createFoes({ shot, summon, hazard, ring, beep, player, quake }) {
   const circle = (q, n, turn, speed, dmg) => {
     for (let i = 0; i < n; i++) shot(q.x, q.z, (i / n) * 6.283 + turn, speed, dmg);
+    quake(q.x, q.z, 2);
   };
   const fan = (e, aim, n, speed, dmg) => {
     for (let i = 0; i < n; i++)
@@ -129,9 +138,18 @@ export function createFoes({ shot, summon, hazard, ring, beep, player }) {
       return 2.4;
     },
     praga(e) {
-      if (e.n % 3 === 0) around(e.m.position, 'wisp', 5);
-      else traps(3, 4, { r: 1.5, warn: 1.1, dmg: 10, color: '#9fe06a' });
-      return 3.2;
+      const q = e.m.position;
+      const pools = (n) => traps(n, 4, { r: 1.6, warn: 1, dmg: 14, slow: 1.5, color: '#9fe06a' });
+      if (e.n % 3 === 0) {
+        around(q, 'wisp', 6);
+        circle(q, 10, e.n * 0.3, 3.2, 12);
+      } else if (e.n % 3 === 1) pools(5);
+      else {
+        circle(q, 16, e.n * 0.3, 3.8, 12);
+        pools(2);
+      }
+      // Ferida, ela se desespera e ataca mais depressa.
+      return e.hp < e.max / 2 ? 1.9 : 2.6;
     },
     ouro(e, aim) {
       if (e.n % 2) fan(e, aim, 7, 4.4, 14);
@@ -162,6 +180,15 @@ export function createFoes({ shot, summon, hazard, ring, beep, player }) {
       q.x += e.dx * 11 * dt;
       q.z += e.dz * 11 * dt;
       sp = 0;
+      // A investida rasga o chão por onde passa e racha tudo onde para.
+      if (e.d.boss) {
+        e.trail = (e.trail || 0) - dt;
+        if (e.dash <= 0) quake(q.x, q.z, 3);
+        else if (e.trail <= 0) {
+          e.trail = 0.14;
+          quake(q.x, q.z, 1.1);
+        }
+      }
     } else if (e.wind > 0) {
       e.wind -= dt;
       sp = 0;
@@ -181,6 +208,8 @@ export function createFoes({ shot, summon, hazard, ring, beep, player }) {
     if (brain) {
       e.n = (e.n || 0) + 1;
       e.cool = brain(e, aim, d);
+      // Todo golpe de chefe bate no chão.
+      if (e.d.boss && !e.wind) quake(q.x, q.z, 2.2);
     }
     return sp;
   };
