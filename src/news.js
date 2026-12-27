@@ -8,7 +8,8 @@ export const NEWS = [
       'Cura e defesa têm limite, e a multidão encostada bate mais forte',
       'Banhar uma alma dá duas cartas, uma delas a carta da alma',
       'O Julgamento traz de volta uma vez só; o nível bônus vem da alma',
-      'O jogo guarda um resumo anônimo de cada partida para equilibrar',
+      'O jogo guarda um resumo de cada partida, com o seu nome de jogo, para equilibrar',
+      'A experiência sobe de forma mais constante: o Banho da Fartura puxa só o que está perto',
     ],
   },
   {

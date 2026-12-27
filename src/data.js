@@ -15,7 +15,7 @@ export const BATHS = {
   // combinações especiais
   'arruda+guine': { n: 'Banho de Descarrego', extra: 'nova', d: 'e expurga tudo ao redor' },
   'alecrim+lavanda': { n: 'Banho do Renovo', extra: 'heal', d: 'e cura mais 25%' },
-  'guine+manjericao': { n: 'Banho da Fartura', extra: 'pull', d: 'e puxa todos os itens do mapa' },
+  'guine+manjericao': { n: 'Banho da Fartura', extra: 'pull', d: 'e puxa os itens por perto' },
   'alecrim+guine': { n: 'Banho da Fúria', extra: 'fury', d: 'e reforça o ataque em +1' },
 };
 

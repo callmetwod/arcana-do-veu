@@ -11,8 +11,9 @@ import {
 import { HISTORY_SIZE, cleanRun } from '../src/history.js';
 
 const SITE = 'https://callmetwod.github.io';
-// O endereço de teste pode ler o ranking, mas só o jogo publicado envia pontos.
-const ORIGINS = [SITE, 'https://raw.githack.com'];
+const TEST_SITE = 'https://raw.githack.com';
+// O endereço de teste lê o ranking e entra no histórico, mas não envia pontos.
+const ORIGINS = [SITE, TEST_SITE];
 // Uma partida dura minutos: envios mais seguidos que isto são abuso.
 const WAIT_MS = 10_000;
 const RESET = 'infinito-regras-2';
@@ -66,13 +67,14 @@ export class Ranking {
     const text = await request.text();
     let run;
     try {
-      run = text.length < 1500 ? cleanRun(JSON.parse(text)) : null;
+      run = text.length < 3000 ? cleanRun(JSON.parse(text)) : null;
     } catch {
       run = null;
     }
     if (!run) return Response.json({ error: 'partida inválida' }, { status: 400 });
     this.recent.set(who, Date.now());
-    runs.push({ at: new Date().toISOString(), ...run });
+    const test = request.headers.get('Origin') !== SITE;
+    runs.push({ at: new Date().toISOString(), test, ...run });
     await this.ctx.storage.put('runs', runs.slice(-HISTORY_SIZE));
     return Response.json({ ok: true });
   }
@@ -125,7 +127,8 @@ export default {
     const { pathname } = new URL(request.url);
     if (!['/scores', '/runs'].includes(pathname) || !['GET', 'POST'].includes(request.method))
       return new Response('Não encontrado', { status: 404, headers: cors });
-    if (request.method === 'POST' && origin !== SITE)
+    const allowed = pathname === '/runs' ? ORIGINS : [SITE];
+    if (request.method === 'POST' && !allowed.includes(origin))
       return new Response('Origem não permitida', { status: 403, headers: cors });
 
     const stub = env.RANKING.get(env.RANKING.idFromName('geral'));

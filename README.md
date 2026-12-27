@@ -50,7 +50,7 @@ npm run check                      # formatação, lint e todos os testes
 | `src/game.js`        | Partida, combate e telas                            |
 | `src/grimoire.js`    | Textos do Grimório e dicas de combo                 |
 | `src/tutorial.js`    | Passos do tutorial                                  |
-| `src/history.js`     | Resumo anônimo das partidas, para o balanceamento   |
+| `src/history.js`     | Resumo das partidas, para o balanceamento           |
 | `src/ranking.js`     | Ranking por mapa e do modo infinito                 |
 | `src/maps.js`        | Mapas, fases, chefes e ondas                        |
 | `src/destination.js` | Tela de escolha do mapa e do Infinito               |

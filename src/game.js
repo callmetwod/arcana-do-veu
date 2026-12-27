@@ -34,7 +34,7 @@ import { $, pickOne, rand } from './utils.js';
 import { beginMarks, endMarks, mark } from './overlay.js';
 import { createArsenal } from './weapons.js';
 import { INFINITE, addScore, boardOf, boardOfMap, champions, cleanName } from './ranking.js';
-import { apiUrl, fetchScores, sendRun, sendScore } from './online.js';
+import { apiUrl, fetchScores, historyUrl, sendRun, sendScore } from './online.js';
 import { createMonitor, decideLite, perf } from './perf.js';
 import { attempt, report, watchErrors } from './report.js';
 import { BUILD, PREVIOUS, VERSION } from './version.js';
@@ -204,6 +204,8 @@ function startRun() {
     herbT: 3,
     soulT: 40,
     leechAt: 0,
+    curve: [],
+    bathLog: [],
     siege: 0,
     eliteT: 50,
     boltT: 2,
@@ -686,6 +688,7 @@ function rise() {
 /* ---------- itens, almas, banhos ---------- */
 const BATH_TIME = 25;
 const BATH_REST = 20; // descanso depois que o efeito acaba
+const PULL_RADIUS = 9;
 const RITUAL = 4; // segundos dentro do círculo para banhar uma alma
 const SOUL_CARDS = 2; // ficar parada no meio dos espíritos tem que valer a pena
 const RITUAL_R = 1.5;
@@ -703,7 +706,9 @@ function dropItem(kind, x, z, v) {
   let id, m;
   if (kind === 'orb') {
     if (drops.length > (perf.lite ? 70 : 140)) {
-      const o = drops.find((d) => d.kind === 'orb');
+      // Junta na gema mais perto de onde caiu, para nenhuma virar um tesouro.
+      const far = (d) => Math.hypot(d.m.position.x - x, d.m.position.z - z);
+      const o = drops.filter((d) => d.kind === 'orb').sort((a, b) => far(a) - far(b))[0];
       if (o) {
         o.v += v;
         return;
@@ -773,6 +778,7 @@ function takeBath(a, b) {
   r.t = BATH_TIME * (1 + G.s.bathTime);
   if (r.extra === 'fury') r.count = 1;
   G.bath = r;
+  G.bathLog.push(r.key);
   G.bathCd = r.t + BATH_REST;
   G.shield = 0;
   G.baths++;
@@ -786,7 +792,9 @@ function takeBath(a, b) {
     areaHit(p.x, p.z, 8, 90 * (1 + G.s.dmg), '#b8ffb0');
     ring('#b8ffb0', p.x, p.z, 1, 8, 0.6);
   }
-  if (r.extra === 'pull') for (const d of drops) d.pull = 1;
+  if (r.extra === 'pull')
+    for (const d of drops)
+      if (Math.hypot(d.m.position.x - p.x, d.m.position.z - p.z) < PULL_RADIUS) d.pull = 1;
   ring(HERBS[a].c, p.x, p.z, 0.3, 3, 0.7);
   ring(HERBS[b].c, p.x, p.z, 0.3, 2, 0.9);
   burst(p.x, 1, p.z, HERBS[b].c, 24, 3);
@@ -846,6 +854,9 @@ function helpSoul() {
 /* ---------- atualização ---------- */
 function update(dt) {
   G.t += dt;
+  // Nível a cada 30 s, para o histórico mostrar onde a subida disparou.
+  if (G.tut === null && G.t >= (G.curve.length + 1) * 30 && G.curve.length < 60)
+    G.curve.push(G.lvl);
   const s = G.s,
     p = player.position;
   let x = stick.x + (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
@@ -1719,6 +1730,9 @@ function endRun(won) {
 // O que vai para o histórico: a build e até onde ela chegou.
 const summary = (won) => ({
   v: VERSION,
+  name: save.name,
+  curve: G.curve,
+  bathLog: G.bathLog.slice(0, 60),
   won,
   map: G.inf ? 0 : G.map,
   time: Math.max(1, Math.floor(G.t)),
@@ -1746,7 +1760,7 @@ function showEnd(won) {
   });
   save.coins += earned;
   save.best = Math.max(save.best, G.t);
-  if (apiUrl() && G.tut === null) sendRun(summary(won));
+  if (historyUrl() && G.tut === null) sendRun(summary(won));
   if (won) {
     save.wins++;
   }

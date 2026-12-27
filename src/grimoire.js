@@ -158,7 +158,7 @@ const BUFFS = {
 const EXTRAS = {
   nova: { now: 'Explosão que fere todos os espíritos próximos' },
   heal: { now: 'Cura mais 25% da vida' },
-  pull: { now: 'Puxa todos os itens do mapa' },
+  pull: { now: 'Puxa os itens por perto' },
   fury: { during: '+1 carta, dado, nuvem ou golpe' },
 };
 const INSTANT = ['heal', 'shield'];

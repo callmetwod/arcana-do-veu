@@ -412,10 +412,10 @@ test('com o servidor configurado, a pontuação vai para o ranking geral', async
   await page.getByRole('button', { name: 'Entrar no ranking' }).tap();
   await expect(page.locator('#placed')).toContainText('2º lugar no ranking geral');
   expect(sent[0].name).toBe('Bia');
-  // O resumo da partida vai para o histórico, sem o nome.
+  // O resumo da partida vai para o histórico.
   await expect.poll(() => runs.length).toBe(1);
   expect(runs[0].char).toBe('celeste');
-  expect(runs[0].name).toBeUndefined();
+  expect(Array.isArray(runs[0].curve)).toBe(true);
   await page.getByRole('button', { name: 'Menu' }).tap();
   await page.getByRole('button', { name: 'Ranking' }).tap();
   await expect(page.locator('#rows')).toContainText('Duda');

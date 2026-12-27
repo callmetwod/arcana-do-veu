@@ -105,7 +105,7 @@ test('os campeões da versão anterior são o 1º de cada quadro', () => {
   assert.deepEqual(champions(scores, ''), []);
 });
 
-test('o histórico guarda a partida sem nome e recusa o que não existe', async () => {
+test('o histórico guarda a partida, marca as de teste e recusa o que não existe', async () => {
   const env = fakeEnv();
   const run = {
     v: '1.6',
@@ -123,11 +123,11 @@ test('o histórico guarda a partida sem nome e recusa o que não existe', async 
     ent: 'mare',
     cards: { julgamento: 4, forca: 5 },
   };
-  const send = (body, ip) =>
+  const send = (body, ip, origin = site) =>
     worker.fetch(
       new Request('https://x.dev/runs', {
         method: 'POST',
-        headers: { Origin: site, 'CF-Connecting-IP': ip },
+        headers: { Origin: origin, 'CF-Connecting-IP': ip },
         body: JSON.stringify(body),
       }),
       env,
@@ -137,5 +137,10 @@ test('o histórico guarda a partida sem nome e recusa o que não existe', async 
   const { runs } = await (await worker.fetch(new Request('https://x.dev/runs'), env)).json();
   assert.equal(runs.length, 1);
   assert.deepEqual(runs[0].cards, run.cards);
-  assert.equal(runs[0].name, undefined);
+  assert.equal(runs[0].name, 'Ana');
+  assert.equal(runs[0].test, false);
+  assert.equal((await send(run, '3', 'https://raw.githack.com')).status, 200);
+  assert.equal((await send(run, '4', 'https://outro.site')).status, 403);
+  const after = await (await worker.fetch(new Request('https://x.dev/runs'), env)).json();
+  assert.equal(after.runs[1].test, true);
 });
