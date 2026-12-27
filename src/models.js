@@ -64,7 +64,7 @@ const FACES = [
     0.7,
   ],
 ];
-function Vox() {
+export function Vox() {
   const m = new Map();
   const api = {
     // caixa centrada em x/z; y cresce para cima

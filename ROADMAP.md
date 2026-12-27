@@ -28,8 +28,11 @@
 
 ## Depois: acabamento
 
-- [ ] Identidade visual própria: um retorno de quem jogou é que o visual está genérico.
-      Buscar referências e propor algo mais único e polido, só com as mecânicas redondas
+- [ ] Identidade visual própria: o visual está simples. Variações em `lab/animacoes.html`
+      (peças com mola, roda girando, morte em cubinhos, contorno, luz da noite), a escolher,
+      sem deixar o jogo pesado
+- [ ] Mascotes (gato, coruja, cobra): decidir como entram. Ideias: só enfeite, como as skins,
+      ou um pequeno bônus cada (o gato busca itens, a coruja avisa perigo, a cobra envenena)
 - [ ] Impacto: tremor de tela, partículas nos golpes e vibração
 - [ ] Efeitos sonoros melhores
 - [ ] Skins para as personagens
@@ -37,7 +40,8 @@
 - [ ] Instalar como aplicativo (PWA) e jogar sem internet
 - [ ] Dividir `game.js` entre partida e telas
 
-A dificuldade está boa por ora; seguir ouvindo quem joga.
+O David achou a teste um pouco fácil (27/12). Medir a taxa de vitória com mais jogadores e
+partidas antes de apertar.
 
 ## Ideias em aberto
 
