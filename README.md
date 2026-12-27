@@ -52,7 +52,7 @@ npm run check                      # formatação, lint e todos os testes
 | `src/tutorial.js`    | Passos do tutorial                                  |
 | `src/ranking.js`     | Ranking por mapa e do modo infinito                 |
 | `src/maps.js`        | Mapas, fases, chefes e ondas                        |
-| `src/mappicker.js`   | Escolha do mapa e do Infinito na tela inicial       |
+| `src/destination.js` | Tela de escolha do mapa e do Infinito               |
 | `src/foes.js`        | Comportamento dos inimigos e chefes                 |
 | `src/online.js`      | Envio e leitura do ranking geral                    |
 | `server/worker.js`   | Servidor do ranking (Cloudflare Worker)             |

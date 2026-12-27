@@ -23,8 +23,14 @@ async function open(page) {
 
 test.afterEach(() => expect(errors).toEqual([]));
 
-async function startRun(page) {
+// Do menu até a escolha da personagem, no primeiro mapa ou no destino pedido.
+async function play(page, map = '1') {
   await page.getByRole('button', { name: 'Atravessar o Véu' }).tap();
+  await page.locator(`[data-map="${map}"]`).tap();
+}
+
+async function startRun(page, map) {
+  await play(page, map);
   await page.locator('[data-id=celeste]').tap();
   await page.locator('[data-id=mare]').tap();
   await expect(page.locator('#screen')).toBeHidden();
@@ -121,7 +127,7 @@ test('sem WebGL, mostra um aviso em vez de tela preta', async ({ page }) => {
 });
 
 test('o tutorial avança conforme o jogador aprende', async ({ page }) => {
-  await page.getByRole('button', { name: 'Atravessar o Véu' }).tap();
+  await play(page);
   await page.locator('[data-id=celeste]').tap();
   await page.locator('[data-id=mare]').tap();
   const coach = page.locator('#coach');
@@ -211,7 +217,7 @@ test('a música começa no primeiro toque', async ({ page }) => {
 });
 
 test('bênçãos começam trancadas e a vitória libera uma', async ({ page }) => {
-  await page.getByRole('button', { name: 'Atravessar o Véu' }).tap();
+  await play(page);
   await page.locator('[data-id=celeste]').tap();
   await expect(page.locator('[data-id=trovao]')).toBeDisabled();
   await page.locator('[data-id=mare]').tap();
@@ -229,7 +235,7 @@ test('cada personagem ataca de um jeito e causa dano', async ({ page }) => {
   for (const id of HERO_IDS) {
     await page.reload();
     await enter(page);
-    await page.getByRole('button', { name: 'Atravessar o Véu' }).tap();
+    await play(page);
     await page.locator(`[data-id=${id}]`).tap();
     await page.locator('[data-id=mare]').tap();
     const kills = await page.evaluate(() => {
@@ -358,10 +364,7 @@ test('no modo infinito os chefes voltam e não há vitória', async ({ page }) =
   await page.evaluate(() => {
     window.arcana.save.cleared = 3;
   });
-  await page.getByRole('button', { name: 'Ajustes' }).tap();
-  await page.getByRole('button', { name: 'Voltar' }).tap();
-  await page.getByRole('button', { name: 'Infinito', exact: true }).tap();
-  await startRun(page);
+  await startRun(page, 'inf');
   const result = await page.evaluate(() => {
     const game = window.arcana;
     const run = game.run;
@@ -431,6 +434,7 @@ test('no celular, a tela de morte sempre mostra como sair da partida', async ({ 
   await page.reload();
   await page.getByRole('button', { name: 'Toque para começar' }).tap();
   await page.locator('[data-a=play]').tap();
+  await page.locator('[data-map="1"]').tap();
   await page.locator('[data-id=celeste]').tap();
   await page.locator('[data-id=mare]').tap();
   await page.evaluate(() => {
@@ -458,6 +462,7 @@ test('se algo falhar ao encerrar, a partida termina e o erro aparece', async ({ 
   await page.reload();
   await page.getByRole('button', { name: 'Toque para começar' }).click();
   await page.locator('[data-a=play]').click();
+  await page.locator('[data-map="1"]').click();
   await page.locator('[data-id=celeste]').click();
   await page.locator('[data-id=mare]').click();
   await page.evaluate(() => {
@@ -478,6 +483,7 @@ test('dois dados do Nico ainda acertam o alvo', async ({ page }) => {
   await page.reload();
   await page.getByRole('button', { name: 'Toque para começar' }).click();
   await page.locator('[data-a=play]').click();
+  await page.locator('[data-map="1"]').click();
   await page.locator('[data-id=nico]').click();
   await page.locator('[data-id=mare]').click();
   const damaged = await page.evaluate(() => {
@@ -541,22 +547,22 @@ test('vencer o primeiro chefe leva à próxima fase', async ({ page }) => {
   await expect(page.locator('#toast')).toContainText('Cachoeira');
 });
 
-test('mapas e infinito começam fechados e avisam como abrir', async ({ page }) => {
-  await expect(page.locator('.maps .locked')).toHaveCount(3);
-  await page.locator('[data-map="2"]').click();
-  await expect(page.locator('#mapnote')).toContainText('Vença a Mata Sagrada');
-  await page.locator('[data-map=inf]').click();
-  await expect(page.locator('#mapnote')).toContainText('três mapas');
-  await expect(page.locator('[data-map="1"]')).toHaveAttribute('aria-pressed', 'true');
+test('mapas e infinito começam fechados e dizem como abrir', async ({ page }) => {
+  await page.getByRole('button', { name: 'Atravessar o Véu' }).tap();
+  await expect(page.locator('.dest.locked')).toHaveCount(3);
+  await expect(page.locator('[data-map="2"]')).toContainText('Vença a Mata');
+  await expect(page.locator('[data-map=inf]')).toContainText('Vença os 3 mapas');
+  await expect(page.locator('[data-map=inf]')).toBeDisabled();
+  await page.getByRole('button', { name: 'Voltar' }).tap();
+  await expect(page.locator('#screen.menu')).toBeVisible();
 });
 
 test('no teste vem tudo liberado', async ({ page }) => {
   await page.goto('/?test&teste');
   await page.getByRole('button', { name: 'Toque para começar' }).click();
-  await page.locator('[data-map="2"]').click();
-  await expect(page.locator('#mapnote')).toContainText('Cemitério das Almas');
-  await expect(page.locator('.maps .locked')).toHaveCount(0);
   await page.getByRole('button', { name: 'Atravessar o Véu' }).click();
+  await expect(page.locator('.dest.locked')).toHaveCount(0);
+  await page.locator('[data-map="2"]').click();
   await expect(page.locator('button.pick[disabled], [data-id][disabled]')).toHaveCount(0);
 });
 

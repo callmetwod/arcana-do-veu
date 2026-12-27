@@ -14,7 +14,7 @@ export const NEWS = [
       'Xangô agora é o fogo e Iansã é o raio',
       'Tela dos arcanos arrumada no computador',
       'Trilha sonora renovada',
-      'Novo jeito de escolher o mapa na tela inicial',
+      'Menu mais limpo: o mapa agora é escolhido depois de tocar em Atravessar o Véu',
       'Os mapas recomeçam: cada um abre ao vencer o anterior, e o Infinito depois dos três',
     ],
   },

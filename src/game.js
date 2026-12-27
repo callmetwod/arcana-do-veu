@@ -40,7 +40,7 @@ import { attempt, report, watchErrors } from './report.js';
 import { BUILD, PREVIOUS, VERSION } from './version.js';
 import { NEWS } from './news.js';
 import { TESTING } from './env.js';
-import { lockedNote, mapPicker, openedNote } from './mappicker.js';
+import { destinationList, openedNote } from './destination.js';
 import { TYPES, createFoes } from './foes.js';
 import { BOSS_SLOTS, BOSS_TIMES, MAPS, bossFor, mapOfArea, pickMob } from './maps.js';
 import { initMusic, playTrack, refreshMusic } from './music.js';
@@ -1244,6 +1244,8 @@ function news() {
     <button data-back>Voltar</button>`);
   on('[data-back]', menu);
 }
+const bell =
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>';
 function menu() {
   state = 'menu';
   clearRun();
@@ -1261,10 +1263,12 @@ function menu() {
   );
   menuHero.scale.setScalar(1.5);
   screen(
-    `<header class="title">${moonArc}<h1>Arcana <span>do Véu</span></h1></header><div class="spacer"></div>
+    `<div class="topbar">
+      <span class="coins">${save.coins} moedas</span>
+      <button class="bell" data-a="news" aria-label="Novidades">${bell}${save.seen === VERSION ? '' : '<i></i>'}</button>
+    </div>
+    <header class="title"><h1>Arcana <span>do Véu</span></h1></header><div class="spacer"></div>
     <button class="main" data-a="play">Atravessar o Véu</button>
-    ${mapPicker(save)}
-    <button class="quiet" data-a="name">${save.name ? `Jogando como <b>${save.name}</b> · trocar` : 'Escrever meu nome'}</button>
     <nav>${[
       ['rank', 'Ranking'],
       ['altar', 'Altar'],
@@ -1272,32 +1276,32 @@ function menu() {
       ['gear', 'Ajustes'],
     ]
       .map(([a, label]) => `<button data-a="${a}">${icon(a)}${label}</button>`)
-      .join('')}</nav>
-    <button class="quiet news" data-a="news">Novidades · v${VERSION}${save.seen === VERSION ? '' : ' <i aria-label="novo"></i>'}</button>
-    <p class="wallet">${save.coins} moedas · ${save.wins} vitórias</p>`,
+      .join('')}</nav>`,
     'menu',
   );
   on('[data-a]', (b) => {
     const a = b.dataset.a;
-    if (a === 'play') chooseChar();
+    if (a === 'play') chooseDestination();
     if (a === 'altar') altar();
     if (a === 'rank') ranking(save.infinite ? INFINITE : boardOfMap(save.map));
-    if (a === 'name') askName(menu);
     if (a === 'news') news();
     if (a === 'book') book();
     if (a === 'gear') settings();
   });
+}
+function chooseDestination() {
+  screen(
+    `<h2>Para onde vamos?</h2>${destinationList(save)}<div class="spacer"></div><button class="quiet" data-back>Voltar</button>`,
+    'destinations',
+  );
   on('[data-map]', (b) => {
     const { map } = b.dataset;
-    if (b.classList.contains('locked')) {
-      $('mapnote').textContent = lockedNote(map);
-      return;
-    }
     save.infinite = map === 'inf';
     if (!save.infinite) save.map = Number(map);
     persist();
-    menu();
+    chooseChar();
   });
+  on('[data-back]', menu);
 }
 const nameField = () =>
   `<input id="name" maxlength="12" value="${save.name}" placeholder="Seu nome" aria-label="Seu nome" autocomplete="off">`;
@@ -1341,7 +1345,10 @@ function ranking(board) {
     <p id="scope">${apiUrl() ? 'Buscando o ranking geral…' : 'Só deste aparelho.'}</p>
     <div id="rows" data-shown="${board}">${rankRows(save.scores, board)}</div>
     <div id="champions">${championRows(save.scores)}</div>
+    <p>${save.wins} vitórias</p>
+    <button class="quiet" data-name>${save.name ? `Jogando como <b>${save.name}</b> · trocar` : 'Escrever meu nome'}</button>
     <button data-back>Voltar</button>`);
+  on('[data-name]', () => askName(() => ranking(board)));
   on('[data-board]', (b) => ranking(Number(b.dataset.board)));
   on('[data-back]', menu);
   if (!apiUrl()) return;
@@ -1447,7 +1454,7 @@ function chooseChar() {
     persist();
     chooseEnt();
   });
-  on('[data-back]', menu);
+  on('[data-back]', chooseDestination);
 }
 function chooseEnt() {
   screen(
