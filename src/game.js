@@ -204,13 +204,13 @@ function clearRun() {
   }
 }
 
-// Contorno e noite ficam ligados no teste e desligados no jogo publicado, até aprovar.
+// Contorno e noite vêm ligados; no modo leve ficam de fora para não pesar.
 const looks = {
   get outline() {
-    return (save.outline ?? TESTING) && !perf.lite;
+    return (save.outline ?? true) && !perf.lite;
   },
   get night() {
-    return save.night ?? TESTING;
+    return save.night ?? !perf.lite;
   },
 };
 // Troca o corpo do ator por um boneco de várias peças.
