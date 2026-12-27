@@ -1,3 +1,7 @@
+import { RIGGED } from '../../src/rigs.js';
+import { TYPES } from '../../src/foes.js';
+import { mobPose } from '../../src/anim.js';
+import { surging } from '../../src/places.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CARDS, CHARS, COMBOS, ENTITIES, HERBS } from '../../src/data.js';
@@ -30,7 +34,7 @@ test('vida mínima e armadura máxima são respeitadas', () => {
     entity: { fx: {} },
   });
   assert.equal(stats.hp, 30);
-  assert.equal(stats.armor, 0.6);
+  assert.equal(stats.armor, 0.5);
 });
 
 test('todas as combinações de ervas geram um banho válido', () => {
@@ -75,7 +79,7 @@ test('recompensa considera vitória, sorte e noite', () => {
   assert.equal(rules.runReward({ ...base, map: 2 }), 26);
 });
 
-test('com os 6 arcanos escolhidos, só vêm melhorias deles', () => {
+test('com todos os arcanos escolhidos, só vêm melhorias deles', () => {
   const cards = Object.fromEntries(
     Object.keys(CARDS)
       .slice(0, rules.ARCANA_SLOTS)
@@ -96,11 +100,46 @@ test('nenhum arcano copia as cartas em órbita da Morgana', () => {
 });
 
 test('O Julgamento dá uma volta à vida por nível, nunca sem limite', () => {
-  assert.equal(CARDS.julgamento.fx(CARDS.julgamento.max).revive, 2);
+  // Uma volta só; o que cresce é a vida, e o nível bônus devolve tudo.
+  assert.equal(CARDS.julgamento.fx(CARDS.julgamento.max).revive, 1);
+  assert.equal(CARDS.julgamento.fx(1).reviveHp, 0.25);
+  assert.equal(CARDS.julgamento.fx(CARDS.julgamento.bonus).reviveHp, 1);
 });
 
 test('estão no jogo os 22 arcanos maiores, sem número repetido', () => {
   const numbers = Object.values(CARDS).map((card) => card.num);
   assert.equal(new Set(numbers).size, 22);
   assert.equal(numbers.length, 22);
+});
+
+test('o nível bônus só aparece na carta da alma', () => {
+  const cards = { julgamento: 3 };
+  for (let i = 0; i < 50; i++) assert.ok(!rules.drawArcana(cards).includes('julgamento'));
+  assert.equal(rules.drawArcana(cards, Math.random, true)[0], 'julgamento');
+});
+
+test('cura, multidão e defesa têm limite', () => {
+  assert.equal(rules.softRegen(1.5), 1.5);
+  assert.equal(rules.softRegen(8), 4);
+  assert.equal(rules.swarmDamage(1), 1);
+  assert.equal(rules.swarmDamage(30), 2);
+});
+
+test('o Véu só se rasga antes do último chefe', () => {
+  const times = [110, 230, 360];
+  assert.equal(surging(340, 2, times), true);
+  assert.equal(surging(320, 2, times), false);
+  assert.equal(surging(220, 1, times), false);
+});
+
+test('cada espírito tem seu jeito de andar, sem mudar de volume à toa', () => {
+  assert.ok(mobPose('brute', 1, 0).y >= 0);
+  assert.equal(mobPose('inveja', 1, 0).y, 0.02);
+  const { sx, sy } = mobPose('ghost', 0.4, 0);
+  assert.ok(Math.abs(sx * sx * sy - 1) < 0.02);
+});
+
+test('todo chefe tem o seu boneco animado', () => {
+  const bosses = Object.keys(TYPES).filter((id) => TYPES[id].boss);
+  assert.deepEqual([...RIGGED].sort(), bosses.sort());
 });

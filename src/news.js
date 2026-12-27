@@ -1,6 +1,27 @@
 // O que mudou em cada versão, da mais nova para a mais antiga.
 export const NEWS = [
   {
+    version: '1.7',
+    title: 'Builds maiores e mais desafio',
+    items: [
+      'Agora cabem 9 arcanos, e há cercos entre um chefe e outro',
+      'Altares com velas dão bênçãos, e encruzilhadas trazem um guardião que vale uma carta',
+      'Antes do último chefe o Véu se rasga',
+      'Personagem com passos e chapéu vivo, espíritos que se desmancham em cubos e uma Roda que olha para você',
+      'Na pausa dá para ligar o contorno e a luz da noite',
+      'Os nove chefes ganharam animação própria, e cada cartomante faz o seu número no menu, com o objeto dela na mão',
+      'Os chefes destroem o chão de verdade e cada um luta do seu jeito: teias, raízes, fogo, veneno, teleporte',
+      'Cada chefe tem a sua própria chegada, e aranhas e moscas se mexem como bichos',
+      'Arena de testes no endereço de teste',
+      'A Praga cresceu e ficou mais dura, e as hordas chegam de longe',
+      'Cura e defesa têm limite, e a multidão encostada bate mais forte',
+      'Banhar uma alma dá duas cartas, uma delas a carta da alma',
+      'O Julgamento traz de volta uma vez só; o nível bônus vem da alma',
+      'O jogo guarda um resumo de cada partida, com o seu nome de jogo, para equilibrar',
+      'A experiência sobe de forma mais constante: o Banho da Fartura puxa só o que está perto',
+    ],
+  },
+  {
     version: '1.6',
     title: 'Mapas, chefes e os 22 arcanos',
     items: [

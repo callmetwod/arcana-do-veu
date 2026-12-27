@@ -2,8 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { Ranking, merge, validate } from '../../server/worker.js';
 import { champions } from '../../src/ranking.js';
+import { PREVIOUS, VERSION } from '../../src/version.js';
 
-const score = { name: 'Ana', board: 1, time: 300, kills: 200, won: true };
+const score = {
+  name: 'Ana',
+  board: 1,
+  time: 300,
+  kills: 200,
+  won: true,
+  v: PREVIOUS,
+};
 const site = 'https://callmetwod.github.io';
 
 // Imita o armazenamento e o roteamento da Cloudflare.
@@ -63,10 +71,11 @@ test('as marcas antigas do infinito saem uma única vez', async () => {
 });
 
 test('cada versão tem o seu quadro e quem não informa a versão conta como 1.4', () => {
-  assert.equal(validate(score).v, '1.4');
-  assert.equal(validate({ ...score, v: '0.9' }), null);
-  const old = { ...score, v: '1.3', time: 280 };
-  const { scores, place } = merge([old], { ...score, v: '1.4' });
+  // Sem versão é 1.4, que já saiu do ranking.
+  assert.equal(validate({ ...score, v: undefined }), null);
+  assert.equal(validate({ ...score, v: VERSION }).v, VERSION);
+  const old = { ...score, v: PREVIOUS, time: 280 };
+  const { scores, place } = merge([old], { ...score, v: VERSION });
   assert.equal(place, 1);
   assert.equal(scores.length, 2);
 });

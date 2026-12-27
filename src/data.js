@@ -15,7 +15,7 @@ export const BATHS = {
   // combinações especiais
   'arruda+guine': { n: 'Banho de Descarrego', extra: 'nova', d: 'e expurga tudo ao redor' },
   'alecrim+lavanda': { n: 'Banho do Renovo', extra: 'heal', d: 'e cura mais 25%' },
-  'guine+manjericao': { n: 'Banho da Fartura', extra: 'pull', d: 'e puxa todos os itens do mapa' },
+  'guine+manjericao': { n: 'Banho da Fartura', extra: 'pull', d: 'e puxa os itens por perto' },
   'alecrim+guine': { n: 'Banho da Fúria', extra: 'fury', d: 'e reforça o ataque em +1' },
 };
 
@@ -351,9 +351,11 @@ export const CARDS = {
     num: 'XX',
     n: 'O Julgamento',
     tarot: 'despertar, chamado e renascimento',
-    max: 2,
-    d: 'Quando cair, você volta à vida',
-    fx: (l) => ({ revive: l }),
+    max: 3,
+    // Nível que só a carta da alma alcança.
+    bonus: 4,
+    d: 'Quando cair, você volta à vida uma vez',
+    fx: (l) => ({ revive: 1, reviveHp: l * 0.25 }),
   },
   mundo: {
     num: 'XXI',

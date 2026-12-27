@@ -5,7 +5,7 @@ export default [
   { ignores: ['dist/', 'node_modules/', 'test-results/', 'playwright-report/'] },
   js.configs.recommended,
   {
-    files: ['src/**/*.js'],
+    files: ['src/**/*.js', 'lab/**/*.js'],
     languageOptions: { globals: globals.browser },
   },
   {

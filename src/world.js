@@ -4,6 +4,7 @@ import { MODEL } from './models.js';
 import { $, rand, pickOne } from './utils.js';
 import { perf } from './perf.js';
 import { PHASES } from './maps.js';
+import { glow } from './looks.js';
 
 export const ARENA = 20;
 
@@ -60,18 +61,110 @@ const spots = [];
       const x = a - SIZE / 2 + 0.5,
         z = b - SIZE / 2 + 0.5,
         out = Math.max(Math.abs(x), Math.abs(z)) > ARENA;
-      o.position.set(x, -0.25 + (out ? 0.18 : 0) + (Math.random() < 0.07 ? 0.07 : 0), z);
+      const y = -0.25 + (out ? 0.18 : 0) + (Math.random() < 0.07 ? 0.07 : 0);
+      o.position.set(x, y, z);
       o.updateMatrix();
       tiles.setMatrixAt(spots.length, o.matrix);
-      spots.push({ x, z, out });
+      spots.push({ x, y, z, out });
     }
   scene.add(tiles);
+}
+
+// Blocos arrancados pelos chefes: afundam, escurecem e depois se refazem.
+const PIT = 0.95;
+const RISE = 0.7;
+const broken = new Map();
+const block = new THREE.Object3D();
+const stone = new THREE.Color();
+const tileAt = (x, z) => {
+  const a = Math.floor(x + SIZE / 2),
+    b = Math.floor(z + SIZE / 2);
+  return a >= 0 && b >= 0 && a < SIZE && b < SIZE ? a * SIZE + b : -1;
+};
+function placeTile(i, depth, tilt, tint) {
+  const s = spots[i];
+  block.position.set(s.x, s.y - depth, s.z);
+  block.rotation.set(tilt[0], 0, tilt[1]);
+  block.updateMatrix();
+  tiles.setMatrixAt(i, block.matrix);
+  tiles.setColorAt(i, tint);
+  tiles.instanceMatrix.needsUpdate = true;
+  tiles.instanceColor.needsUpdate = true;
+}
+// Devolve os blocos que acabaram de quebrar, para as lascas saírem voando.
+export function breakTiles(x, z, radius, hold = 7) {
+  const fresh = [];
+  const reach = Math.ceil(radius);
+  for (let dx = -reach; dx <= reach; dx++)
+    for (let dz = -reach; dz <= reach; dz++) {
+      const i = tileAt(x + dx, z + dz);
+      if (i < 0 || spots[i].out) continue;
+      const s = spots[i];
+      if (Math.hypot(s.x - x, s.z - z) > radius) continue;
+      const old = broken.get(i);
+      if (old) {
+        old.hold = Math.max(old.hold, old.t + hold);
+        continue;
+      }
+      const color = new THREE.Color();
+      tiles.getColorAt(i, color);
+      // No meio abre o buraco; na borda ficam placas tortas, meio levantadas.
+      const rim = Math.hypot(s.x - x, s.z - z) > radius * 0.7;
+      const slant = rim ? 1.1 : 0.4;
+      const tilt = [(Math.random() - 0.5) * slant, (Math.random() - 0.5) * slant];
+      const depth = rim ? -0.05 - Math.random() * 0.12 : PIT + Math.random() * 0.3;
+      const shade = rim ? 0.7 : 0.16;
+      broken.set(i, { t: 0, hold, color, depth, tilt, shade });
+      placeTile(i, depth, tilt, stone.copy(color).multiplyScalar(shade));
+      fresh.push({ x: s.x, z: s.z, color: color.getHex() });
+    }
+  return fresh;
+}
+// Quanto o chão está afundado neste ponto.
+export const depthAt = (x, z) => -Math.max(0, broken.get(tileAt(x, z))?.depth || 0);
+export function updateTiles(dt) {
+  for (const [i, q] of broken) {
+    q.t += dt;
+    if (q.t < q.hold) continue;
+    const k = Math.min(1, (q.t - q.hold) / RISE);
+    placeTile(
+      i,
+      q.depth * (1 - k),
+      [q.tilt[0] * (1 - k), q.tilt[1] * (1 - k)],
+      stone.copy(q.color).multiplyScalar(q.shade + (1 - q.shade) * k),
+    );
+    if (k === 1) broken.delete(i);
+  }
+}
+export function healTiles() {
+  for (const [i, q] of broken) placeTile(i, 0, [0, 0], q.color);
+  broken.clear();
 }
 
 // Árvores têm três variações; o resto, um modelo só.
 function shape(kind) {
   const variant = kind === 'tree' || kind === 'deadTree' ? (Math.random() * 3) | 0 : 0;
   return geo(kind + variant, () => MODEL[kind](variant));
+}
+
+// Noite com velas: menos luz do céu e brilhos quentes.
+let night = false;
+const halos = [];
+export function setNight(on) {
+  night = on;
+  sky.intensity = on ? 1.45 : 2.3;
+  sun.intensity = on ? 0.75 : 1.5;
+  for (const h of halos) h.visible = on;
+}
+
+// Apaga a luz aos poucos, para as cenas de chegada (0 normal, 1 breu).
+const black = new THREE.Color('#000000');
+let skyColor = new THREE.Color('#150f2b');
+export function setDark(k) {
+  sky.intensity = (night ? 1.45 : 2.3) * (1 - k);
+  sun.intensity = (night ? 0.75 : 1.5) * (1 - k);
+  scene.background.copy(skyColor).lerp(black, k);
+  scene.fog.color.copy(scene.background);
 }
 
 function decorate(biome) {
@@ -112,7 +205,14 @@ function decorate(biome) {
   }
   for (let k = 0; k < 8; k++) {
     const a = (k / 8) * 6.283;
-    place(shape('candle'), Math.cos(a) * 5, Math.sin(a) * 5, 1, glowMat);
+    const x = Math.cos(a) * 5,
+      z = Math.sin(a) * 5;
+    place(shape('candle'), x, z, 1, glowMat);
+    const halo = glow('#ffb45a', 2.6, 0.7);
+    halo.position.set(x, 0.7, z);
+    halo.visible = night;
+    halos.push(halo);
+    group.add(halo);
   }
   scene.add(group);
   return group;
@@ -125,6 +225,7 @@ let shown = -1;
 export function setBiome(index) {
   const id = index % PHASES.length;
   if (id === shown) return PHASES[id];
+  healTiles();
   const biome = PHASES[id];
   const color = new THREE.Color();
   spots.forEach(({ x, z, out }, i) => {
@@ -132,6 +233,7 @@ export function setBiome(index) {
     tiles.setColorAt(i, color.set(pickOne(tones)));
   });
   tiles.instanceColor.needsUpdate = true;
+  skyColor = new THREE.Color(biome.sky);
   scene.background.set(biome.sky);
   scene.fog.color.set(biome.sky);
   sky.color.set(biome.light);

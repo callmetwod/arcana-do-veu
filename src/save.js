@@ -57,6 +57,8 @@ export function sanitize(input) {
   save.music = input.music !== false;
   save.tutorial = input.tutorial === true;
   if (['auto', 'alta', 'leve'].includes(input.quality)) save.quality = input.quality;
+  for (const look of ['outline', 'night'])
+    if (typeof input[look] === 'boolean') save[look] = input[look];
   save.slow = input.slow === true;
   save.name = cleanName(input.name);
   if (/^\d{1,3}\.\d{1,3}$/.test(input.seen)) save.seen = input.seen;

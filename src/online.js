@@ -4,15 +4,17 @@ import { sanitizeScores } from './ranking.js';
 
 const API = 'https://arcana-ranking.d4vidmenezes.workers.dev';
 
-// No computador de desenvolvimento e nos testes, nada vai para o ranking de verdade.
-export function apiUrl() {
-  if (typeof window === 'undefined' || TESTING) return '';
+// Endereço do servidor. No computador de desenvolvimento, nada é enviado.
+export function historyUrl() {
+  if (typeof window === 'undefined') return '';
   if (window.ARCANA_API !== undefined) return window.ARCANA_API;
   return ['localhost', '127.0.0.1'].includes(window.location.hostname) ? '' : API;
 }
+// O teste não entra no ranking de verdade, só no histórico (marcado como teste).
+export const apiUrl = () => (TESTING ? '' : historyUrl());
 
-async function call(options) {
-  const response = await fetch(`${apiUrl()}/scores`, {
+async function call(options, path = 'scores') {
+  const response = await fetch(`${path === 'runs' ? historyUrl() : apiUrl()}/${path}`, {
     ...options,
     signal: AbortSignal.timeout(6000),
   });
@@ -30,3 +32,10 @@ export async function sendScore(entry) {
   });
   return Number.isInteger(result.place) ? result.place : 0;
 }
+
+// O histórico é só para equilibrar o jogo: se não der para enviar, segue a partida.
+export const sendRun = (run) =>
+  call(
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(run) },
+    'runs',
+  ).catch(() => {});

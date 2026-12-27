@@ -55,7 +55,7 @@ const CHANGES = {
     ['Duração do banho', (l) => percent(l * 0.25)],
     ['Ervas que aparecem', (l) => percent(l * 0.15)],
   ],
-  julgamento: [['Voltas à vida', (l) => number(l)]],
+  julgamento: [['Vida ao voltar', (l) => `${l * 25}%`]],
   imperatriz: [
     ['Vida máxima', (l) => plus(l * 25)],
     ['Alcance de coleta', (l) => percent(l * 0.25)],
@@ -158,7 +158,7 @@ const BUFFS = {
 const EXTRAS = {
   nova: { now: 'Explosão que fere todos os espíritos próximos' },
   heal: { now: 'Cura mais 25% da vida' },
-  pull: { now: 'Puxa todos os itens do mapa' },
+  pull: { now: 'Puxa os itens por perto' },
   fury: { during: '+1 carta, dado, nuvem ou golpe' },
 };
 const INSTANT = ['heal', 'shield'];

@@ -149,11 +149,13 @@ export const MAPS = [
 
 export const PHASES = MAPS.flatMap((map) => map.phases);
 export const BOSS_TIMES = [110, 230, 360];
+// Cercos no meio do caminho até o 2º e o 3º chefe.
+export const SIEGE_TIMES = [175, 295];
 // A força do chefe vem da hora em que ele aparece, não de quem ele é.
 export const BOSS_SLOTS = [
   { hp: 460, dmg: 20, xp: 30, r: 1.4 },
-  { hp: 1400, dmg: 24, xp: 50, r: 1.6 },
-  { hp: 2600, dmg: 28, xp: 80, r: 1.9 },
+  { hp: 1650, dmg: 26, xp: 50, r: 1.6 },
+  { hp: 3400, dmg: 31, xp: 80, r: 1.9 },
 ];
 
 export const mapOfArea = (area) => MAPS[Math.floor(area / 3) % MAPS.length];

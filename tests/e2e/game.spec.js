@@ -392,14 +392,16 @@ test('no modo infinito os chefes voltam e não há vitória', async ({ page }) =
 
 test('com o servidor configurado, a pontuação vai para o ranking geral', async ({ page }) => {
   const sent = [];
-  await page.route('https://ranking.test/scores', (route) => {
+  const runs = [];
+  await page.route('https://ranking.test/*', (route) => {
     const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
     const request = route.request();
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
-    if (request.method() === 'POST') sent.push(request.postDataJSON());
+    const isRun = request.url().endsWith('/runs');
+    if (request.method() === 'POST') (isRun ? runs : sent).push(request.postDataJSON());
     const scores = [
-      { name: 'Duda', board: 6, won: true, time: 390, kills: 300, v: '1.6' },
-      { name: 'Ivo', board: 1, won: true, time: 290, kills: 300 },
+      { name: 'Duda', board: 6, won: true, time: 390, kills: 300, v: '1.7' },
+      { name: 'Ivo', board: 1, won: true, time: 290, kills: 300, v: '1.6' },
     ];
     return route.fulfill({ headers, json: { scores, place: 2 } });
   });
@@ -410,6 +412,10 @@ test('com o servidor configurado, a pontuação vai para o ranking geral', async
   await page.getByRole('button', { name: 'Entrar no ranking' }).tap();
   await expect(page.locator('#placed')).toContainText('2º lugar no ranking geral');
   expect(sent[0].name).toBe('Bia');
+  // O resumo da partida vai para o histórico.
+  await expect.poll(() => runs.length).toBe(1);
+  expect(runs[0].char).toBe('celeste');
+  expect(Array.isArray(runs[0].curve)).toBe(true);
   await page.getByRole('button', { name: 'Menu' }).tap();
   await page.getByRole('button', { name: 'Ranking' }).tap();
   await expect(page.locator('#rows')).toContainText('Duda');
@@ -592,4 +598,109 @@ test('os nove chefes aparecem e atacam sem erro', async ({ page }) => {
       expect(name, `chefe ${phase + 1} do mapa ${map}`).toBeTruthy();
     }
   }
+});
+
+test('a vela abençoa e o guardião da encruzilhada vale uma carta', async ({ page }) => {
+  await startRun(page);
+  const result = await page.evaluate(() => {
+    const game = window.arcana;
+    // Fica no círculo do lugar, sem morrer, até ele acontecer.
+    const stay = () => {
+      for (let step = 0; step < 300 && game.place; step++) {
+        game.run.hp = game.run.s.hp;
+        game.player.position.copy(game.place.m.position);
+        game.resume();
+        game.update(1 / 30);
+      }
+    };
+    game.run.altarT = 0;
+    game.update(1 / 30);
+    stay();
+    const blessed = Boolean(game.run.blessing);
+    game.run.t = 140;
+    game.run.siege = 9;
+    game.run.bossN = 1;
+    game.update(1 / 30);
+    stay();
+    const guard = game.enemies.find((e) => e.guard);
+    const pending = game.run.pending;
+    guard.hp = 0;
+    return { blessed, guard: Boolean(guard), pending };
+  });
+  expect(result).toMatchObject({ blessed: true, guard: true });
+});
+
+test('a arena deixa escolher chefe, cartomante e cartas sem mexer no save', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?test&teste');
+  await page.getByRole('button', { name: 'Toque para começar' }).click();
+  await page.getByRole('button', { name: 'Arena de testes' }).click();
+  await page.getByRole('button', { name: 'Vó Zulmira' }).click();
+  await page.getByRole('button', { name: 'Mais O Louco' }).click();
+  await page.getByRole('button', { name: 'Roda Invertida' }).click();
+  const state = await page.evaluate(() => {
+    const { run, state: screen, save } = window.arcana;
+    return {
+      boss: run.boss?.type,
+      ch: run.ch.id,
+      louco: run.cards.louco,
+      screen,
+      area: run.area,
+      saved: save.char,
+    };
+  });
+  expect(state).toEqual({
+    boss: 'roda',
+    ch: 'zulmira',
+    louco: 1,
+    screen: 'play',
+    area: 8,
+    saved: 'celeste',
+  });
+  // Imortal: nem a vida no fim encerra a partida.
+  await page.evaluate(() => {
+    const { run, update } = window.arcana;
+    run.hp = -10;
+    update(1 / 30);
+  });
+  expect(await page.evaluate(() => window.arcana.state)).toBe('play');
+  await page.getByRole('button', { name: /Arena/ }).click();
+  await page.getByRole('button', { name: 'Tirar chefe' }).click();
+  expect(await page.evaluate(() => window.arcana.run.boss)).toBeNull();
+  await page.getByRole('button', { name: 'Sair da arena' }).click();
+  await expect(page.locator('#screen.menu')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('os golpes de todos os chefes abrem o chão sem erro', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?test&teste');
+  await page.getByRole('button', { name: 'Toque para começar' }).click();
+  await page.getByRole('button', { name: 'Arena de testes' }).click();
+  const names = [
+    'Viúva',
+    'Quebranto',
+    'Lua Invertida',
+    'Colecionador',
+    'Grande Encosto',
+    'Diabo Invertido',
+    'Praga',
+    'Ouro Amaldiçoado',
+    'Roda Invertida',
+  ];
+  for (const name of names) {
+    await page.getByRole('button', { name, exact: true }).click();
+    // Três golpes seguidos, para passar por todos os ataques.
+    await page.evaluate(() => {
+      const { run, update } = window.arcana;
+      for (let attack = 0; attack < 4; attack++) {
+        run.boss.cool = 0;
+        for (let i = 0; i < 90; i++) update(1 / 30);
+      }
+    });
+    await page.getByRole('button', { name: /Arena/ }).click();
+  }
+  expect(errors).toEqual([]);
 });
