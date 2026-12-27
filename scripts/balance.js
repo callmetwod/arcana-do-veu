@@ -29,7 +29,7 @@ async function play({ altar, skill, char = 'celeste' }) {
       localStorage.setItem(
         'arcana-veu-v1',
         JSON.stringify({
-          maxMap: 3,
+          cleared: 3,
           ...levels,
           tutorial: true,
           mute: true,

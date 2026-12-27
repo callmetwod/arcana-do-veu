@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { HERBS, CHARS, ENTITIES, CARDS, CRYSTALS, ALTAR, WEAPONS } from './data.js';
 import { MODEL } from './models.js';
 import * as rules from './rules.js';
-import { exportCode, importCode, loadSave, storeSave } from './save.js';
+import { exportCode, importCode, loadSave, storeSave, openMaps } from './save.js';
 import { beep, chord, initAudio } from './audio.js';
 import {
   ARENA,
@@ -40,6 +40,7 @@ import { attempt, report, watchErrors } from './report.js';
 import { BUILD, PREVIOUS, VERSION } from './version.js';
 import { NEWS } from './news.js';
 import { TESTING } from './env.js';
+import { lockedNote, mapPicker, openedNote } from './mappicker.js';
 import { TYPES, createFoes } from './foes.js';
 import { BOSS_SLOTS, BOSS_TIMES, MAPS, bossFor, mapOfArea, pickMob } from './maps.js';
 import { initMusic, playTrack, refreshMusic } from './music.js';
@@ -71,7 +72,7 @@ const persist = () => storeSave(storage, save);
 const unlocked = (c) => TESTING || rules.isUnlocked(save, c);
 // No teste: todos os mapas, personagens e bênçãos, e moedas para o Altar.
 if (TESTING) {
-  save.maxMap = MAPS.length;
+  save.cleared = MAPS.length;
   save.coins = Math.max(save.coins, 99999);
 }
 watchErrors();
@@ -1262,8 +1263,7 @@ function menu() {
   screen(
     `<header class="title">${moonArc}<h1>Arcana <span>do Véu</span></h1></header><div class="spacer"></div>
     <button class="main" data-a="play">Atravessar o Véu</button>
-    <button class="quiet" data-a="mode">Modo: <b>${save.infinite ? 'infinito' : 'normal'}</b> · trocar</button>
-    ${save.maxMap > 1 && !save.infinite ? `<button class="quiet" data-a="map">Mapa: <b>${MAPS[save.map - 1].name}</b> · trocar</button>` : ''}
+    ${mapPicker(save)}
     <button class="quiet" data-a="name">${save.name ? `Jogando como <b>${save.name}</b> · trocar` : 'Escrever meu nome'}</button>
     <nav>${[
       ['rank', 'Ranking'],
@@ -1284,18 +1284,19 @@ function menu() {
     if (a === 'rank') ranking(save.infinite ? INFINITE : boardOfMap(save.map));
     if (a === 'name') askName(menu);
     if (a === 'news') news();
-    if (a === 'mode') {
-      save.infinite = !save.infinite;
-      persist();
-      menu();
-    }
     if (a === 'book') book();
     if (a === 'gear') settings();
-    if (a === 'map') {
-      save.map = (save.map % save.maxMap) + 1;
-      persist();
-      menu();
+  });
+  on('[data-map]', (b) => {
+    const { map } = b.dataset;
+    if (b.classList.contains('locked')) {
+      $('mapnote').textContent = lockedNote(map);
+      return;
     }
+    save.infinite = map === 'inf';
+    if (!save.infinite) save.map = Number(map);
+    persist();
+    menu();
   });
 }
 const nameField = () =>
@@ -1680,10 +1681,12 @@ function showEnd(won) {
   save.best = Math.max(save.best, G.t);
   if (won) {
     save.wins++;
-    if (G.map === save.maxMap && save.maxMap < MAPS.length) {
-      save.maxMap++;
-      save.map = save.maxMap;
-    }
+  }
+  // Primeira vitória no mapa: abre o próximo (ou o Infinito) e já o seleciona.
+  const opened = won && G.map > save.cleared;
+  if (opened) {
+    save.cleared = G.map;
+    save.map = openMaps(save);
   }
   const entry = {
     v: VERSION,
@@ -1742,7 +1745,7 @@ function showEnd(won) {
     <ul class="stats">${stat(clock(G.t), 'tempo')}${stat(G.lvl, 'nível')}${stat(G.kills, 'espíritos')}${stat(G.baths, 'banhos')}${stat(G.helped, 'almas')}${stat('+' + earned, 'moedas')}</ul>
     <div id="placed">${placed ? `<p class="lead">${placed}</p>` : `${nameField()}<button data-a="rank">Entrar no ranking</button>`}</div>
     ${news.map(unlockCard).join('')}
-    ${won && G.map < MAPS.length ? `<p>Novo mapa aberto: ${MAPS[save.maxMap - 1].name}.</p>` : ''}
+    ${opened ? `<p>${openedNote(save)}</p>` : ''}
     <div class="spacer"></div>
     <div class="actions"><button class="main" data-a="again">Jogar de novo</button><button data-a="menu">Menu</button></div>`,
     won ? 'end won' : 'end lost',

@@ -15,7 +15,7 @@ atacam sozinhas, e a sua build nasce das escolhas que faz.
 - 5 ataques automáticos, um por personagem
 - Os 22 arcanos maiores do tarô, ilustrados, com 16 combos
 - Tutorial que pausa para explicar e Grimório com tudo o que combina
-- 3 mapas de 3 fases, com 9 chefes inspirados em maldições e arcanos invertidos
+- 3 mapas de 3 fases, com 9 chefes inspirados em maldições e arcanos invertidos; cada mapa abre ao vencer o anterior, e o modo infinito depois dos três
 - Ranking por mapa e no modo infinito, com [servidor opcional](server/README.md) para o ranking geral
 - Cada arcano segue o significado no tarô (o Enforcado congela, a Lua confunde)
 - Modo leve automático para celulares modestos, também nos Ajustes
@@ -52,6 +52,7 @@ npm run check                      # formatação, lint e todos os testes
 | `src/tutorial.js`    | Passos do tutorial                                  |
 | `src/ranking.js`     | Ranking por mapa e do modo infinito                 |
 | `src/maps.js`        | Mapas, fases, chefes e ondas                        |
+| `src/mappicker.js`   | Escolha do mapa e do Infinito na tela inicial       |
 | `src/foes.js`        | Comportamento dos inimigos e chefes                 |
 | `src/online.js`      | Envio e leitura do ranking geral                    |
 | `server/worker.js`   | Servidor do ranking (Cloudflare Worker)             |

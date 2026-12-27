@@ -969,6 +969,77 @@ input#name {
   padding-block: 2px;
 }
 
+/* escolha do mapa e do infinito */
+.maps {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+#screen.menu .maps button {
+  flex: 0 1 76px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #b9b6d8;
+}
+.maps .medal {
+  width: 60px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid #6c5f9e;
+  background: #1c1f47;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.maps img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.maps svg {
+  width: 22px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+}
+.maps .done .medal {
+  border-color: #7fd36f;
+}
+.maps .inf .medal {
+  border-color: #7fe3e6;
+  background: #13334a;
+  color: #fff;
+  font-size: 34px;
+  line-height: 1;
+}
+.maps .locked .medal {
+  border-color: #6c5f9e;
+  background: #1c1f47;
+  color: #b9b6d8;
+}
+#screen.menu .maps button[aria-pressed='true'] {
+  color: var(--gold);
+}
+.maps button[aria-pressed='true'] .medal {
+  border: 3px solid var(--gold);
+  box-shadow: 0 0 14px #e8c57a80;
+}
+#screen.menu #mapnote {
+  margin: 0;
+  flex-shrink: 0;
+  min-height: 2.6em;
+  font-size: 13px;
+}
+
 /* aviso de erro, por cima de tudo, para o teste no celular */
 #bug {
   position: fixed;
@@ -1123,6 +1194,19 @@ input#name {
   }
 }
 @media (orientation: landscape) and (max-height: 560px) {
+  #screen.menu {
+    gap: 3px;
+    padding-block: 8px;
+  }
+  .maps .medal {
+    width: 40px;
+  }
+  #screen.menu #mapnote {
+    min-height: 0;
+    margin-bottom: 4px;
+    font-size: 11px;
+    line-height: 1.25;
+  }
   .menu .moonarc {
     display: none;
   }
