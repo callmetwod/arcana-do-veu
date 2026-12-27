@@ -19,6 +19,7 @@ import {
   setNight,
   setBiome,
   depthAt,
+  setDark,
 } from './world.js';
 import {
   breakGround,
@@ -51,6 +52,8 @@ import {
   surging,
 } from './places.js';
 import { mobPose } from './anim.js';
+import { createIntro } from './intros.js';
+import { BUGS, createBug } from './bugs.js';
 import { arenaPanel } from './arena.js';
 import { SHOTS, shotGeo } from './shots.js';
 import { createHero, createShow } from './puppet.js';
@@ -174,6 +177,7 @@ function quake(kind, x, z, radius, dir) {
   G.shake = Math.max(G.shake || 0, 0.12 * radius);
 }
 function clearRun() {
+  endIntro();
   clearTraps();
   $('arena').hidden = true;
   setBiome((save.map - 1) * 3);
@@ -307,6 +311,7 @@ function leaveArena() {
 }
 // Tira chefe, espíritos, tiros e estragos do chão.
 function wipeArena() {
+  endIntro();
   clearTraps();
   clearEffects();
   arsenal.clear();
@@ -660,6 +665,7 @@ function spawn(type, pos, elite) {
   const size = d.size || 1;
   m.scale.setScalar(size * (elite ? 1.45 : 1));
   if (d.boss && RIGGED.includes(type)) dress(m, createBoss(type, vmat, glowMat));
+  else if (BUGS.includes(type)) dress(m, createBug(type, vmat, glowMat));
   setOutline(m.body, looks.outline);
   const hp = d.hp * (d.tough || 1) * scale * night * crush.hp * (elite ? 5 : 1) * (1 + 0.15 * envy);
   const e = {
@@ -686,20 +692,67 @@ function spawn(type, pos, elite) {
   if (d.boss) {
     scatter();
     G.bossAge = 0;
-    quake(type, x, z, 4);
   }
   enemies.push(e);
   if (d.boss) {
     G.boss = e;
     $('bosswrap').hidden = false;
     $('bossn').textContent = d.boss;
-    toast(d.boss + ' atravessou o Véu', 2800);
     chord([196, 185, 147], 0.5);
-    G.shake = 0.5;
     playTrack('chefe');
+    startIntro(e);
   }
   if (elite) toast('Um espírito ancestral carrega um cristal', 2200);
   return e;
+}
+// Na cena de chegada só ficam as faixas e o nome.
+function cine(on) {
+  $('cine').hidden = !on;
+  $('hud').style.visibility = on ? 'hidden' : '';
+  $('arena').style.visibility = on ? 'hidden' : '';
+}
+// A chegada do chefe: o jogo para e a câmera vai até ele.
+function startIntro(e) {
+  endIntro();
+  const body = e.m.body,
+    q = e.m.position,
+    p = player.position;
+  body.rotation.y = Math.atan2(p.x - q.x, p.z - q.z);
+  G.intro = createIntro(e.type, {
+    scene,
+    root: e.m,
+    body,
+    shadow: e.m.children.find((c) => c !== body),
+    dark: setDark,
+    fx: {
+      ring,
+      burst,
+      shatter: (x, z, radius, dir) => shatterGround(x, z, radius, 6, dir),
+      shake: (v) => (G.shake = Math.max(G.shake, v)),
+    },
+  });
+  G.introBoss = e;
+  player.body.visible = true;
+  $('cine').querySelector('b').textContent = e.d.boss;
+  cine(true);
+  $('cine').classList.remove('named');
+}
+function endIntro() {
+  if (!G?.intro) return;
+  G.intro.end();
+  G.intro = null;
+  cine(false);
+}
+// Um quadro da cena: nada ataca e o relógio não anda.
+function playIntro(dt) {
+  const e = G.introBoss;
+  e.m.body.tick(dt, G.intro.k * 3, { angry: G.intro.k > 0.7, moving: false });
+  $('cine').classList.toggle('named', G.intro.k > 0.62);
+  if (G.intro.advance(dt)) return;
+  G.intro = null;
+  cine(false);
+  G.inv = Math.max(G.inv, 1);
+  e.cool = Math.max(e.cool, 1.2);
 }
 // Longe o bastante para a horda entrar andando na tela.
 const FAR = 11;
@@ -1234,6 +1287,7 @@ function placesTick(dt) {
 
 /* ---------- atualização ---------- */
 function update(dt) {
+  if (G.intro) return playIntro(dt);
   G.t += dt;
   // Nível a cada 30 s, para o histórico mostrar onde a subida disparou.
   if (G.tut === null && G.t >= (G.curve.length + 1) * 30 && G.curve.length < 60)
@@ -1465,7 +1519,12 @@ function update(dt) {
     if (e.m.body.tick) {
       // Franze a cara quando vai atacar, para dar para ver chegando.
       const angry = e.wind > 0 || e.dash > 0 || e.cool < 0.5;
-      e.m.body.tick(dt, G.t, { angry: angry && e.frozen <= 0 });
+      const moving = e.frozen <= 0 && (e.d.move ? !!e.running : sp !== 0 || e.dash > 0);
+      e.m.body.tick(dt, e.frozen > 0 ? 0 : G.t, {
+        angry: angry && e.frozen <= 0,
+        moving,
+        air: e.leap ? Math.sin((e.leap / 0.35) * Math.PI) : 0,
+      });
       e.m.body.scale.setScalar(hit);
     } else {
       // Congelado fica parado no lugar, sem balançar.
@@ -1567,12 +1626,21 @@ function draw(dt) {
     G.shake = Math.max(0, G.shake - dt * 1.6);
     G.hurt -= dt;
     const k = G.shake * 0.35;
-    camera.position.set(
-      p.x + rand(-k, k),
-      view.camDist * 0.79,
-      p.z + view.camDist * 0.61 + rand(-k, k),
-    );
-    camera.lookAt(p.x, 0, p.z + 0.4);
+    // Na chegada do chefe a câmera vai até ele, chega mais perto e volta.
+    let fx = p.x,
+      fz = p.z,
+      dist = view.camDist;
+    if (G.intro) {
+      const c = G.intro.k,
+        go = Math.min(1, c * 6, (1 - c) * 6),
+        q = G.introBoss.m.position,
+        w = go * go * (3 - 2 * go);
+      fx += (q.x - p.x) * w;
+      fz += (q.z - p.z) * w;
+      dist *= 1 - 0.22 * w;
+    }
+    camera.position.set(fx + rand(-k, k), dist * 0.79, fz + dist * 0.61 + rand(-k, k));
+    camera.lookAt(fx, 0, fz + 0.4);
     $('vig').classList.toggle('hurt', state === 'play' && G.hurt > 0);
   } else {
     // Deitado, o menu fica à direita e a personagem vai para a esquerda.

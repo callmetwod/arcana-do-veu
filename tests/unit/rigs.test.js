@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createBoss, RIGGED } from '../../src/rigs.js';
+import { createIntro, INTROS } from '../../src/intros.js';
 import { createHero } from '../../src/puppet.js';
 import { CHARS } from '../../src/data.js';
 
@@ -136,4 +137,30 @@ test('quem atira tem um projétil próprio e um chão próprio', () => {
   const shooters = Object.keys(TYPES).filter((id) => TYPES[id].shoot);
   for (const id of shooters) assert.ok(SHOTS[id], id);
   for (const id of RIGGED) assert.ok(GROUNDS[id], id);
+});
+
+test('toda chegada de chefe termina com ele no lugar e sem sobrar nada na cena', () => {
+  assert.deepEqual([...INTROS].sort(), [...RIGGED].sort());
+  for (const type of INTROS) {
+    const scene = new THREE.Scene(),
+      root = new THREE.Group(),
+      body = createBoss(type, new THREE.MeshLambertMaterial(), new THREE.MeshBasicMaterial());
+    let dark = 0;
+    const nothing = () => {};
+    const intro = createIntro(type, {
+      scene,
+      root,
+      body,
+      fx: { ring: nothing, burst: nothing, shatter: nothing, shake: nothing },
+      dark: (k) => (dark = k),
+    });
+    let frames = 0;
+    while (intro.advance(1 / 30)) frames += 1;
+    assert.ok(frames > 60, type);
+    assert.equal(scene.children.length, 0, type);
+    assert.deepEqual(body.position.toArray(), [0, 0, 0], type);
+    assert.deepEqual(body.scale.toArray(), [1, 1, 1], type);
+    assert.equal(body.visible, true, type);
+    assert.equal(dark, 0, type);
+  }
 });

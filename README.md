@@ -61,6 +61,7 @@ npm run check                      # formatação, lint e todos os testes
 | `src/anim.js`                    | Jeito de andar dos espíritos                                          |
 | `src/rigs.js`                    | Os nove chefes em peças, cada um com micro animações e cara de ataque |
 | `src/shots.js` / `src/ground.js` | Projéteis e estragos no chão de cada chefe                            |
+| `src/intros.js` / `src/bugs.js`  | Chegada de cada chefe; aranhas e moscas                               |
 | `src/arena.js`                   | Arena de testes: chefe, horda, cartomante e cartas                    |
 | `src/looks.js`                   | Contorno e brilhos da noite                                           |
 | `server/worker.js`               | Servidor do ranking (Cloudflare Worker)                               |

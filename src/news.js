@@ -11,6 +11,7 @@ export const NEWS = [
       'Na pausa dá para ligar o contorno e a luz da noite',
       'Os nove chefes ganharam animação própria, e cada cartomante faz o seu número no menu, com o objeto dela na mão',
       'Os chefes destroem o chão de verdade e cada um luta do seu jeito: teias, raízes, fogo, veneno, teleporte',
+      'Cada chefe tem a sua própria chegada, e aranhas e moscas se mexem como bichos',
       'Arena de testes no endereço de teste',
       'A Praga cresceu e ficou mais dura, e as hordas chegam de longe',
       'Cura e defesa têm limite, e a multidão encostada bate mais forte',

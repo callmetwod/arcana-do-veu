@@ -335,7 +335,7 @@ const BOSSES = {
       'diabo-body',
       0.15,
       (v) => {
-        v.pair(1, 0, -2, 4, 5, 4, '#3a1418').c(12, 5, 10, 8, '#6e2028');
+        v.c(12, 5, 10, 8, '#6e2028');
       },
       mat,
     );
@@ -379,8 +379,32 @@ const BOSSES = {
       tail.push(seg);
       parent = seg;
     }
-    const root = group(body, at(head, 0, 1.95), ...arms);
-    root.tick = (dt, time, { angry }) => {
+    // Pernas soltas, presas no quadril, com casco claro para aparecer no chão escuro.
+    const legs = [-1, 1].map((s) =>
+      at(
+        part(
+          'diabo-leg',
+          0.15,
+          (v) => v.c(4, -4, 4, 4, '#8a2a32').c(4, -5, 1, 5, '#e6ddc8', 0, 1),
+          mat,
+        ),
+        s * 0.45,
+        0.75,
+      ),
+    );
+    const upper = group(body, at(head, 0, 1.95), ...arms);
+    const root = group(upper, ...legs);
+    let walk = 0;
+    root.tick = (dt, time, { angry, moving }) => {
+      if (moving) walk += dt * (angry ? 11 : 6);
+      const step = moving ? sin(walk) : 0;
+      legs.forEach((leg, i) => {
+        const s = (i ? 1 : -1) * step;
+        leg.rotation.x = s * 0.7;
+        leg.position.y = 0.75 + Math.max(0, -s) * 0.22;
+      });
+      upper.position.y = moving ? abs(sin(walk)) * 0.14 : 0;
+      upper.rotation.z = step * 0.08;
       head.position.y = 1.95 + sin(time * 2.4) * 0.05;
       head.rotation.x = angry ? 0.2 : 0;
       arms.forEach((arm, i) => {

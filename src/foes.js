@@ -15,8 +15,26 @@ export const TYPES = {
   reflexo: { hp: 30, sp: 2.2, dmg: 9, r: 0.6, xp: 1, g: MODEL.lua, size: 0.45 },
 
   // Os bichos que a Viúva e a Praga criam.
-  aranha: { hp: 6, sp: 2.4, dmg: 4, r: 0.35, xp: 1, g: () => shotGeo('widow'), size: 1.7 },
-  mosca: { hp: 7, sp: 3.6, dmg: 5, r: 0.3, xp: 1, g: () => shotGeo('praga'), size: 1.6 },
+  aranha: {
+    hp: 6,
+    sp: 2.4,
+    dmg: 4,
+    r: 0.35,
+    xp: 1,
+    move: 'scuttle',
+    g: () => shotGeo('widow'),
+    size: 1.7,
+  },
+  mosca: {
+    hp: 7,
+    sp: 3.6,
+    dmg: 5,
+    r: 0.3,
+    xp: 1,
+    move: 'flutter',
+    g: () => shotGeo('praga'),
+    size: 1.6,
+  },
 
   widow: { boss: 'A Viúva do Véu', short: 'Viúva', sp: 1.2, g: MODEL.widow },
   quebranto: { boss: 'O Quebranto', short: 'Quebranto', sp: 1.1, g: MODEL.quebranto, size: 1.15 },
@@ -199,6 +217,33 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pu
     },
   };
 
+  // Jeitos de andar de bicho, que não vão em linha reta.
+  const step = (e, angle, v) => {
+    e.m.position.x += Math.sin(angle) * v;
+    e.m.position.z += Math.cos(angle) * v;
+  };
+  const MOVES = {
+    // Aranha: para, dispara de lado e, perto, pula em cima.
+    scuttle(e, dt, aim, d, sp) {
+      e.beat = (e.beat || 0) - dt;
+      if (e.beat <= 0) {
+        e.running = !e.running;
+        e.beat = e.running ? rand(0.25, 0.5) : rand(0.15, 0.4);
+        e.leap = e.running && d < 3 ? 0.35 : 0;
+        e.heading = d < 3 ? rand(-0.2, 0.2) : rand(-0.9, 0.9);
+      }
+      e.leap = Math.max(0, (e.leap || 0) - dt);
+      if (e.running) step(e, aim + e.heading, sp * (e.leap ? 2.6 : 2.1) * dt);
+    },
+    // Mosca: voa em zigue-zague e fecha o cerco quando chega perto.
+    flutter(e, dt, aim, d, sp) {
+      e.age = (e.age || 0) + dt;
+      const sway = Math.sin(e.age * 6 + e.ph) * (d < 2 ? 0.4 : 1.35);
+      step(e, aim + sway, sp * 1.45 * dt);
+      e.running = true;
+    },
+  };
+
   // Devolve a velocidade do espírito neste quadro (0 quando ele está preso a um ataque).
   return function think(e, type, { dt, dx, dz, d, speed, stunned }) {
     let sp = speed;
@@ -249,6 +294,10 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pu
         e.dx = dx / d;
         e.dz = dz / d;
       }
+    }
+    if (e.d.move && !stunned) {
+      MOVES[e.d.move](e, dt, Math.atan2(dx, dz), d, sp);
+      sp = 0;
     }
     if (e.cool > 0 || stunned) return sp;
     const aim = Math.atan2(dx, dz);

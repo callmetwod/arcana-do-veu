@@ -157,6 +157,16 @@ export function setNight(on) {
   for (const h of halos) h.visible = on;
 }
 
+// Apaga a luz aos poucos, para as cenas de chegada (0 normal, 1 breu).
+const black = new THREE.Color('#000000');
+let skyColor = new THREE.Color('#150f2b');
+export function setDark(k) {
+  sky.intensity = (night ? 1.45 : 2.3) * (1 - k);
+  sun.intensity = (night ? 0.75 : 1.5) * (1 - k);
+  scene.background.copy(skyColor).lerp(black, k);
+  scene.fog.color.copy(scene.background);
+}
+
 function decorate(biome) {
   const group = new THREE.Group();
   const place = (g, x, z, s = 1, m = vmat) => {
@@ -223,6 +233,7 @@ export function setBiome(index) {
     tiles.setColorAt(i, color.set(pickOne(tones)));
   });
   tiles.instanceColor.needsUpdate = true;
+  skyColor = new THREE.Color(biome.sky);
   scene.background.set(biome.sky);
   scene.fog.color.set(biome.sky);
   sky.color.set(biome.light);
