@@ -95,3 +95,43 @@ test('os campeões da versão anterior são o 1º de cada quadro', () => {
   assert.deepEqual(champions(scores, '1.3'), [scores[1]]);
   assert.deepEqual(champions(scores, ''), []);
 });
+
+test('o histórico guarda a partida, marca as de teste e recusa o que não existe', async () => {
+  const env = fakeEnv();
+  const run = {
+    v: '1.6',
+    won: false,
+    map: 2,
+    time: 371,
+    level: 21,
+    bosses: 3,
+    kills: 900,
+    baths: 4,
+    souls: 2,
+    revived: 1,
+    crystals: 3,
+    char: 'celeste',
+    ent: 'mare',
+    cards: { julgamento: 4, forca: 5 },
+  };
+  const send = (body, ip, origin = site) =>
+    worker.fetch(
+      new Request('https://x.dev/runs', {
+        method: 'POST',
+        headers: { Origin: origin, 'CF-Connecting-IP': ip },
+        body: JSON.stringify(body),
+      }),
+      env,
+    );
+  assert.equal((await send({ ...run, name: 'Ana' }, '1')).status, 200);
+  assert.equal((await send({ ...run, cards: { forca: 9 } }, '2')).status, 400);
+  const { runs } = await (await worker.fetch(new Request('https://x.dev/runs'), env)).json();
+  assert.equal(runs.length, 1);
+  assert.deepEqual(runs[0].cards, run.cards);
+  assert.equal(runs[0].name, 'Ana');
+  assert.equal(runs[0].test, false);
+  assert.equal((await send(run, '3', 'https://raw.githack.com')).status, 200);
+  assert.equal((await send(run, '4', 'https://outro.site')).status, 403);
+  const after = await (await worker.fetch(new Request('https://x.dev/runs'), env)).json();
+  assert.equal(after.runs[1].test, true);
+});
