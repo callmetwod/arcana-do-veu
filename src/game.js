@@ -61,7 +61,9 @@ import { createBoss, RIGGED } from './rigs.js';
 import { glow, setOutline } from './looks.js';
 import { guia, pix } from './pixels.js';
 import { coins, head, tile, toggle } from './ui.js';
-import { apiUrl, fetchScores, historyUrl, sendRun, sendScore } from './online.js';
+import { icon } from './herbart.js';
+import { bathScreen, toggleHerb } from './bathview.js';
+import { apiUrl, count, fetchScores, historyUrl, sendRun, sendScore } from './online.js';
 import { createMonitor, decideLite, perf } from './perf.js';
 import { attempt, report, watchErrors } from './report.js';
 import { BUILD, PREVIOUS, VERSION } from './version.js';
@@ -590,6 +592,7 @@ function startRun() {
   toast(G.random ? `Sua herança se revelou: ${ent.n}` : `Filiação: ${ent.n}`, 2600);
   playTrack('partida');
   showCoach();
+  count('start');
 }
 
 /* ---------- interface durante o jogo ---------- */
@@ -601,13 +604,12 @@ function toast(msg, ms = 2000) {
   clearTimeout(toastT);
   toastT = setTimeout(() => (t.style.opacity = 0), ms);
 }
-const dot = (c) => `<span class="dot" style="background:${c}"></span>`;
 function hudSlots() {
   let h = '';
   for (const k in G.herbs)
-    if (G.herbs[k]) h += `<span class="chip">${dot(HERBS[k].c)}${HERBS[k].n} ${G.herbs[k]}</span>`;
+    if (G.herbs[k]) h += `<span class="chip">${icon(k, 18)}${HERBS[k].n} ${G.herbs[k]}</span>`;
   for (const k in G.crystals)
-    h += `<span class="chip">◆ <span style="color:${CRYSTALS[k].c}">${CRYSTALS[k].n}</span>${G.crystals[k] > 1 ? ' ' + G.crystals[k] : ''}</span>`;
+    h += `<span class="chip">${icon(k, 18)}<span style="color:${CRYSTALS[k].c}">${CRYSTALS[k].n}</span>${G.crystals[k] > 1 ? ' ' + G.crystals[k] : ''}</span>`;
   if (G.bath) h += `<span class="chip" id="bathchip"></span>`;
   $('slots').innerHTML = h;
 }
@@ -1189,11 +1191,11 @@ function dropItem(kind, x, z, v) {
     m = M(geo('orb', MODEL.orb), glowMat);
   } else if (kind === 'herb') {
     id = v || pickOne(Object.keys(HERBS));
-    m = M(geo('herb-' + id, () => MODEL.herb(HERBS[id].c)));
+    m = M(geo('herb-' + id, () => MODEL.herb(id)));
   } else {
     id = pickOne(Object.keys(CRYSTALS));
     m = M(
-      geo('cr-' + id, () => MODEL.crystal(CRYSTALS[id].c)),
+      geo('cr-' + id, () => MODEL.crystal(id)),
       glowMat,
     );
   }
@@ -1712,7 +1714,11 @@ function update(dt) {
       dz = p.z - q.z,
       dist = Math.hypot(dx, dz);
     d.m.rotation.y += dt * 2;
-    if (d.kind === 'herb') d.m.position.y = 0.2 + Math.sin(G.t * 3 + d.m.position.x) * 0.09;
+    if (d.kind === 'herb') {
+      d.m.position.y = 0.2 + Math.sin(G.t * 3 + d.m.position.x) * 0.09;
+      // Gira devagar para a silhueta da planta aparecer de todos os lados.
+      d.m.rotation.y = G.t * 0.9 + d.m.position.x;
+    }
     if (dist < (d.kind === 'orb' ? reach : 1)) d.pull = 1;
     if (d.pull) {
       const v = Math.min(dist, (9 + d.pull) * dt);
@@ -2395,44 +2401,32 @@ function bathPreview(bath) {
   return `<div class="preview"><b>${bath.n}</b>${list('Na hora', now)}${list(`Por ${time} segundos`, during)}
     <small>Depois, ${BATH_REST} s até o próximo banho</small></div>`;
 }
+// A partida fica parada enquanto o caldeirão está aberto: só 'play' avança o tempo.
 function openBath() {
   state = 'bath';
   hideCtx();
-  const sel = [];
+  let sel = [];
   const render = () => {
-    const left = (k) => G.herbs[k] - sel.filter((x) => x === k).length,
-      r = sel.length === 2 ? rules.bathFor(...sel) : null;
-    screen(
-      `<div class="spacer"></div><h2>Preparar banho</h2><p>Escolha duas ervas</p><div class="grid2">` +
-        Object.keys(HERBS)
-          .filter((k) => G.herbs[k])
-          .map(
-            (k) =>
-              `<button class="herb${sel.includes(k) ? ' sel' : ''}" data-h="${k}">${dot(HERBS[k].c)}${HERBS[k].n} (${left(k)})<br><small>${HERBS[k].d}</small></button>`,
-          )
-          .join('') +
-        `</div>${r ? bathPreview(r) : '<p>O efeito aparece aqui.</p>'}<button class="main" data-go ${r ? '' : 'disabled'}>Tomar banho</button>
-      <div class="grid2"><button data-clear>Limpar</button><button data-back>Voltar</button></div><div class="spacer"></div>`,
-    );
-    on('[data-h]', (b) => {
-      const k = b.dataset.h;
-      if (sel.length < 2 && left(k) > 0) {
-        sel.push(k);
-        render();
-      }
-    });
+    const at = $('screen').scrollTop;
+    const preview = sel.length === 2 ? bathPreview(rules.bathFor(...sel)) : '';
+    screen(bathScreen(G.herbs, sel, preview), 'bath');
+    $('screen').scrollTop = at;
+    const change = (next) => {
+      sel = next;
+      render();
+    };
+    on('[data-h]', (b) => change(toggleHerb(sel, b.dataset.h)));
+    on('[data-more]', (b) => change([...sel, b.dataset.more]));
+    on('[data-out]', (b) => change(sel.filter((_, i) => i !== Number(b.dataset.out))));
     on('[data-go]', () => {
       if (sel.length === 2) {
         resume();
         takeBath(...sel);
       }
     });
-    on('[data-clear]', () => {
-      sel.length = 0;
-      render();
-    });
     on('[data-back]', resume);
   };
+  $('screen').scrollTop = 0;
   render();
 }
 function pauseGame() {
@@ -2516,6 +2510,7 @@ function showEnd(won) {
   save.coins += earned;
   save.best = Math.max(save.best, G.t);
   if (historyUrl() && G.tut === null) sendRun(summary(won));
+  count('end', { won });
   if (won) {
     save.wins++;
   }
@@ -2598,6 +2593,7 @@ function showEnd(won) {
 
 initControls({ canPlay: () => state === 'play', onPause: pauseGame });
 menu();
+count('visit');
 requestAnimationFrame(loop);
 
 // Acesso para os testes de navegador: só existe com ?test na URL.

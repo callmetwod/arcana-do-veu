@@ -117,6 +117,206 @@ export function Vox() {
   return api;
 }
 
+const dot = (v, x, y, z, c) => v.box(x, y, z, 1, 1, 1, c);
+const points = (v, list, c) => {
+  for (const [x, y, z] of list) dot(v, x, y, z, c);
+  return v;
+};
+
+const HERB_SHAPES = {
+  // Arruda: moita baixa e redonda de folhinhas azuladas, coroada de flores amarelas.
+  arruda(v) {
+    v.box(0, 0, 0, 1, 5, 1, '#3c6b45');
+    for (const [x, y, z] of [
+      [-4, 2, -1],
+      [2, 2, 0],
+      [-1, 3, 2],
+      [0, 3, -4],
+      [-3, 5, 1],
+      [1, 5, -2],
+      [-1, 6, -1],
+    ])
+      v.box(x, y, z, 2, 2, 2, (x + z) % 2 ? '#6fb592' : '#8fcfa8');
+    v.box(-3, 1, 0, 3, 1, 1, '#3c6b45').box(1, 1, 0, 2, 1, 1, '#3c6b45');
+    return points(
+      v,
+      [
+        [-3, 7, 1],
+        [-4, 7, 1],
+        [2, 7, -2],
+        [2, 8, -1],
+        [-1, 8, -1],
+        [0, 9, 0],
+        [-1, 8, 2],
+      ],
+      '#ffd94a',
+    );
+  },
+  // Alecrim: hastes retas e lenhosas, cobertas de agulhas.
+  alecrim(v) {
+    for (const [x, z, h] of [
+      [0, 0, 13],
+      [-3, 1, 9],
+      [3, -1, 10],
+    ]) {
+      v.box(x, 0, z, 1, h, 1, '#8a6a45');
+      for (let y = 2; y < h; y += 2) {
+        const side = y % 4 ? 1 : 0;
+        points(
+          v,
+          [
+            [x + (side ? 1 : 0), y, z + (side ? 0 : 1)],
+            [x - (side ? 1 : 0), y, z - (side ? 0 : 1)],
+          ],
+          '#2f8a62',
+        );
+        points(
+          v,
+          [
+            [x + (side ? 2 : 0), y + 1, z + (side ? 0 : 2)],
+            [x - (side ? 2 : 0), y + 1, z - (side ? 0 : 2)],
+          ],
+          '#8fd8c0',
+        );
+      }
+      dot(v, x, h, z, '#8fd8c0');
+      dot(v, x + 1, h - 2, z + 1, '#a9c8ff');
+    }
+    return v;
+  },
+  // Lavanda: tufo de folhas finas e espigas roxas lá no alto.
+  lavanda(v) {
+    for (const [x, z, h] of [
+      [0, 0, 9],
+      [-3, 1, 7],
+      [3, -1, 8],
+      [1, 3, 6],
+      [-1, -3, 6],
+    ]) {
+      v.box(x, 0, z, 1, h, 1, '#7d9a6c');
+      for (let y = 0; y < 5; y++) {
+        dot(v, x, h + y, z, y % 2 ? '#7d52d9' : '#b18cff');
+        if (y < 4) dot(v, x + (y % 2 ? 1 : -1), h + y, z, '#9a6ff0');
+        if (y < 3) dot(v, x, h + y, z + (y % 2 ? -1 : 1), '#c9adff');
+      }
+    }
+    return points(
+      v,
+      [
+        [-2, 0, 0],
+        [-2, 1, -1],
+        [2, 0, 1],
+        [2, 1, 2],
+        [0, 1, -2],
+        [-1, 0, 2],
+      ],
+      '#9db58c',
+    );
+  },
+  // Manjericão: folhas largas aos pares, uma sobre a outra, e o pendão branco.
+  manjericao(v) {
+    v.box(0, 0, 0, 1, 10, 1, '#5c8f2f');
+    for (const [y, turn, size] of [
+      [2, 0, 4],
+      [5, 1, 3],
+      [8, 0, 2],
+    ])
+      for (const dir of [-1, 1]) {
+        const from = dir > 0 ? 1 : -size;
+        if (turn) {
+          v.box(-1, y, from, 3, 1, size, '#86c23c').box(0, y + 1, from, 1, 1, size, '#b5e05a');
+        } else {
+          v.box(from, y, -1, size, 1, 3, '#86c23c').box(from, y + 1, 0, size, 1, 1, '#b5e05a');
+        }
+      }
+    return points(
+      v,
+      [
+        [0, 10, 0],
+        [1, 11, 0],
+        [0, 12, 0],
+        [-1, 11, 0],
+        [0, 13, 0],
+      ],
+      '#fff7e0',
+    );
+  },
+  // Guiné: comprida e esguia, folhas pontudas alternadas e espigas finas de flor.
+  guine(v) {
+    v.box(0, 0, 0, 1, 12, 1, '#7a5a34');
+    for (const [y, dx, dz] of [
+      [2, 1, 0],
+      [4, -1, 0],
+      [6, 0, 1],
+      [8, 0, -1],
+    ])
+      for (let i = 1; i <= 5; i++) {
+        const up = y + Math.floor(i / 2);
+        const c = i % 2 ? '#3f8f3a' : '#6fbf52';
+        dot(v, dx * i, up, dz * i, c);
+        if (i > 1 && i < 5) {
+          dot(v, dx * i + Math.abs(dz), up, dz * i + Math.abs(dx), c);
+          dot(v, dx * i - Math.abs(dz), up, dz * i - Math.abs(dx), c);
+        }
+      }
+    for (const [x, z] of [
+      [2, 1],
+      [-2, -1],
+      [0, 0],
+    ]) {
+      for (let y = 11; y < 16; y++)
+        dot(v, Math.round((x * (y - 10)) / 4), y, Math.round((z * (y - 10)) / 4), '#fff3e2');
+    }
+    return dot(v, 0, 12, 1, '#ff9a6b');
+  },
+};
+
+const CRYSTAL_SHAPES = {
+  ametista(v) {
+    v.c(7, 0, 2, 5, '#5d5678');
+    for (const [x, z, h, w] of [
+      [-1, -1, 9, 3],
+      [-4, 0, 5, 2],
+      [2, -1, 6, 2],
+      [0, 1, 4, 2],
+    ])
+      v.box(x, 2, z, w, h, w, '#a46bff').box(x, h + 2, z, 1, 2, 1, '#d3b6ff');
+    return v;
+  },
+  quartzo(v) {
+    v.c(4, 0, 1, 4, '#d96a9e').c(6, 1, 2, 5, '#ff9ccb').c(7, 3, 2, 6, '#ff9ccb');
+    return v.c(5, 5, 2, 5, '#ffc6e0').c(3, 7, 1, 3, '#ffe3f0');
+  },
+  citrino(v) {
+    v.c(3, 0, 1, 3, '#d99a1f').c(5, 1, 7, 3, '#ffd23f').c(3, 1, 7, 5, '#ffe36e');
+    return v.c(3, 8, 2, 3, '#ffe98a').c(1, 10, 2, 1, '#fff8d0');
+  },
+  turmalina(v) {
+    for (const [x, z, h] of [
+      [-2, -1, 8],
+      [1, 0, 11],
+      [-1, 2, 5],
+    ])
+      v.box(x, 0, z, 2, h, 2, '#3a3f56')
+        .box(x, 0, z, 1, h, 1, '#22263a')
+        .box(x, h, z, 2, 1, 2, '#aab2d0');
+    return v;
+  },
+  selenita(v) {
+    v.c(3, 0, 12, 3, '#eef6ff').c(1, 12, 2, 1, '#ffffff');
+    v.box(1, 1, -1, 1, 10, 1, '#b8cbe4');
+    return points(
+      v,
+      [
+        [-3, 3, 0],
+        [3, 8, 0],
+        [0, 6, 3],
+      ],
+      '#cfe8ff',
+    );
+  },
+};
+
 export const MODEL = {
   // Pedra redonda da vitrine dos mascotes.
   pedestal() {
@@ -250,20 +450,12 @@ export const MODEL = {
       .box(0, 2, 1, 1, 1, 1, '#2a1a2e');
     return v.geo(0.14);
   },
-  herb(c) {
-    const v = Vox();
-    v.box(0, 0, 0, 1, 6, 1, '#3f7a3a')
-      .box(-2, 2, 0, 2, 1, 1, '#4f9a47')
-      .box(1, 3, 0, 2, 1, 1, '#4f9a47')
-      .box(-1, 6, -1, 3, 2, 3, c)
-      .box(-3, 3, 0, 1, 2, 1, c)
-      .box(3, 4, 0, 1, 2, 1, c);
-    return v.geo(0.11);
+  // Cada erva de banho com o jeito da planta de verdade.
+  herb(id) {
+    return HERB_SHAPES[id](Vox()).geo(0.085);
   },
-  crystal(c) {
-    const v = Vox();
-    v.c(2, 0, 2, 2, c).c(4, 2, 4, 4, c).c(2, 6, 3, 2, c);
-    return v.geo(0.11);
+  crystal(id) {
+    return CRYSTAL_SHAPES[id](Vox()).geo(0.09);
   },
   orb() {
     return Vox().box(0, 0, 0, 2, 2, 2, '#7ff0ff').geo(0.1);

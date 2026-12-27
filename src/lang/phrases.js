@@ -861,7 +861,13 @@ export default [
   ['Escolha duas ervas', 'Choose two herbs', 'Elige dos hierbas'],
   ['O efeito aparece aqui.', 'The effect shows up here.', 'El efecto aparece aquí.'],
   ['Tomar banho', 'Take the bath', 'Tomar el baño'],
-  ['Limpar', 'Clear', 'Limpiar'],
+  [
+    'Toque numa erva para pôr. Toque de novo para tirar.',
+    'Tap a herb to add it. Tap again to take it out.',
+    'Toca una hierba para ponerla. Toca otra vez para sacarla.',
+  ],
+  ['Tirar {0}', 'Remove {0}', 'Sacar {0}'],
+  ['Usar duas de {0}', 'Use two of {0}', 'Usar dos de {0}'],
   ['Novo banho em {0}s', 'New bath in {0}s', 'Nuevo baño en {0}s'],
   // Partida
   ['Pausar', 'Pause', 'Pausar'],

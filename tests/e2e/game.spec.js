@@ -186,6 +186,29 @@ test('a alma só é banhada ficando dentro do círculo', async ({ page }) => {
   expect(result).toEqual({ halfway: 0, helped: 1, soul: false });
 });
 
+test('o caldeirão para a partida, e tocar de novo tira a erva', async ({ page }) => {
+  await startRun(page);
+  await page.evaluate(() => {
+    window.arcana.run.herbs.arruda = 2;
+    window.arcana.run.herbs.guine = 1;
+  });
+  await page.getByRole('button', { name: 'Preparar banho' }).tap();
+  const clock = () => page.evaluate(() => window.arcana.run.t);
+  const before = await clock();
+  await page.waitForTimeout(600);
+  expect(await clock()).toBe(before);
+  const arruda = page.locator('[data-h=arruda]');
+  await arruda.tap();
+  await expect(arruda).toHaveAttribute('aria-pressed', 'true');
+  await arruda.tap();
+  await expect(arruda).toHaveAttribute('aria-pressed', 'false');
+  // Duas da mesma erva: o botão +1.
+  await arruda.tap();
+  await page.locator('[data-more=arruda]').tap();
+  await page.getByRole('button', { name: 'Tomar banho' }).tap();
+  expect(await page.evaluate(() => window.arcana.run.bath.n)).toBe('Banho forte de Arruda');
+});
+
 test('depois de um banho, o próximo precisa esperar', async ({ page }) => {
   await startRun(page);
   await page.evaluate(() => {
@@ -391,12 +414,15 @@ test('no modo infinito os chefes voltam e não há vitória', async ({ page }) =
 test('com o servidor configurado, a pontuação vai para o ranking geral', async ({ page }) => {
   const sent = [];
   const runs = [];
+  const hits = [];
   await page.route('https://ranking.test/*', (route) => {
     const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' };
     const request = route.request();
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     const isRun = request.url().endsWith('/runs');
-    if (request.method() === 'POST') (isRun ? runs : sent).push(request.postDataJSON());
+    const isHit = request.url().endsWith('/hit');
+    if (request.method() === 'POST')
+      (isHit ? hits : isRun ? runs : sent).push(request.postDataJSON());
     const scores = [
       { name: 'Duda', board: 6, won: true, time: 390, kills: 300, v: '1.8' },
       { name: 'Ivo', board: 1, won: true, time: 290, kills: 300, v: '1.7' },
@@ -412,6 +438,8 @@ test('com o servidor configurado, a pontuação vai para o ranking geral', async
   expect(sent[0].name).toBe('Bia');
   // O resumo da partida vai para o histórico.
   await expect.poll(() => runs.length).toBe(1);
+  // A partida também entra na contagem anônima.
+  await expect.poll(() => hits.map((h) => h.kind)).toEqual(['start', 'end']);
   expect(runs[0].char).toBe('celeste');
   expect(Array.isArray(runs[0].curve)).toBe(true);
   await page.getByRole('button', { name: 'Menu' }).tap();

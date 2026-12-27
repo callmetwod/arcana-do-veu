@@ -290,13 +290,6 @@ button.quiet:active:not(:disabled) {
   border-radius: 6px;
   padding: 2px 8px;
 }
-.dot {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  border-radius: 2px;
-  margin-right: 4px;
-}
 #bosswrap {
   text-align: center;
   font:
@@ -883,20 +876,265 @@ li i {
 }
 
 .preview {
-  border: 1px solid #e0c07877;
-  border-radius: 14px;
-  padding: 10px 14px;
   text-align: center;
 }
-.preview h4 {
-  margin: 6px 0 0;
+.preview > b {
+  font:
+    400 19px Marcellus,
+    serif;
   color: var(--gold);
-  font-weight: 400;
+}
+.preview h4 {
+  margin: 6px 0 2px;
+  color: var(--mist);
+  font:
+    600 12px Jost,
+    sans-serif;
 }
 .preview ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
   list-style: none;
   margin: 0;
   padding: 0;
+}
+.preview li {
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: #140e30;
+  font-size: 13px;
+}
+.preview small {
+  display: block;
+  margin-top: 6px;
+  color: var(--mist);
+}
+
+/* ---------- caldeirão ---------- */
+#screen.bath {
+  gap: 10px;
+}
+.pot {
+  display: grid;
+  grid-template-columns: 60px 1fr 60px;
+  align-items: center;
+  gap: 8px;
+}
+.cauldron {
+  width: 100%;
+  max-width: 230px;
+  justify-self: center;
+}
+.cauldron .flame {
+  transform-origin: 50% 100%;
+  transform-box: fill-box;
+  animation: flicker 0.5s steps(3) infinite alternate;
+}
+.cauldron .bubble {
+  animation: bubble 1.7s steps(8) infinite;
+}
+.cauldron:not(.lit) .bubble {
+  display: none;
+}
+@keyframes flicker {
+  to {
+    transform: scaleY(0.65);
+  }
+}
+@keyframes bubble {
+  from {
+    transform: translateY(2px);
+  }
+  to {
+    transform: translateY(-7px);
+    opacity: 0;
+  }
+}
+.slot,
+#screen button.slot {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  min-height: 60px;
+  padding: 0;
+  border-radius: 10px;
+}
+span.slot {
+  border: 2px dashed #5d5080;
+}
+#screen .tip {
+  font-size: 13px;
+}
+.shelf {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  flex: none;
+}
+.herbcard {
+  position: relative;
+  width: calc((100% - 20px) / 3);
+  display: flex;
+}
+#screen button.herb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 8px 4px;
+  line-height: 1.2;
+}
+.herb b {
+  font:
+    400 15px Marcellus,
+    serif;
+  color: var(--gold);
+}
+.herb small {
+  color: var(--mist);
+  font-size: 12px;
+}
+.herb em {
+  position: absolute;
+  top: 6px;
+  left: 9px;
+  font-style: normal;
+  font-size: 13px;
+}
+#screen button.herb[aria-pressed='true'] {
+  background: #43327a;
+  box-shadow:
+    inset 0 0 0 3px var(--parch),
+    inset 0 0 0 5px var(--bronze),
+    0 4px 0 var(--bronze);
+}
+#screen button.more {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  width: 44px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  background: var(--parch);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--bronze);
+}
+.effect {
+  flex: 1 0 auto;
+  padding: 10px 12px;
+  border: 1px solid #e0c07866;
+  border-radius: 10px;
+  background: #171a45;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+#screen.bath > .main {
+  position: sticky;
+  bottom: 0;
+}
+@media (orientation: landscape) {
+  #screen.bath {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto 1fr;
+    align-content: start;
+    column-gap: 16px;
+  }
+  .bath .head {
+    grid-column: 1 / -1;
+  }
+  .bath .pot,
+  .bath .tip,
+  .bath .shelf {
+    grid-column: 1;
+  }
+  .bath .cauldron {
+    max-width: 150px;
+  }
+  .bath .tip,
+  .bath .herb small {
+    display: none;
+  }
+  .bath .shelf {
+    gap: 8px;
+  }
+  .bath .herbcard {
+    width: calc((100% - 32px) / 5);
+  }
+  .bath .herb b {
+    font-size: 12px;
+  }
+  .bath .effect {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+  }
+  #screen.bath > .main {
+    grid-column: 2;
+    grid-row: 4;
+    align-self: start;
+    position: static;
+  }
+}
+
+/* ---------- grimório: banhos e cristais ---------- */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+.tags i {
+  font-style: normal;
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #140e30;
+  color: var(--cream);
+}
+.entry .badge {
+  width: 64px;
+  height: 64px;
+}
+.mix {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  padding: 12px 10px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+}
+.mix .recipe {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mix b {
+  font:
+    400 19px Marcellus,
+    serif;
+  color: var(--gold);
+}
+.mix small {
+  color: var(--mist);
+}
+.mix .tags {
+  justify-content: center;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .pick .weapon {
@@ -1584,7 +1822,7 @@ input#name {
 .pets .head {
   background: none;
 }
-#screen h4 {
+#screen > h4 {
   margin: 4px 2px -4px;
   font:
     600 13px Jost,
@@ -1684,10 +1922,6 @@ input#name {
 }
 .upgrade:disabled {
   opacity: 0.75;
-}
-#screen button.herb {
-  min-height: 74px;
-  padding: 8px;
 }
 
 .coins {
