@@ -18,9 +18,12 @@ import {
   vmat,
   setNight,
   setBiome,
+  depthAt,
 } from './world.js';
 import {
   breakGround,
+  shatterGround,
+  spikes,
   burst,
   clearEffects,
   shatter,
@@ -48,6 +51,7 @@ import {
   surging,
 } from './places.js';
 import { mobPose } from './anim.js';
+import { arenaPanel } from './arena.js';
 import { SHOTS, shotGeo } from './shots.js';
 import { createHero, createShow } from './puppet.js';
 import { createBoss, RIGGED } from './rigs.js';
@@ -156,13 +160,22 @@ const think = createFoes({
   beep,
   player: () => player.position,
   quake: (...args) => quake(...args),
+  pull: (at, time, force) => {
+    G.pull = { at, t: time, force };
+    ring('#35e0c8', at.x, at.z, 8, 1, 0.9);
+    toast('As sombras estão te puxando!', 1500);
+  },
 });
-// O chão da fase racha, com as lascas na cor do caminho para aparecerem.
-function quake(kind, x, z, radius) {
-  breakGround(kind, x, z, radius, PHASES[G.area % PHASES.length].path[0]);
+// O chão da fase quebra de verdade e ganha o desenho de quem bateu.
+function quake(kind, x, z, radius, dir) {
+  // No rastro da investida fica só a vala; o desenho aparece onde o golpe para.
+  if (!dir) breakGround(kind, x, z, radius, PHASES[G.area % PHASES.length].path[0]);
+  shatterGround(x, z, Math.max(0.8, radius * (dir ? 0.85 : 0.6)), 7, dir);
   G.shake = Math.max(G.shake || 0, 0.12 * radius);
 }
 function clearRun() {
+  clearTraps();
+  $('arena').hidden = true;
   setBiome((save.map - 1) * 3);
   $('veil').classList.remove('crossing');
   clearEffects();
@@ -248,6 +261,133 @@ function refresh() {
   hudSlots();
 }
 
+function makePlayer(ch, ent) {
+  const actorOf = heroActor(ch);
+  const halo = M(
+    ringGeo,
+    new THREE.MeshBasicMaterial({
+      color: ent.c,
+      transparent: true,
+      opacity: 0.75,
+      depthWrite: false,
+    }),
+  );
+  halo.scale.setScalar(0.85);
+  halo.position.y = 0.05;
+  actorOf.add(halo);
+  return actorOf;
+}
+
+/* ---------- arena de testes (só no endereço de teste) ---------- */
+function startArena() {
+  Object.assign(G_pick, { ent: ENTITIES[0].id, random: false });
+  startRun();
+  Object.assign(G, {
+    arena: { boss: null, horde: false, immortal: true },
+    tut: null,
+    need: Infinity,
+    soulT: Infinity,
+    altarT: Infinity,
+    cross: 99,
+    eliteT: Infinity,
+    siege: SIEGE_TIMES.length,
+    map: 1,
+    area: 0,
+  });
+  setBiome(0);
+  $('coach').hidden = true;
+  $('arena').hidden = false;
+  openArena();
+}
+function leaveArena() {
+  clearRun();
+  state = 'menu';
+  $('hud').hidden = true;
+  menu();
+}
+// Tira chefe, espíritos, tiros e estragos do chão.
+function wipeArena() {
+  clearTraps();
+  clearEffects();
+  arsenal.clear();
+  for (const list of [enemies, bullets, drops]) for (const e of list) scene.remove(e.m || e);
+  enemies = [];
+  bullets = [];
+  drops = [];
+  G.boss = null;
+  G.arena.boss = null;
+  G.slowT = 0;
+  G.hp = G.s.hp;
+  $('bosswrap').hidden = true;
+}
+// Leva para a fase do chefe e o faz aparecer com a força daquela hora.
+function arenaBoss(type) {
+  wipeArena();
+  const map = MAPS.findIndex((m) => m.bosses.includes(type)),
+    slot = MAPS[map].bosses.indexOf(type);
+  G.map = map + 1;
+  G.area = map * 3 + slot;
+  G.bossN = slot + 1;
+  G.t = BOSS_TIMES[slot];
+  setBiome(G.area);
+  player.position.set(0, 0, 3);
+  spawn(type, [0, -4]);
+  G.arena.boss = type;
+}
+function arenaAction(action, value) {
+  if (action === 'go') return resume();
+  if (action === 'leave') return leaveArena();
+  if (action === 'boss') {
+    arenaBoss(value);
+    return resume();
+  }
+  if (action === 'noboss') wipeArena();
+  if (action === 'wipe') wipeArena();
+  if (action === 'horde') G.arena.horde = !G.arena.horde;
+  if (action === 'immortal') G.arena.immortal = !G.arena.immortal;
+  if (action === 'siege') {
+    G.siege = 2;
+    siege();
+    return resume();
+  }
+  if (action === 'char' || action === 'ent') {
+    if (action === 'char') G.ch = CHARS.find((c) => c.id === value);
+    else G.ent = ENTITIES.find((e) => e.id === value);
+    const at = player.position.clone();
+    scene.remove(player);
+    player = makePlayer(G.ch, G.ent);
+    player.position.copy(at);
+    arsenal.clear();
+  }
+  if (action === 'more') G.cards[value] = Math.min(CARDS[value].max + 1, (G.cards[value] || 0) + 1);
+  if (action === 'less') G.cards[value] = Math.max(0, (G.cards[value] || 0) - 1);
+  if (action === 'nocards') G.cards = {};
+  for (const id in G.cards) if (!G.cards[id]) delete G.cards[id];
+  G.combos = rules.newCombos(G.cards, []);
+  G.ward = 0;
+  refresh();
+  G.ward = G.s.ward;
+  G.hp = G.s.hp;
+  openArena();
+}
+function openArena() {
+  // Ao redesenhar o painel, a rolagem fica onde estava.
+  const at = state === 'arena' ? $('screen').scrollTop : 0;
+  state = 'arena';
+  hideCtx();
+  screen(
+    arenaPanel({
+      ...G.arena,
+      char: G.ch.id,
+      ent: G.ent.id,
+      cards: G.cards,
+    }),
+  );
+  on('[data-a]', (b) => arenaAction(b.dataset.a, b.dataset.v));
+  $('screen').scrollTop = at;
+}
+$('arena').onclick = () => openArena();
+
 function startRun() {
   clearRun();
   const ch = CHARS.find((c) => c.id === save.char),
@@ -302,6 +442,8 @@ function startRun() {
     bossN: 0,
     area: save.infinite ? 0 : (save.map - 1) * 3,
     hazards: [],
+    pools: [],
+    pull: null,
     slowT: 0,
     slowF: 1,
     pending: 0,
@@ -317,19 +459,7 @@ function startRun() {
   G.hp = G.s.hp;
   G.ward = G.s.ward;
   setNight(looks.night);
-  player = heroActor(ch);
-  const halo = M(
-    ringGeo,
-    new THREE.MeshBasicMaterial({
-      color: ent.c,
-      transparent: true,
-      opacity: 0.75,
-      depthWrite: false,
-    }),
-  );
-  halo.scale.setScalar(0.85);
-  halo.position.y = 0.05;
-  player.add(halo);
+  player = makePlayer(ch, ent);
   refresh();
   state = 'play';
   $('screen').hidden = true;
@@ -650,7 +780,7 @@ function crumble(e, n) {
 function kill(e) {
   const p = e.m.position;
   G.kills++;
-  save.kills++;
+  if (!G.arena) save.kills++;
   crumble(e, e.d.boss ? 70 : e.elite ? 24 : 12);
   if (e.d.boss) burst(p.x, 0.7, p.z, '#b9fff0', 50, 6);
   beep(300 + rand(0, 120), 0.07, 'triangle', 0.03, 200);
@@ -675,7 +805,13 @@ function kill(e) {
     for (const b of bullets) scene.remove(b.m);
     bullets = [];
     dropItem('crystal', p.x + 1, p.z);
-    G.hazards = [];
+    clearTraps();
+    if (G.arena) {
+      G.arena.boss = null;
+      toast(`${e.d.short} se desfez. Abra a Arena para chamar outro`, 3000);
+      scene.remove(e.m);
+      return;
+    }
     if (e.type === 'widow') {
       G.b1 = 1;
       save.boss1++;
@@ -715,12 +851,13 @@ function hurt(amt) {
     touching = enemies.filter(
       (e) => Math.hypot(e.m.position.x - p.x, e.m.position.z - p.z) < e.r + 0.7,
     ).length;
-  G.hp -=
-    amt *
-    rules.swarmDamage(touching) *
-    (1 - G.s.armor) *
-    (1 + 0.08 * (G.map - 1)) *
-    pressure().damage;
+  if (!G.arena?.immortal)
+    G.hp -=
+      amt *
+      rules.swarmDamage(touching) *
+      (1 - G.s.armor) *
+      (1 + 0.08 * (G.map - 1)) *
+      pressure().damage;
   G.inv = 0.55;
   G.shake = 0.3;
   G.hurt = 0.2;
@@ -746,23 +883,90 @@ function cling(seconds, strength = 0.6) {
 }
 // Armadilhas dos chefes: o círculo avisa antes de valer.
 function hazard(trap) {
-  G.hazards.push({ ...trap, by: G.boss?.type, left: trap.warn });
+  const h = { ...trap, by: G.boss?.type, left: trap.warn };
+  if (h.fall) {
+    h.m = M(shotGeo(h.fall), glowMat);
+    h.m.scale.setScalar(1.8);
+    h.m.position.set(h.x, 12, h.z);
+    scene.add(h.m);
+  }
+  G.hazards.push(h);
   ring(trap.color, trap.x, trap.z, 0.3, trap.r, trap.warn, 0.95);
+}
+const disc = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
+// O que sobra no chão: teia, fogo ou veneno.
+function addPool(h) {
+  const m = new THREE.Mesh(
+    disc,
+    new THREE.MeshBasicMaterial({ color: h.color, transparent: true, depthWrite: false }),
+  );
+  m.scale.setScalar(h.r);
+  scene.add(m);
+  G.pools.push({ ...h, m, t: h.linger });
+}
+function clearTraps() {
+  for (const h of G?.hazards || []) if (h.m) scene.remove(h.m);
+  for (const q of G?.pools || []) {
+    scene.remove(q.m);
+    q.m.material.dispose();
+  }
+  if (G) {
+    G.hazards = [];
+    G.pools = [];
+    G.pull = null;
+  }
 }
 function updateHazards(dt) {
   const p = player.position;
+  const inside = (h) => Math.hypot(p.x - h.x, p.z - h.z) < h.r;
   for (const h of G.hazards) {
     h.left -= dt;
+    if (h.m) {
+      h.m.position.y = 0.3 + 12 * Math.max(0, h.left / h.warn) ** 2;
+      h.m.rotation.x += dt * 10;
+    }
     if (h.left > 0) continue;
+    if (h.m) scene.remove(h.m);
     ring(h.color, h.x, h.z, h.r * 0.6, h.r, 0.3, 0.95);
     burst(h.x, 0.5, h.z, h.color, 10, 2);
     quake(h.by, h.x, h.z, h.r);
-    if (Math.hypot(p.x - h.x, p.z - h.z) < h.r) {
+    if (h.spikes) spikes(h.x, h.z, h.spikes);
+    if (inside(h)) {
       hurt(h.dmg);
-      if (h.slow) cling(h.slow, h.hold ? 0.15 : 0.55);
+      if (h.slow) cling(h.slow, 0.55);
+    }
+    if (h.linger) {
+      // A poça enche o buraco que acabou de abrir.
+      shatterGround(h.x, h.z, h.r * 0.9, h.linger);
+      addPool(h);
     }
   }
   G.hazards = G.hazards.filter((h) => h.left > 0);
+  for (const q of G.pools) {
+    q.t -= dt;
+    q.m.position.set(q.x, depthAt(q.x, q.z) + 0.08, q.z);
+    q.m.material.opacity = Math.min(1, q.t) * (0.6 + Math.sin(G.t * 6 + q.x) * 0.15);
+    if (Math.random() < dt * 5)
+      burst(q.x + rand(-1, 1) * q.r * 0.6, 0.1, q.z + rand(-1, 1) * q.r * 0.6, q.color, 1, 0.8);
+    if (inside(q)) {
+      if (q.tick) hurt(q.tick);
+      if (q.slow) cling(0.6, 0.5);
+    }
+  }
+  G.pools = G.pools.filter((q) => q.t > 0 || (scene.remove(q.m), q.m.material.dispose(), false));
+  if (G.pull) {
+    const { at, force } = G.pull;
+    const dx = at.x - p.x,
+      dz = at.z - p.z,
+      d = Math.hypot(dx, dz);
+    if (d > 1.8) {
+      p.x += (dx / d) * force * dt;
+      p.z += (dz / d) * force * dt;
+    }
+    if (Math.random() < dt * 25) burst(p.x + rand(-1, 1), 0.5, p.z + rand(-1, 1), '#35e0c8', 1, 1);
+    G.pull.t -= dt;
+    if (G.pull.t <= 0 || !G.boss) G.pull = null;
+  }
 }
 
 // O Julgamento: cada nível dá uma segunda chance, que afasta quem estiver em volta.
@@ -1088,7 +1292,8 @@ function update(dt) {
 
   // ondas
   if (G.boss) G.bossAge += dt;
-  const surge = !G.boss && !G.purify && G.tut === null && surging(G.t, G.bossN, BOSS_TIMES);
+  const surge =
+    !G.arena && !G.boss && !G.purify && G.tut === null && surging(G.t, G.bossN, BOSS_TIMES);
   if (surge && !G.surged) {
     G.surged = true;
     G.shake = 0.5;
@@ -1096,7 +1301,7 @@ function update(dt) {
   }
   const crowd = G.boss ? BOSS_CROWD : (perf.lite ? 45 : 70) + (surge ? 15 : 0);
   G.spawn -= dt;
-  if (G.spawn <= 0 && !G.purify) {
+  if (G.spawn <= 0 && !G.purify && (!G.arena || G.arena.horde)) {
     const n = 1 + ((G.t / 55) | 0);
     G.spawn =
       (1.15 * Math.max(0.75, 1.7 - G.t / 300) * (G.boss ? 2.4 : surge ? 0.6 : 1)) /
@@ -1118,7 +1323,7 @@ function update(dt) {
   }
   // Os três chefes têm hora marcada; no infinito, depois deles vem um a cada 90 s.
   const due = G.bossN < BOSS_TIMES.length ? BOSS_TIMES[G.bossN] : G.nextBoss;
-  if (due && G.t >= due && !G.boss && !G.purify) {
+  if (due && G.t >= due && !G.boss && !G.purify && !G.arena) {
     G.nextBoss = 0;
     G.bossN++;
     spawn(bossFor(G.map, G.bossN - 1, G.inf));
@@ -1259,7 +1464,7 @@ function update(dt) {
     const hit = e.flash > 0 ? 1.18 : 1;
     if (e.m.body.tick) {
       // Franze a cara quando vai atacar, para dar para ver chegando.
-      const angry = e.wind > 0 || e.cool < 0.5;
+      const angry = e.wind > 0 || e.dash > 0 || e.cool < 0.5;
       e.m.body.tick(dt, G.t, { angry: angry && e.frozen <= 0 });
       e.m.body.scale.setScalar(hit);
     } else {
@@ -1269,7 +1474,7 @@ function update(dt) {
       e.m.body.rotation.z = pose.rz;
       e.m.body.scale.set(pose.sx * hit, pose.sy * hit, pose.sx * hit);
     }
-    if (d < e.r + 0.45 && !stunned) {
+    if (d < e.r + 0.45 && !stunned && !e.blink) {
       if (G.inv <= 0) {
         hurt(e.d.dmg);
         if (e.d.clings) cling(3);
@@ -1339,6 +1544,12 @@ function update(dt) {
   });
 
   if (G.tut !== null) tutorialTick(dt);
+  if (G.hp <= 0 && G.arena) {
+    // Na arena ninguém morre de verdade.
+    if (!G.arena.immortal) toast('Você caiu. Vida restaurada', 1800);
+    G.hp = G.s.hp;
+    G.inv = 2;
+  }
   if (G.hp <= 0) {
     if (G.revived >= G.s.revive) return endRun(false);
     rise();
@@ -1515,6 +1726,7 @@ function menu() {
     <header class="title"><h1>Arcana <span>do Véu</span></h1></header><div class="spacer"></div>
     <button class="main" data-a="play">Atravessar o Véu</button>
     <button class="quiet" data-a="name">${save.name ? `Jogando como <b>${save.name}</b> · trocar` : 'Escrever meu nome'}</button>
+    ${TESTING ? '<button class="quiet" data-a="arena">Arena de testes</button>' : ''}
     <nav>${[
       ['rank', 'Ranking'],
       ['altar', 'Altar'],
@@ -1528,6 +1740,7 @@ function menu() {
   on('[data-a]', (b) => {
     const a = b.dataset.a;
     if (a === 'play') chooseDestination();
+    if (a === 'arena') startArena();
     if (a === 'altar') altar();
     if (a === 'rank') ranking(save.infinite ? INFINITE : boardOfMap(save.map));
     if (a === 'name') askName(menu);
@@ -1768,7 +1981,7 @@ function takeCard(id) {
   G.cards[id] = (G.cards[id] || 0) + 1;
   for (const c of rules.newCombos(G.cards, G.combos)) {
     G.combos.push(c);
-    if (!save.combos.includes(c.n)) save.combos.push(c.n);
+    if (!G.arena && !save.combos.includes(c.n)) save.combos.push(c.n);
     persist();
     toast(`Combo desperto: ${c.n} (${c.need.map((x) => CARDS[x].n).join(' + ')})`, 3200);
     chord([523, 659, 784, 1047, 1319]);
@@ -1900,11 +2113,11 @@ function pauseGame() {
    <button class="main" data-a="go">Continuar</button>
    <button data-a="outline">Contorno: <b>${looks.outline ? 'ligado' : 'desligado'}</b></button>
    <button data-a="night">Luz da noite: <b>${looks.night ? 'ligada' : 'desligada'}</b></button>
-   <button data-a="quit">Encerrar partida</button><div class="spacer"></div>`);
+   <button data-a="quit">${G.arena ? 'Sair da arena' : 'Encerrar partida'}</button><div class="spacer"></div>`);
   on('[data-a]', (b) => {
     const a = b.dataset.a;
     if (a === 'go') return resume();
-    if (a === 'quit') return endRun(false);
+    if (a === 'quit') return G.arena ? leaveArena() : endRun(false);
     save[a] = !looks[a];
     persist();
     applyLooks();

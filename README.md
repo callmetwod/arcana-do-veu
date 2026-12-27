@@ -42,32 +42,34 @@ npm run check                      # formatação, lint e todos os testes
 
 ## Estrutura
 
-| Caminho              | Responsabilidade                                                      |
-| -------------------- | --------------------------------------------------------------------- |
-| `src/data.js`        | Conteúdo: personagens, arcanos, ervas, cristais                       |
-| `src/rules.js`       | Regras puras (atributos, banhos, sorteio, prêmios)                    |
-| `src/save.js`        | Progresso, validação e código de save                                 |
-| `src/game.js`        | Partida, combate e telas                                              |
-| `src/grimoire.js`    | Textos do Grimório e dicas de combo                                   |
-| `src/tutorial.js`    | Passos do tutorial                                                    |
-| `src/history.js`     | Resumo das partidas, para o balanceamento                             |
-| `src/ranking.js`     | Ranking por mapa e do modo infinito                                   |
-| `src/maps.js`        | Mapas, fases, chefes e ondas                                          |
-| `src/destination.js` | Tela de escolha do mapa e do Infinito                                 |
-| `src/foes.js`        | Comportamento dos inimigos e chefes                                   |
-| `src/online.js`      | Envio e leitura do ranking geral                                      |
-| `src/places.js`      | Altares, encruzilhadas e o pico final                                 |
-| `src/puppet.js`      | Personagem em peças, com passos e chapéu                              |
-| `src/anim.js`        | Jeito de andar dos espíritos                                          |
-| `src/rigs.js`        | Os nove chefes em peças, cada um com micro animações e cara de ataque |
-| `src/looks.js`       | Contorno e brilhos da noite                                           |
-| `server/worker.js`   | Servidor do ranking (Cloudflare Worker)                               |
-| `src/music.js`       | Trilha sonora                                                         |
-| `scripts/balance.js` | Mede a dificuldade jogando partidas sozinho                           |
-| `src/models.js`      | Modelos voxel gerados por código                                      |
-| `src/world.js`       | Cena 3D e cenário                                                     |
-| `src/effects.js`     | Partículas e números de dano                                          |
-| `tests/`             | Testes unitários (Node) e de navegador (Playwright)                   |
+| Caminho                          | Responsabilidade                                                      |
+| -------------------------------- | --------------------------------------------------------------------- |
+| `src/data.js`                    | Conteúdo: personagens, arcanos, ervas, cristais                       |
+| `src/rules.js`                   | Regras puras (atributos, banhos, sorteio, prêmios)                    |
+| `src/save.js`                    | Progresso, validação e código de save                                 |
+| `src/game.js`                    | Partida, combate e telas                                              |
+| `src/grimoire.js`                | Textos do Grimório e dicas de combo                                   |
+| `src/tutorial.js`                | Passos do tutorial                                                    |
+| `src/history.js`                 | Resumo das partidas, para o balanceamento                             |
+| `src/ranking.js`                 | Ranking por mapa e do modo infinito                                   |
+| `src/maps.js`                    | Mapas, fases, chefes e ondas                                          |
+| `src/destination.js`             | Tela de escolha do mapa e do Infinito                                 |
+| `src/foes.js`                    | Comportamento dos inimigos e chefes                                   |
+| `src/online.js`                  | Envio e leitura do ranking geral                                      |
+| `src/places.js`                  | Altares, encruzilhadas e o pico final                                 |
+| `src/puppet.js`                  | Personagem em peças, com passos e chapéu                              |
+| `src/anim.js`                    | Jeito de andar dos espíritos                                          |
+| `src/rigs.js`                    | Os nove chefes em peças, cada um com micro animações e cara de ataque |
+| `src/shots.js` / `src/ground.js` | Projéteis e estragos no chão de cada chefe                            |
+| `src/arena.js`                   | Arena de testes: chefe, horda, cartomante e cartas                    |
+| `src/looks.js`                   | Contorno e brilhos da noite                                           |
+| `server/worker.js`               | Servidor do ranking (Cloudflare Worker)                               |
+| `src/music.js`                   | Trilha sonora                                                         |
+| `scripts/balance.js`             | Mede a dificuldade jogando partidas sozinho                           |
+| `src/models.js`                  | Modelos voxel gerados por código                                      |
+| `src/world.js`                   | Cena 3D e cenário                                                     |
+| `src/effects.js`                 | Partículas e números de dano                                          |
+| `tests/`                         | Testes unitários (Node) e de navegador (Playwright)                   |
 
 Feito com JavaScript puro, [Three.js](https://threejs.org) e WebAudio, sem etapa de
 compilação. Desenvolvido com ajuda de IA (Claude).

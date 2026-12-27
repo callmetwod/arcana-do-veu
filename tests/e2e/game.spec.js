@@ -629,3 +629,78 @@ test('a vela abençoa e o guardião da encruzilhada vale uma carta', async ({ pa
   });
   expect(result).toMatchObject({ blessed: true, guard: true });
 });
+
+test('a arena deixa escolher chefe, cartomante e cartas sem mexer no save', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?test&teste');
+  await page.getByRole('button', { name: 'Toque para começar' }).click();
+  await page.getByRole('button', { name: 'Arena de testes' }).click();
+  await page.getByRole('button', { name: 'Vó Zulmira' }).click();
+  await page.getByRole('button', { name: 'Mais O Louco' }).click();
+  await page.getByRole('button', { name: 'Roda Invertida' }).click();
+  const state = await page.evaluate(() => {
+    const { run, state: screen, save } = window.arcana;
+    return {
+      boss: run.boss?.type,
+      ch: run.ch.id,
+      louco: run.cards.louco,
+      screen,
+      area: run.area,
+      saved: save.char,
+    };
+  });
+  expect(state).toEqual({
+    boss: 'roda',
+    ch: 'zulmira',
+    louco: 1,
+    screen: 'play',
+    area: 8,
+    saved: 'celeste',
+  });
+  // Imortal: nem a vida no fim encerra a partida.
+  await page.evaluate(() => {
+    const { run, update } = window.arcana;
+    run.hp = -10;
+    update(1 / 30);
+  });
+  expect(await page.evaluate(() => window.arcana.state)).toBe('play');
+  await page.getByRole('button', { name: /Arena/ }).click();
+  await page.getByRole('button', { name: 'Tirar chefe' }).click();
+  expect(await page.evaluate(() => window.arcana.run.boss)).toBeNull();
+  await page.getByRole('button', { name: 'Sair da arena' }).click();
+  await expect(page.locator('#screen.menu')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('os golpes de todos os chefes abrem o chão sem erro', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?test&teste');
+  await page.getByRole('button', { name: 'Toque para começar' }).click();
+  await page.getByRole('button', { name: 'Arena de testes' }).click();
+  const names = [
+    'Viúva',
+    'Quebranto',
+    'Lua Invertida',
+    'Colecionador',
+    'Grande Encosto',
+    'Diabo Invertido',
+    'Praga',
+    'Ouro Amaldiçoado',
+    'Roda Invertida',
+  ];
+  for (const name of names) {
+    await page.getByRole('button', { name, exact: true }).click();
+    // Três golpes seguidos, para passar por todos os ataques.
+    await page.evaluate(() => {
+      const { run, update } = window.arcana;
+      for (let attack = 0; attack < 4; attack++) {
+        run.boss.cool = 0;
+        for (let i = 0; i < 90; i++) update(1 / 30);
+      }
+    });
+    await page.getByRole('button', { name: /Arena/ }).click();
+  }
+  expect(errors).toEqual([]);
+});

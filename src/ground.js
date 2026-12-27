@@ -123,7 +123,7 @@ const SHAPES = {
   },
 };
 
-export function createGround(scene, limit = 520) {
+export function createGround(scene, limit = 520, depthAt = () => 0) {
   const mesh = new THREE.InstancedMesh(
     new THREE.BoxGeometry(1, 1, 1),
     new THREE.MeshLambertMaterial(),
@@ -157,7 +157,7 @@ export function createGround(scene, limit = 520) {
         let lift = p.line ? 0 : Math.sin(Math.max(0, Math.min(1, p.t / 0.3)) * Math.PI) * 0.4;
         if (p.bubble !== undefined) lift += Math.abs(Math.sin(p.t * 6 + p.bubble)) * 0.25;
         const k = p.t < 0 ? 0 : Math.min(1, LIFE - p.t);
-        dummy.position.set(p.x, p.y * k + lift, p.z);
+        dummy.position.set(p.x, p.y * k + lift + depthAt(p.x, p.z), p.z);
         dummy.rotation.set(p.rx, p.ry, 0);
         dummy.scale.set(p.sx * k, p.sy * k, p.sz * k);
         dummy.updateMatrix();
