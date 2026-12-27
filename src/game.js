@@ -64,6 +64,7 @@ import { createMonitor, decideLite, perf } from './perf.js';
 import { attempt, report, watchErrors } from './report.js';
 import { BUILD, PREVIOUS, VERSION } from './version.js';
 import { NEWS } from './news.js';
+import { PETS, createPetModel, petById, petPower, petPrice } from './pets.js';
 import { TESTING } from './env.js';
 import { destinationList, openedNote } from './destination.js';
 import { TYPES, createFoes } from './foes.js';
@@ -108,6 +109,8 @@ const unlocked = (c) => TESTING || rules.isUnlocked(save, c);
 if (TESTING) {
   save.cleared = MAPS.length;
   save.coins = Math.max(save.coins, 99999);
+  // Todos os mascotes já vêm no nível 1, para experimentar.
+  for (const p of PETS) save.pets[p.id] ||= 1;
 }
 watchErrors();
 // No endereço de teste, uma barra mostra qual versão carregou.
@@ -202,6 +205,8 @@ function clearRun() {
     scene.remove(menuHero);
     menuHero = null;
   }
+  if (pet) scene.remove(pet.m);
+  pet = null;
 }
 
 // Contorno e noite vêm ligados; no modo leve ficam de fora para não pesar.
@@ -263,6 +268,79 @@ function refresh() {
   if (old !== null && G.s.hp > old) G.hp += G.s.hp - old;
   G.hp = Math.min(G.hp, G.s.hp);
   hudSlots();
+}
+
+/* ---------- mascote ---------- */
+let pet = null;
+function setPet() {
+  if (pet) scene.remove(pet.m);
+  pet = null;
+  const level = save.pets[save.pet];
+  if (!level) return;
+  const m = new THREE.Group(),
+    body = createPetModel(save.pet, vmat, glowMat);
+  m.add(body);
+  setOutline(body, looks.outline);
+  scene.add(m);
+  pet = { id: save.pet, level, m, body, cool: 3, goal: null };
+}
+const petHas = (id) => (pet?.id === id ? petPower(id, pet.level) : 0);
+function petTick(dt, time) {
+  if (!pet) return;
+  const at = pet.m.position,
+    p = player.position;
+  pet.cool -= dt;
+  if (pet.id === 'gato' && !pet.goal && pet.cool <= 0) {
+    // O item mais perto entre os que estão fora do alcance.
+    const reach = 2.3 * (1 + G.s.magnet);
+    const far = drops.filter((d) => !d.pull && d.m.position.distanceTo(p) > reach + 1);
+    far.sort((a, b) => a.m.position.distanceTo(p) - b.m.position.distanceTo(p));
+    if (far[0]) pet.goal = far[0];
+    else pet.cool = 0.5;
+  }
+  if (pet.id === 'cobra' && pet.cool <= 0) {
+    let near = null,
+      best = 6;
+    for (const e of enemies) {
+      const d = e.hp > 0 ? e.m.position.distanceTo(p) : Infinity;
+      if (d < best) [near, best] = [e, d];
+    }
+    if (near) {
+      near.burn = 3;
+      near.burnD = 8 + 4 * pet.level;
+      burst(near.m.position.x, 1, near.m.position.z, '#9be05a', 8, 2);
+      pet.cool = petHas('cobra');
+    } else pet.cool = 0.5;
+  }
+  // Anda ao lado da personagem; o gato sai atrás do item e volta com ele.
+  let tx = p.x - 1.3,
+    tz = p.z + 0.5,
+    speed = 6;
+  if (pet.goal) {
+    if (!drops.includes(pet.goal)) pet.goal = null;
+    else {
+      tx = pet.goal.m.position.x;
+      tz = pet.goal.m.position.z;
+      speed = 14;
+      if (Math.hypot(tx - at.x, tz - at.z) < 0.4) {
+        pet.goal.m.position.set(p.x, pet.goal.m.position.y, p.z);
+        pet.goal = null;
+        pet.cool = petHas('gato');
+      }
+    }
+  }
+  const dx = tx - at.x,
+    dz = tz - at.z,
+    dist = Math.hypot(dx, dz),
+    moving = dist > 0.25;
+  if (dist > 9) at.set(tx, 0, tz);
+  else if (moving) {
+    const step = Math.min(dist, speed * dt);
+    at.x += (dx / dist) * step;
+    at.z += (dz / dist) * step;
+    pet.m.rotation.y = Math.atan2(dx, dz);
+  }
+  pet.body.tick(time, moving);
 }
 
 function makePlayer(ch, ent) {
@@ -468,6 +546,8 @@ function startRun() {
   setNight(looks.night);
   player = makePlayer(ch, ent);
   refresh();
+  setPet();
+  pet?.m.position.set(player.position.x - 1.3, 0, player.position.z + 0.5);
   state = 'play';
   $('screen').hidden = true;
   $('hud').hidden = false;
@@ -942,7 +1022,9 @@ function cling(seconds, strength = 0.6) {
 }
 // Armadilhas dos chefes: o círculo avisa antes de valer.
 function hazard(trap) {
-  const h = { ...trap, by: G.boss?.type, left: trap.warn };
+  // Com a Coruja, o chão avisa por mais tempo antes de valer.
+  const warn = trap.warn * (1 + petHas('coruja'));
+  const h = { ...trap, warn, by: G.boss?.type, left: warn };
   if (h.fall) {
     h.m = M(shotGeo(h.fall), glowMat);
     h.m.scale.setScalar(1.8);
@@ -950,7 +1032,7 @@ function hazard(trap) {
     scene.add(h.m);
   }
   G.hazards.push(h);
-  ring(trap.color, trap.x, trap.z, 0.3, trap.r, trap.warn, 0.95);
+  ring(trap.color, trap.x, trap.z, 0.3, trap.r, warn, 0.95);
 }
 const disc = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
 // O que sobra no chão: teia, fogo ou veneno.
@@ -1586,6 +1668,8 @@ function update(dt) {
   }
   bullets = bullets.filter((b) => b.life > 0 || (scene.remove(b.m), false));
 
+  petTick(dt, G.t);
+
   // coleta
   const reach = 2.3 * (1 + s.magnet);
   drops = drops.filter((d) => {
@@ -1657,6 +1741,7 @@ function draw(dt) {
     camera.lookAt(side, 1.3, 0);
     if (menuHero) {
       menuHero.show.tick(dt);
+      pet?.body.tick(t, false);
       menuHero.body.rotation.y = Math.sin(t * 0.7) * 0.4 + menuHero.body.spin;
     }
   }
@@ -1794,6 +1879,13 @@ function menu() {
   menuHero.show = createShow(menuHero.body, ch, glowMat);
   menuHero.add(menuHero.show);
   menuHero.scale.setScalar(1.5);
+  // O mascote escolhido fica ao lado, no menu.
+  setPet();
+  if (pet) {
+    pet.m.position.set(menuHero.position.x + 1.25, 0, menuHero.position.z + 0.7);
+    pet.m.scale.setScalar(1.5);
+    pet.m.rotation.y = -0.4;
+  }
   screen(
     `<div class="topbar">
       <span class="coins">${save.coins} moedas</span>
@@ -1806,6 +1898,7 @@ function menu() {
     <nav>${[
       ['rank', 'Ranking'],
       ['altar', 'Altar'],
+      ['pets', 'Mascotes'],
       ['book', 'Grimório'],
       ['gear', 'Ajustes'],
     ]
@@ -1818,6 +1911,7 @@ function menu() {
     if (a === 'play') chooseDestination();
     if (a === 'arena') startArena();
     if (a === 'altar') altar();
+    if (a === 'pets') petShop();
     if (a === 'rank') ranking(save.infinite ? INFINITE : boardOfMap(save.map));
     if (a === 'name') askName(menu);
     if (a === 'news') news();
@@ -2038,6 +2132,48 @@ function altar() {
       chord([523, 784]);
       altar();
     }
+  });
+  on('[data-back]', menu);
+}
+function petShop() {
+  const cards = PETS.map((p) => {
+    const level = save.pets[p.id] || 0,
+      price = petPrice(p, level),
+      on = save.pet === p.id;
+    const now = level ? p.text(p.power[level - 1]) : p.d;
+    const buy =
+      price === null
+        ? '<button disabled>Nível máximo</button>'
+        : `<button data-buy="${p.id}" ${save.coins < price ? 'disabled' : ''}>${level ? `Nível ${level + 1}` : 'Desbloquear'} · ${price} moedas</button>`;
+    const use = level
+      ? `<button class="${on ? 'main' : ''}" data-use="${p.id}">${on ? 'Com você · tirar' : 'Levar comigo'}</button>`
+      : '';
+    return `<section class="pet"><b>${p.n}${level ? ` · nível ${level}` : ''}</b><small>${now}</small>${use}${buy}</section>`;
+  }).join('');
+  screen(
+    `<h2>Mascotes</h2><p>Um por partida. ✦ ${save.coins} moedas</p>${cards}<button data-back>Voltar</button>`,
+  );
+  const redraw = () => {
+    const top = $('screen').scrollTop;
+    persist();
+    setPet();
+    petShop();
+    $('screen').scrollTop = top;
+  };
+  on('[data-buy]', (b) => {
+    const p = petById(b.dataset.buy),
+      level = save.pets[p.id] || 0,
+      price = petPrice(p, level);
+    if (price === null || save.coins < price) return;
+    save.coins -= price;
+    save.pets[p.id] = level + 1;
+    if (!level) save.pet = p.id;
+    chord([523, 784]);
+    redraw();
+  });
+  on('[data-use]', (b) => {
+    save.pet = save.pet === b.dataset.use ? '' : b.dataset.use;
+    redraw();
   });
   on('[data-back]', menu);
 }
@@ -2272,7 +2408,7 @@ function showEnd(won) {
     coins: G.coins,
     time: G.t,
     won,
-    coinBonus: G.s.coin,
+    coinBonus: G.s.coin + petHas('corvo'),
     random: G.random,
     map: G.map,
   });

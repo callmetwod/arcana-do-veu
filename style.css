@@ -1362,3 +1362,24 @@ input#name {
     height: 0;
   }
 }
+
+/* mascotes */
+.pet {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+}
+.pet b,
+.pet small {
+  grid-column: 1 / -1;
+}
+.pet b {
+  font-size: 19px;
+  color: var(--gold);
+}
+.pet small {
+  color: var(--mist);
+}
+.pet button:only-of-type {
+  grid-column: 1 / -1;
+}

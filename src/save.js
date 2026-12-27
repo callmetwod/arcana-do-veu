@@ -1,10 +1,25 @@
 // Progresso: localStorage + código de save para trocar de aparelho.
 import { ALTAR, CHARS, COMBOS, ENTITIES } from './data.js';
+import { PETS, PET_MAX } from './pets.js';
 import { cleanName, sanitizeScores } from './ranking.js';
 
 export const SAVE_KEY = 'arcana-veu-v1';
 const PREFIX = 'AV1';
 const MAX_MAP = 3;
+// Economia 2 (v1.8): Altar mais caro e mascotes. Saves de antes são convertidos uma vez.
+const ECONOMY = 2;
+const OLD_ALTAR = { vigor: 30, poder: 40, sorte: 60, ima: 35 };
+const CONVERTED_CAP = 1200;
+
+// O que foi gasto no Altar antigo volta junto com as moedas guardadas, e tudo vale um terço.
+export function convertCoins(coins, altar = {}) {
+  let total = coins;
+  for (const [id, cost] of Object.entries(OLD_ALTAR)) {
+    const level = Math.max(0, Math.min(5, Math.floor(altar?.[id]) || 0));
+    total += (cost * level * (level + 1)) / 2;
+  }
+  return Math.min(CONVERTED_CAP, Math.floor(total / 3));
+}
 
 // Cada mapa só abre ao vencer o anterior; o Infinito, ao vencer todos.
 export const openMaps = (save) => Math.min(save.cleared + 1, MAX_MAP);
@@ -12,6 +27,9 @@ export const infiniteOpen = (save) => save.cleared >= MAX_MAP;
 
 export const freshSave = () => ({
   coins: 0,
+  eco: ECONOMY,
+  pets: {},
+  pet: '',
   kills: 0,
   helped: 0,
   baths: 0,
@@ -49,10 +67,17 @@ export function sanitize(input) {
   // Só conta o que foi vencido desde a v1.6: os mapas abertos de antes recomeçam.
   save.cleared = count(input.cleared, MAX_MAP);
   save.map = Math.max(1, count(input.map, openMaps(save)));
-  for (const upgrade of ALTAR) {
-    const level = count(input.altar?.[upgrade.id], upgrade.max);
-    if (level) save.altar[upgrade.id] = level;
+  if (input.eco !== ECONOMY) save.coins = convertCoins(save.coins, input.altar);
+  else
+    for (const upgrade of ALTAR) {
+      const level = count(input.altar?.[upgrade.id], upgrade.max);
+      if (level) save.altar[upgrade.id] = level;
+    }
+  for (const pet of PETS) {
+    const level = count(input.pets?.[pet.id], PET_MAX);
+    if (level) save.pets[pet.id] = level;
   }
+  if (save.pets[input.pet]) save.pet = input.pet;
   save.mute = input.mute === true;
   save.music = input.music !== false;
   save.tutorial = input.tutorial === true;

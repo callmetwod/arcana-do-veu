@@ -467,8 +467,8 @@ export const CRYSTALS = {
   selenita: { n: 'Selenita', c: '#eef6ff', d: '+12% de ataque', fx: { rate: 0.12 } },
 };
 export const ALTAR = [
-  { id: 'vigor', n: 'Vigor', d: '+8 de vida', max: 5, cost: 30, fx: { hp: 8 } },
-  { id: 'poder', n: 'Intuição', d: '+5% de dano', max: 5, cost: 40, fx: { dmg: 0.05 } },
-  { id: 'sorte', n: 'Nova sorte', d: '+1 troca de cartas', max: 3, cost: 60, fx: {} },
-  { id: 'ima', n: 'Magnetismo', d: 'Alcance de coleta', max: 3, cost: 35, fx: { magnet: 0.3 } },
+  { id: 'vigor', n: 'Vigor', d: '+8 de vida', max: 5, cost: 80, fx: { hp: 8 } },
+  { id: 'poder', n: 'Intuição', d: '+5% de dano', max: 5, cost: 100, fx: { dmg: 0.05 } },
+  { id: 'sorte', n: 'Nova sorte', d: '+1 troca de cartas', max: 3, cost: 200, fx: {} },
+  { id: 'ima', n: 'Magnetismo', d: 'Alcance de coleta', max: 3, cost: 80, fx: { magnet: 0.3 } },
 ];

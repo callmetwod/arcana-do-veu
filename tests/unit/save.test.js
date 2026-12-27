@@ -31,6 +31,7 @@ test('armazenamento ausente ou corrompido não quebra o jogo', () => {
 
 test('valores inválidos são corrigidos', () => {
   const save = sanitize({
+    eco: 2,
     coins: '<img>',
     kills: -5,
     map: 99,
@@ -54,7 +55,7 @@ test('código de save vai e volta, e recusa código alterado', () => {
 });
 
 test('os mapas abertos antes recomeçam, sem perder o resto', () => {
-  const old = { coins: 50, wins: 4, maxMap: 3, maxNight: 5, map: 3, infinite: true };
+  const old = { eco: 2, coins: 50, wins: 4, maxMap: 3, maxNight: 5, map: 3, infinite: true };
   const save = sanitize(old);
   assert.equal(save.coins, 50);
   assert.equal(save.wins, 4);

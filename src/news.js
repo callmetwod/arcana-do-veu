@@ -1,6 +1,14 @@
 // O que mudou em cada versão, da mais nova para a mais antiga.
 export const NEWS = [
   {
+    version: '1.8',
+    title: 'Mascotes',
+    items: [
+      'Gato preto, coruja, cobra e corvo: leve um com você, com três níveis cada',
+      'O Altar recomeçou, com preços novos, e as moedas guardadas foram convertidas',
+    ],
+  },
+  {
     version: '1.7',
     title: 'Builds maiores e mais desafio',
     items: [
