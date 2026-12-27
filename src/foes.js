@@ -33,7 +33,7 @@ export const TYPES = {
   diabo: { boss: 'O Diabo Invertido', short: 'Diabo Invertido', sp: 1.5, g: MODEL.diabo },
   praga: { boss: 'A Praga Rogada', short: 'Praga', sp: 1.3, g: MODEL.praga },
   ouro: { boss: 'O Ouro Amaldiçoado', short: 'Ouro Amaldiçoado', sp: 1.4, g: MODEL.ouro },
-  roda: { boss: 'A Roda Invertida', short: 'Roda Invertida', sp: 1.5, g: MODEL.roda },
+  roda: { boss: 'A Roda Invertida', short: 'Roda Invertida', sp: 1.5, g: MODEL.roda, rig: 'wheel' },
 };
 
 export function createFoes({ shot, summon, hazard, ring, beep, player }) {

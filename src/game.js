@@ -16,11 +16,13 @@ import {
   scene,
   view,
   vmat,
+  setNight,
   setBiome,
 } from './world.js';
 import {
   burst,
   clearEffects,
+  shatter,
   drawTexts,
   floatText,
   ring,
@@ -44,6 +46,10 @@ import {
   PLACE_STAY,
   surging,
 } from './places.js';
+import { mobPose } from './anim.js';
+import { createHero } from './puppet.js';
+import { wheelRig } from './rigs.js';
+import { glow, setOutline } from './looks.js';
 import { apiUrl, fetchScores, historyUrl, sendRun, sendScore } from './online.js';
 import { createMonitor, decideLite, perf } from './perf.js';
 import { attempt, report, watchErrors } from './report.js';
@@ -163,6 +169,48 @@ function clearRun() {
   }
 }
 
+// Contorno e noite ficam ligados no teste e desligados no jogo publicado, até aprovar.
+const looks = {
+  get outline() {
+    return (save.outline ?? TESTING) && !perf.lite;
+  },
+  get night() {
+    return save.night ?? TESTING;
+  },
+};
+// Troca o corpo do ator por um boneco de várias peças.
+function dress(root, body) {
+  root.remove(root.body);
+  root.add(body);
+  root.body = body;
+  return root;
+}
+function heroActor(ch) {
+  const root = dress(
+    actor(
+      geo('hero-' + ch.id, () => MODEL.hero(ch)),
+      0,
+      0,
+    ),
+    createHero(ch, vmat),
+  );
+  // A luz da própria cartomante.
+  root.lantern = glow('#8a6cff', 3.2, 0.6);
+  root.lantern.visible = looks.night;
+  root.add(root.lantern);
+  setOutline(root.body, looks.outline);
+  return root;
+}
+function applyLooks() {
+  setNight(looks.night);
+  for (const a of [player, menuHero]) {
+    if (!a) continue;
+    setOutline(a.body, looks.outline);
+    a.lantern.visible = looks.night;
+  }
+  for (const e of enemies) setOutline(e.m.body, looks.outline);
+}
+
 const stats = () =>
   rules.computeStats({
     char: G.ch,
@@ -250,11 +298,8 @@ function startRun() {
   G.s = stats();
   G.hp = G.s.hp;
   G.ward = G.s.ward;
-  player = actor(
-    geo('hero-' + ch.id, () => MODEL.hero(ch)),
-    0,
-    0,
-  );
+  setNight(looks.night);
+  player = heroActor(ch);
   const halo = M(
     ringGeo,
     new THREE.MeshBasicMaterial({
@@ -466,6 +511,8 @@ function spawn(type, pos, elite) {
   const m = actor(geo(type, d.g), x, z, vmat, d.r * 1.6);
   const size = d.size || 1;
   m.scale.setScalar(size * (elite ? 1.45 : 1));
+  if (d.rig === 'wheel') dress(m, wheelRig(vmat, glowMat));
+  setOutline(m.body, looks.outline);
   const hp = d.hp * scale * night * crush.hp * (elite ? 5 : 1) * (1 + 0.15 * envy);
   const e = {
     m,
@@ -526,7 +573,7 @@ function scatter() {
   for (const e of enemies) {
     if (e.guard) continue;
     const p = e.m.position;
-    burst(p.x, 0.7, p.z, '#b9fff0', 5, 2);
+    crumble(e, 6);
     dropItem('orb', p.x, p.z, e.d.xp);
     if (e.elite) dropItem('crystal', p.x - 0.6, p.z);
     scene.remove(e.m);
@@ -574,18 +621,16 @@ function startPurification(at) {
     ]);
   toast('Purifique o local: não deixe nenhum espírito', 3200);
 }
+function crumble(e, n) {
+  const geometry = e.d.rig ? geo(e.type, e.d.g) : e.m.body.geometry;
+  shatter(geometry, e.m.position, e.m.scale.x, n);
+}
 function kill(e) {
   const p = e.m.position;
   G.kills++;
   save.kills++;
-  burst(
-    p.x,
-    0.7,
-    p.z,
-    e.type === 'wisp' ? '#8a55c8' : '#b9fff0',
-    e.d.boss ? 50 : 8,
-    e.d.boss ? 6 : 3,
-  );
+  crumble(e, e.d.boss ? 70 : e.elite ? 24 : 12);
+  if (e.d.boss) burst(p.x, 0.7, p.z, '#b9fff0', 50, 6);
   beep(300 + rand(0, 120), 0.07, 'triangle', 0.03, 200);
   dropItem('orb', p.x, p.z, e.d.xp * (e.elite ? 5 : 1));
   if (Math.random() < 0.035 * (1 + G.s.herbRate)) dropItem('herb', p.x + 0.5, p.z);
@@ -981,8 +1026,7 @@ function update(dt) {
     player.body.rotation.y =
       b + Math.atan2(Math.sin(a - b), Math.cos(a - b)) * Math.min(1, dt * 14);
   } else player.body.rotation.y *= 1 - Math.min(1, dt * 3);
-  player.body.position.y =
-    l > 0.12 ? Math.abs(Math.sin(G.t * 12)) * 0.14 : Math.sin(G.t * 2) * 0.03;
+  player.body.tick(dt, l > 0.12);
   G.inv -= dt;
   heal(s.regen * dt);
   player.body.visible = !(G.inv > 0 && ((G.inv * 16) | 0) % 2);
@@ -1187,11 +1231,17 @@ function update(dt) {
     q.x = Math.max(-ARENA - 1, Math.min(ARENA + 1, q.x));
     q.z = Math.max(-ARENA - 1, Math.min(ARENA + 1, q.z));
     e.m.body.rotation.y = Math.atan2(dx, dz);
-    e.m.body.position.y =
-      e.type === 'brute'
-        ? Math.abs(Math.sin(G.t * 5 + e.ph)) * 0.12
-        : 0.2 + Math.sin(G.t * 4 + e.ph) * 0.12;
-    e.m.body.scale.setScalar(e.flash > 0 ? 1.18 : 1);
+    const hit = e.flash > 0 ? 1.18 : 1;
+    if (e.d.rig) {
+      e.m.body.tick(dt, G.t, { angry: e.wind > 0 });
+      e.m.body.scale.setScalar(hit);
+    } else {
+      // Congelado fica parado no lugar, sem balançar.
+      const pose = mobPose(e.type, e.frozen > 0 ? 0 : G.t, e.ph);
+      e.m.body.position.y = pose.y;
+      e.m.body.rotation.z = pose.rz;
+      e.m.body.scale.set(pose.sx * hit, pose.sy * hit, pose.sx * hit);
+    }
     if (d < e.r + 0.45 && !stunned) {
       if (G.inv <= 0) {
         hurt(e.d.dmg);
@@ -1293,7 +1343,7 @@ function draw(dt) {
     camera.lookAt(side, 1.3, 0);
     if (menuHero) {
       menuHero.body.rotation.y = Math.sin(t * 0.7) * 0.5;
-      menuHero.body.position.y = Math.sin(t * 2) * 0.06;
+      menuHero.body.tick(dt, false);
     }
   }
   renderer.render(scene, camera);
@@ -1425,11 +1475,8 @@ function menu() {
   // Se os requisitos mudaram e a escolhida voltou a trancar, volta para a primeira.
   if (!unlocked(CHARS.find((c) => c.id === save.char))) save.char = CHARS[0].id;
   const ch = CHARS.find((c) => c.id === save.char);
-  menuHero = actor(
-    geo('hero-' + ch.id, () => MODEL.hero(ch)),
-    0,
-    0,
-  );
+  setNight(looks.night);
+  menuHero = heroActor(ch);
   menuHero.scale.setScalar(1.5);
   screen(
     `<div class="topbar">
@@ -1821,8 +1868,20 @@ function pauseGame() {
        .join(' · ') || 'Nenhum arcano ainda'
    }</p>
    ${G.combos.length ? `<p>Combos: ${G.combos.map((c) => c.n).join(', ')}</p>` : ''}
-   <button class="main" data-a="go">Continuar</button><button data-a="quit">Encerrar partida</button><div class="spacer"></div>`);
-  on('[data-a]', (b) => (b.dataset.a === 'go' ? resume() : endRun(false)));
+   <button class="main" data-a="go">Continuar</button>
+   <button data-a="outline">Contorno: <b>${looks.outline ? 'ligado' : 'desligado'}</b></button>
+   <button data-a="night">Luz da noite: <b>${looks.night ? 'ligada' : 'desligada'}</b></button>
+   <button data-a="quit">Encerrar partida</button><div class="spacer"></div>`);
+  on('[data-a]', (b) => {
+    const a = b.dataset.a;
+    if (a === 'go') return resume();
+    if (a === 'quit') return endRun(false);
+    save[a] = !looks[a];
+    persist();
+    applyLooks();
+    state = 'play';
+    pauseGame();
+  });
 }
 const unlockCard = (x) => {
   const art = PORTRAIT[x.id]

@@ -54,7 +54,68 @@ export function floatText(p, s, c, size = 14) {
   if (texts.length < (perf.lite ? 16 : 50))
     texts.push({ x: p.x + rand(-0.3, 0.3), y: 1.6, z: p.z, s, c, t: 0, size });
 }
+// O espírito se desmancha nos próprios cubos. Um desenho só para todos, com limite fixo.
+const SHARDS = 180;
+const shards = new THREE.InstancedMesh(
+  new THREE.BoxGeometry(0.18, 0.18, 0.18),
+  new THREE.MeshLambertMaterial(),
+  SHARDS,
+);
+shards.frustumCulled = false;
+shards.count = 0;
+scene.add(shards);
+let flying = [];
+const dummy = new THREE.Object3D();
+const tint = new THREE.Color();
+
+export function shatter(geometry, at, scale = 1, n = 12) {
+  const pos = geometry.getAttribute('position');
+  const col = geometry.getAttribute('color');
+  const faces = pos.count / 4;
+  for (let i = 0; i < n; i++) {
+    const v = ((Math.random() * faces) | 0) * 4;
+    flying.push({
+      x: at.x + pos.getX(v) * scale,
+      y: 0.2 + pos.getY(v) * scale,
+      z: at.z + pos.getZ(v) * scale,
+      vx: pos.getX(v) * 3 + rand(-1, 1),
+      vy: rand(1.5, 4.5),
+      vz: pos.getZ(v) * 3 + rand(-1, 1),
+      size: scale,
+      color: tint.fromBufferAttribute(col, v).getHex(),
+      t: 0,
+      life: rand(0.8, 1.2),
+    });
+  }
+  const limit = perf.lite ? 60 : SHARDS;
+  if (flying.length > limit) flying.splice(0, flying.length - limit);
+}
+function updateShards(dt) {
+  flying = flying.filter((q) => (q.t += dt) < q.life);
+  flying.forEach((q, i) => {
+    q.vy -= 14 * dt;
+    q.x += q.vx * dt;
+    q.y += q.vy * dt;
+    q.z += q.vz * dt;
+    if (q.y < 0.07) {
+      q.y = 0.07;
+      q.vy = Math.abs(q.vy) * 0.45;
+      q.vx *= 0.6;
+      q.vz *= 0.6;
+    }
+    dummy.position.set(q.x, q.y, q.z);
+    dummy.scale.setScalar(q.size * Math.min(1, (q.life - q.t) * 3));
+    dummy.updateMatrix();
+    shards.setMatrixAt(i, dummy.matrix);
+    shards.setColorAt(i, tint.setHex(q.color));
+  });
+  shards.count = flying.length;
+  shards.instanceMatrix.needsUpdate = true;
+  if (shards.instanceColor) shards.instanceColor.needsUpdate = true;
+}
+
 export function updateFx(dt) {
+  updateShards(dt);
   for (const q of parts) {
     q.t += dt;
     const k = q.t / q.life;
@@ -78,6 +139,8 @@ export function clearEffects() {
   for (const part of parts) scene.remove(part.m);
   parts = [];
   texts = [];
+  flying = [];
+  shards.count = 0;
 }
 
 export function drawTexts(project, dt) {

@@ -57,6 +57,10 @@ npm run check                      # formatação, lint e todos os testes
 | `src/foes.js`        | Comportamento dos inimigos e chefes                 |
 | `src/online.js`      | Envio e leitura do ranking geral                    |
 | `src/places.js`      | Altares, encruzilhadas e o pico final               |
+| `src/puppet.js`      | Personagem em peças, com passos e chapéu            |
+| `src/anim.js`        | Jeito de andar dos espíritos                        |
+| `src/rigs.js`        | Chefes com peças animadas                           |
+| `src/looks.js`       | Contorno e brilhos da noite                         |
 | `server/worker.js`   | Servidor do ranking (Cloudflare Worker)             |
 | `src/music.js`       | Trilha sonora                                       |
 | `scripts/balance.js` | Mede a dificuldade jogando partidas sozinho         |

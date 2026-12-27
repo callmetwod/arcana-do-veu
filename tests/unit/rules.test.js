@@ -1,3 +1,4 @@
+import { mobPose } from '../../src/anim.js';
 import { surging } from '../../src/places.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -127,4 +128,11 @@ test('o Véu só se rasga antes do último chefe', () => {
   assert.equal(surging(340, 2, times), true);
   assert.equal(surging(320, 2, times), false);
   assert.equal(surging(220, 1, times), false);
+});
+
+test('cada espírito tem seu jeito de andar, sem mudar de volume à toa', () => {
+  assert.ok(mobPose('brute', 1, 0).y >= 0);
+  assert.equal(mobPose('inveja', 1, 0).y, 0.02);
+  const { sx, sy } = mobPose('ghost', 0.4, 0);
+  assert.ok(Math.abs(sx * sx * sy - 1) < 0.02);
 });

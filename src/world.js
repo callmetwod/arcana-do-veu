@@ -4,6 +4,7 @@ import { MODEL } from './models.js';
 import { $, rand, pickOne } from './utils.js';
 import { perf } from './perf.js';
 import { PHASES } from './maps.js';
+import { glow } from './looks.js';
 
 export const ARENA = 20;
 
@@ -74,6 +75,16 @@ function shape(kind) {
   return geo(kind + variant, () => MODEL[kind](variant));
 }
 
+// Noite com velas: menos luz do céu e brilhos quentes.
+let night = false;
+const halos = [];
+export function setNight(on) {
+  night = on;
+  sky.intensity = on ? 1.45 : 2.3;
+  sun.intensity = on ? 0.75 : 1.5;
+  for (const h of halos) h.visible = on;
+}
+
 function decorate(biome) {
   const group = new THREE.Group();
   const place = (g, x, z, s = 1, m = vmat) => {
@@ -112,7 +123,14 @@ function decorate(biome) {
   }
   for (let k = 0; k < 8; k++) {
     const a = (k / 8) * 6.283;
-    place(shape('candle'), Math.cos(a) * 5, Math.sin(a) * 5, 1, glowMat);
+    const x = Math.cos(a) * 5,
+      z = Math.sin(a) * 5;
+    place(shape('candle'), x, z, 1, glowMat);
+    const halo = glow('#ffb45a', 2.6, 0.7);
+    halo.position.set(x, 0.7, z);
+    halo.visible = night;
+    halos.push(halo);
+    group.add(halo);
   }
   scene.add(group);
   return group;
