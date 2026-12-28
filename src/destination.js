@@ -2,13 +2,14 @@
 import { MAPS } from './maps.js';
 import { infiniteOpen, openMaps } from './save.js';
 
-const BEFORE = ['a Mata', 'o Cemitério'];
-const PURIFIED = ['Purificada ✓', 'Purificado ✓', 'Purificado ✓'];
+const BEFORE = ['a Mata', 'o Cemitério', 'o Acampamento'];
+const PURIFIED = ['Purificada ✓', 'Purificado ✓', 'Purificado ✓', 'Purificadas ✓'];
 
-export const openedNote = (save) =>
-  infiniteOpen(save)
-    ? 'O Infinito foi aberto.'
-    : `Novo mapa aberto: ${MAPS[openMaps(save) - 1].name}.`;
+export const openedNote = (save) => {
+  const map = save.cleared < MAPS.length && `Novo mapa aberto: ${MAPS[openMaps(save) - 1].name}.`;
+  const infinite = save.cleared === 3 && 'O Infinito foi aberto.';
+  return [infinite, map].filter(Boolean).join(' ');
+};
 
 const row = ({ id, name, note, state, current, picture }) =>
   `<button class="dest ${state}" data-map="${id}" aria-current="${current}" ${state === 'locked' ? 'disabled' : ''}>
@@ -36,7 +37,7 @@ export function destinationList(save) {
   const infinite = row({
     id: 'inf',
     name: 'Infinito',
-    note: open ? 'As 9 fases, e de novo, sem fim' : 'Vença os 3 mapas para abrir',
+    note: open ? 'Todas as fases, e de novo, sem fim' : 'Vença os 3 mapas para abrir',
     state: open ? 'open inf' : 'locked',
     current: save.infinite,
     picture: '∞',

@@ -454,6 +454,7 @@ function startArena() {
     siege: SIEGE_TIMES.length,
     map: 1,
     area: 0,
+    booms: [],
   });
   setBiome(0);
   $('coach').hidden = true;
@@ -612,6 +613,7 @@ function startRun(daily = null) {
     bossAge: 0,
     bossN: 0,
     area: inf ? 0 : (map - 1) * 3,
+    booms: [],
     hazards: [],
     pools: [],
     pull: null,
@@ -848,7 +850,7 @@ function spawn(type, pos, elite) {
   if (d.boss && RIGGED.includes(type)) dress(m, createBoss(type, vmat, glowMat));
   else if (BUGS.includes(type) && !simple) dress(m, createBug(type, vmat, glowMat));
   if (boned) setOutline(m.body, looks.outline);
-  const omenHp = d.boss ? 1 : G.omen.foeHp;
+  const omenHp = d.boss ? 1 : G.omen.foeHp * (mapOfArea(G.area).horde?.hp || 1);
   const hp =
     d.hp * (d.tough || 1) * scale * night * crush.hp * omenHp * (elite ? 5 : 1) * (1 + 0.15 * envy);
   const e = {
@@ -1024,6 +1026,9 @@ function kill(e) {
     ring('#ffe9a0', p.x, p.z, 0.4, 3, 0.35);
   }
   dropItem('orb', p.x, p.z, e.d.xp * (e.elite ? 5 : 1));
+  // A brasa estoura um instante depois: uma acende a outra em corrente.
+  if (e.d.explodes) G.booms.push({ x: p.x, z: p.z, r: e.d.explodes, t: 0.14, dmg: e.max * 2.5 });
+  if (e.d.splits) for (const side of [-0.5, 0.5]) spawn(e.d.splits, [p.x + side, p.z - side * 0.4]);
   if (Math.random() < 0.035 * (1 + G.s.herbRate)) dropItem('herb', p.x + 0.5, p.z);
   if (Math.random() < 0.09 || e.d.boss || e.elite) G.coins += e.d.boss ? 40 : e.elite ? 8 : 1;
   if (e.elite) dropItem('crystal', p.x - 0.6, p.z);
@@ -1071,7 +1076,11 @@ function kill(e) {
 }
 const CALM = rules.infinitePressure(0);
 const crowdCap = (surge) =>
-  Math.round(((perf.lite ? 45 : 70) + (surge ? 15 : 0)) * Math.min(1.2, G.omen.crowd));
+  Math.round(
+    ((perf.lite ? 45 : 70) + (surge ? 15 : 0)) *
+      Math.min(1.2, G.omen.crowd) *
+      (mapOfArea(G.area).horde?.crowd || 1),
+  );
 const pressure = () => (G.inf ? rules.infinitePressure(G.t) : CALM);
 const heal = (v) => {
   G.hp = Math.min(G.s.hp, G.hp + v * G.omen.heal * pressure().healing);
@@ -1101,6 +1110,7 @@ function hurt(amt) {
       rules.swarmDamage(touching) *
       (1 - G.s.armor) *
       (1 + 0.08 * (G.map - 1)) *
+      (mapOfArea(G.area).horde?.bite || 1) *
       G.omen.hurt *
       pressure().damage;
   G.inv = 0.55;
@@ -1112,6 +1122,15 @@ function hurt(amt) {
 function areaHit(x, z, r, amt, color) {
   for (const e of [...enemies])
     if (Math.hypot(e.m.position.x - x, e.m.position.z - z) < r + e.r) damage(e, amt, color);
+}
+function explode(dt) {
+  const due = [];
+  G.booms = G.booms.filter((b) => ((b.t -= dt) > 0 ? true : (due.push(b), false)));
+  for (const b of due) {
+    ring('#ff8a3d', b.x, b.z, 0.3, b.r, 0.28);
+    burst(b.x, 0.6, b.z, '#ffb13d', 9, 4);
+    areaHit(b.x, b.z, b.r, b.dmg, '#ffb13d');
+  }
 }
 function enemyShot(x, z, a, sp = 4.5, dmg = 10, kind) {
   const m = M(shotGeo(kind), glowMat);
@@ -1547,6 +1566,7 @@ function update(dt) {
 
   // ondas
   if (G.boss) G.bossAge += dt;
+  if (G.booms.length) explode(dt);
   const surge =
     !G.arena && !G.boss && !G.purify && G.tut === null && surging(G.t, G.bossN, BOSS_TIMES);
   if (surge && !G.surged) {
@@ -1561,7 +1581,8 @@ function update(dt) {
     G.spawn =
       (1.15 * Math.max(0.75, 1.7 - G.t / 300) * (G.boss ? 2.4 : surge ? 0.6 : 1)) /
       (1 + 0.05 * (G.map - 1)) /
-      G.omen.crowd;
+      G.omen.crowd /
+      (mapOfArea(G.area).horde?.pace || 1);
     for (let i = 0; i < n && enemies.length < crowd; i++) {
       const mob = pickMob(mapOfArea(G.area).mobs, G.t, Math.random());
       spawn(mob, surge ? spawnPoint(FAR, FAR + 3) : null);
@@ -2910,6 +2931,7 @@ if (new URLSearchParams(location.search).has('test')) {
     },
     stick,
     update,
+    damage,
     hud,
     updateFx,
     openLevel,

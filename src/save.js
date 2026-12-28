@@ -8,7 +8,9 @@ import { cleanName, sanitizeScores } from './ranking.js';
 
 export const SAVE_KEY = 'arcana-veu-v1';
 const PREFIX = 'AV1';
-const MAX_MAP = 3;
+const MAX_MAP = 4;
+// O Infinito abre com os três primeiros mapas; os novos não o fecham de volta.
+const INFINITE_AT = 3;
 // Economia 2 (v1.8): Altar mais caro e mascotes. Saves de antes são convertidos uma vez.
 const ECONOMY = 2;
 const OLD_ALTAR = { vigor: 30, poder: 40, sorte: 60, ima: 35 };
@@ -26,7 +28,7 @@ export function convertCoins(coins, altar = {}) {
 
 // Cada mapa só abre ao vencer o anterior; o Infinito, ao vencer todos.
 export const openMaps = (save) => Math.min(save.cleared + 1, MAX_MAP);
-export const infiniteOpen = (save) => save.cleared >= MAX_MAP;
+export const infiniteOpen = (save) => save.cleared >= INFINITE_AT;
 
 export const freshSave = () => ({
   coins: 0,

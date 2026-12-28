@@ -92,6 +92,21 @@ export const SHOTS = {
       }),
     turn: (m, t, dt) => (m.rotation.x += dt * 9),
   },
+  // Blocos de pedra do Imperador.
+  imperador: {
+    draw: (v) => v.c(5, -1, 4, 5, '#948da0').c(3, 3, 1, 3, '#d9a83c'),
+    turn: (m, t, dt) => (m.rotation.y += dt * 3),
+  },
+  // Luz da lanterna.
+  eremita: {
+    draw: (v) => v.c(3, -1, 3, 3, '#ffd23f').c(1, -2, 5, 1, '#ffe9a0').c(5, 0, 1, 1, '#ffe9a0'),
+    turn: (m, t, dt) => (m.rotation.y += dt * 6),
+  },
+  // Tijolos em chamas.
+  torre: {
+    draw: (v) => v.c(6, -1, 3, 4, '#857c90').c(4, 2, 1, 2, '#ff5a1f').c(2, 3, 1, 1, '#ffd23f'),
+    turn: (m, t, dt) => (m.rotation.x += dt * 6),
+  },
   // Pequenas rodas da fortuna.
   roda: {
     draw: (v) =>

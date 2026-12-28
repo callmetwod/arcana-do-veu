@@ -1,6 +1,15 @@
 // O que mudou em cada versão, da mais nova para a mais antiga.
 export const NEWS = [
   {
+    version: '1.10',
+    title: 'As Ruínas da Torre',
+    items: [
+      'Mapa novo: Ruínas da Torre, com três fases e três chefes',
+      'Hordas muito maiores, com brasas que explodem em corrente e escombros que se partem',
+      'O jogo ficou mais leve com a tela cheia de espíritos',
+    ],
+  },
+  {
     version: '1.9',
     title: 'Desafio do dia, metas e os quatro Ases',
     items: [

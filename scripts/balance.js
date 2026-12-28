@@ -50,6 +50,7 @@ async function play({ altar, skill, char = 'celeste' }) {
   await page.click('[data-a=play]');
   await page.click(`[data-map="${MAP}"]`);
   await page.click(`[data-id=${char}]`);
+  await page.click('[data-a=go]');
   await page.click('[data-id=random]');
   return page.evaluate((ability) => {
     const game = window.arcana;

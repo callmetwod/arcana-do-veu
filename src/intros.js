@@ -320,6 +320,70 @@ const SCENES = {
       });
     };
   },
+  // Blocos caem do alto e o trono se monta.
+  imperador({ body, add, fx, x, z }) {
+    const blocks = many(18, (i) => {
+      const block = add(cube(i % 4 ? '#7d7688' : '#d9a83c', 0.55));
+      block.userData = { x: x + ((i % 3) - 1) * 0.62, y: 0.3 + Math.floor(i / 3) * 0.55, z };
+      return block;
+    });
+    const when = once();
+    return (k) => {
+      blocks.forEach((b, i) => {
+        const fall = span(k, 0.02 + i * 0.028, 0.14 + i * 0.028);
+        b.position.set(b.userData.x, b.userData.y + 9 * (1 - fall * fall), b.userData.z);
+        b.visible = fall > 0 && k < 0.66;
+      });
+      body.visible = k >= 0.66;
+      body.scale.setScalar(Math.max(0.1, pop(span(k, 0.66, 0.9))));
+      when('rise', k >= 0.66, () => {
+        fx.burst(x, 1.4, z, '#d9b98a', 46, 8);
+        fx.ring('#d9b98a', x, z, 0.4, 6, 0.6);
+        fx.shatter(x, z, 1.8);
+        fx.shake(0.7);
+      });
+    };
+  },
+  // Só a lanterna no breu, até o resto aparecer.
+  eremita({ body, add, fx, dark, x, z }) {
+    const lamp = add(cube('#ffd23f', 0.4));
+    const when = once();
+    return (k, t) => {
+      dark(Math.min(ease(span(k, 0, 0.2)), 1 - ease(span(k, 0.7, 0.95))) * 0.9);
+      const walk = ease(span(k, 0.1, 0.65));
+      lamp.position.set(x + Math.sin(t * 3) * 3 * (1 - walk), 2 + Math.sin(t * 6) * 0.2, z);
+      lamp.visible = k < 0.68;
+      body.visible = k >= 0.66;
+      body.position.y = 1.2 * (1 - ease(span(k, 0.66, 0.9)));
+      when('show', k >= 0.66, () => {
+        fx.ring('#ffe9a0', x, z, 0.3, 6, 0.7);
+        fx.burst(x, 1.6, z, '#ffe9a0', 34, 6);
+        fx.shake(0.4);
+      });
+    };
+  },
+  // Sobe da terra, tremendo, e acende o alto.
+  torre({ body, fx, x, z }) {
+    const when = once();
+    let dust = 0;
+    return (k, t, dt) => {
+      const up = ease(span(k, 0.08, 0.78));
+      body.visible = k > 0.08;
+      body.position.set(Math.sin(t * 40) * 0.07 * (1 - up), -5 * (1 - up), 0);
+      dust -= dt;
+      if (up > 0 && up < 1 && dust <= 0) {
+        dust = 0.12;
+        fx.burst(x, 0.3, z, '#857c90', 9, 5);
+        fx.shatter(x, z, 1 + up * 1.4);
+        fx.shake(0.3);
+      }
+      when('top', k >= 0.8, () => {
+        fx.burst(x, 4, z, '#ff7a3d', 50, 8);
+        fx.ring('#ff7a3d', x, z, 0.5, 7, 0.6);
+        fx.shake(0.8);
+      });
+    };
+  },
   // Vem rolando de longe, abrindo uma vala, e para na sua frente.
   roda({ body, fx, x, z }) {
     const when = once();

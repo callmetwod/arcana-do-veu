@@ -14,6 +14,11 @@ export const TYPES = {
   inveja: { hp: 40, sp: 1.8, dmg: 11, r: 0.6, xp: 3, g: MODEL.inveja, envies: true },
   reflexo: { hp: 30, sp: 2.2, dmg: 9, r: 0.6, xp: 1, g: MODEL.lua, size: 0.45 },
 
+  // Ruínas: a brasa explode nos vizinhos e o escombro se parte em dois.
+  brasa: { hp: 12, sp: 2.5, dmg: 8, r: 0.42, xp: 1, g: MODEL.brasa, explodes: 1.9 },
+  escombro: { hp: 60, sp: 1.2, dmg: 14, r: 0.7, xp: 3, g: MODEL.escombro, splits: 'pedrisco' },
+  pedrisco: { hp: 9, sp: 2.7, dmg: 5, r: 0.35, xp: 1, g: MODEL.pedrisco },
+
   // Os bichos que a Viúva e a Praga criam.
   aranha: {
     hp: 6,
@@ -65,6 +70,28 @@ export const TYPES = {
   },
   ouro: { boss: 'O Ouro Amaldiçoado', short: 'Ouro Amaldiçoado', sp: 1.4, g: MODEL.ouro },
   roda: { boss: 'A Roda Invertida', short: 'Roda Invertida', sp: 1.5, g: MODEL.roda },
+  imperador: {
+    boss: 'O Imperador Invertido',
+    short: 'Imperador Invertido',
+    sp: 1.1,
+    g: MODEL.imperador,
+    size: 1.15,
+  },
+  eremita: {
+    boss: 'O Eremita Perdido',
+    short: 'Eremita Perdido',
+    sp: 1.3,
+    g: MODEL.eremita,
+    size: 1.2,
+  },
+  torre: {
+    boss: 'A Torre em Ruína',
+    short: 'Torre',
+    sp: 0.95,
+    g: MODEL.torre,
+    size: 1.1,
+    tough: 1.2,
+  },
 };
 
 export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pull }) {
@@ -205,6 +232,96 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pu
       }
       charge(e, '#ffd23f');
       return 2.3;
+    },
+    // O Imperador manda: um muro de pedras fecha em volta, com uma saída só.
+    imperador(e) {
+      const p = player();
+      if (e.n % 3 === 0) {
+        around(e.m.position, 'escombro', 2, 3);
+        return 2.4;
+      }
+      if (e.n % 3 === 1) {
+        const gap = rand(0, 6.283);
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * 6.283;
+          if (Math.abs(Math.atan2(Math.sin(a - gap), Math.cos(a - gap))) < 0.6) continue;
+          hazard({
+            x: p.x + Math.sin(a) * 3.2,
+            z: p.z + Math.cos(a) * 3.2,
+            r: 0.85,
+            warn: 1.2,
+            dmg: 18,
+            fall: 'imperador',
+            color: '#d9b98a',
+          });
+        }
+        hazard({ x: p.x, z: p.z, r: 1.7, warn: 1.9, dmg: 16, fall: 'imperador', color: '#d9b98a' });
+        return 3.4;
+      }
+      charge(e, '#d9b98a');
+      return 2.4;
+    },
+    // O Eremita varre o chão com a lanterna e some no escuro.
+    eremita(e, aim) {
+      const q = e.m.position;
+      if (e.n % 3 === 0) {
+        const p = player();
+        const a = rand(0, 6.283);
+        e.blink = { t: 0.9, x: p.x + Math.sin(a) * 5, z: p.z + Math.cos(a) * 5 };
+        ring('#ffe9a0', q.x, q.z, 2.5, 0.3, 0.4);
+        ring('#ffe9a0', e.blink.x, e.blink.z, 4, 0.5, 0.9);
+        e.m.visible = false;
+        around(q, 'brasa', 4);
+        return 2.2;
+      }
+      const side = e.n % 2 ? 1 : -1;
+      for (let k = 0; k < 6; k++) {
+        const angle = aim + side * (k - 2.5) * 0.36;
+        for (let i = 1; i <= 6; i++)
+          hazard({
+            x: q.x + Math.sin(angle) * i * 1.25,
+            z: q.z + Math.cos(angle) * i * 1.25,
+            r: 0.7,
+            warn: 0.6 + k * 0.2,
+            dmg: 13,
+            color: '#ffe9a0',
+          });
+      }
+      beep(520, 0.5, 'sine', 0.05, 180);
+      return 3.2;
+    },
+    // A Torre desaba: ondas que se abrem, tijolos do alto e pedaços que andam.
+    torre(e) {
+      const q = e.m.position;
+      if (e.n % 3 === 0) {
+        around(q, 'escombro', 3, 3);
+        return 2.4;
+      }
+      if (e.n % 3 === 1) {
+        [2.4, 5, 7.6].forEach((radius, wave) => {
+          const n = Math.round(radius * 3.4);
+          for (let i = 0; i < n; i++)
+            hazard({
+              x: q.x + Math.sin((i / n) * 6.283) * radius,
+              z: q.z + Math.cos((i / n) * 6.283) * radius,
+              r: 0.8,
+              warn: 0.9 + wave * 0.45,
+              dmg: 18,
+              color: '#ff7a3d',
+            });
+        });
+        return 3.6;
+      }
+      traps(8, 4.5, {
+        r: 1.2,
+        warn: 1.1,
+        dmg: 20,
+        linger: 3,
+        tick: 8,
+        fall: 'torre',
+        color: '#ff7a3d',
+      });
+      return e.hp < e.max / 2 ? 2 : 2.8;
     },
     // A Roda atropela: investidas longas, uma atrás da outra.
     roda(e) {

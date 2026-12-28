@@ -493,6 +493,145 @@ const BOSSES = {
     return root;
   },
 
+  imperador(mat, glow) {
+    const stone = '#7d7688',
+      gold = '#d9a83c';
+    const legs = part('imp-legs', 0.14, (v) => v.pair(1, 0, -2, 4, 5, 5, '#3f3a4a'), mat);
+    const chest = part(
+      'imp-chest',
+      0.14,
+      (v) => {
+        v.c(12, 0, 8, 7, stone).c(14, 7, 3, 9, '#948da0').c(2, 2, 4, 1, gold, 0, 4);
+      },
+      mat,
+    );
+    const head = group(
+      part(
+        'imp-head',
+        0.14,
+        (v) => {
+          v.c(8, 0, 6, 7, '#b8ab9c').c(10, 6, 2, 9, gold).pair(3, 8, -1, 2, 3, 2, gold);
+          v.c(2, 8, 4, 2, gold);
+        },
+        mat,
+      ),
+    );
+    const gaze = eyes('imp', 0.14, '#ff6a3d', 0.3, 2, 2, glow);
+    head.add(at(gaze, 0, 0.45, 0.53));
+    const arms = [-1, 1].map((s) =>
+      at(
+        part('imp-arm', 0.14, (v) => v.c(3, -9, 9, 4, stone).c(4, -12, 3, 5, '#59536a'), mat),
+        s * 1.15,
+        2.1,
+      ),
+    );
+    const root = group(legs, at(chest, 0, 0.72), at(head, 0, 2.18), ...arms);
+    root.tick = (dt, time, { angry }) => {
+      chest.position.y = 0.72 + abs(sin(time * 2)) * 0.05;
+      head.position.y = 2.18 + abs(sin(time * 2)) * 0.09;
+      head.rotation.y = sin(time * 0.8) * 0.3;
+      arms.forEach((a, i) => {
+        a.rotation.z = (i ? 1 : -1) * (angry ? 2.3 : 0.15 + sin(time * 1.5) * 0.08);
+        a.rotation.x = angry ? sin(time * 14 + i * 3) * 0.25 : 0;
+      });
+      gaze.look(time, angry, 3.6);
+    };
+    return root;
+  },
+
+  eremita(mat, glow) {
+    const robe = part(
+      'erm-robe',
+      0.14,
+      (v) => v.c(12, 0, 1, 10, '#8f86b8').c(12, 1, 4, 10, '#363956').c(10, 5, 9, 8, '#43476a'),
+      mat,
+    );
+    const hood = group(
+      part(
+        'erm-hood',
+        0.14,
+        (v) => {
+          v.c(10, 0, 8, 8, '#575c86').c(6, 1, 5, 1, '#14121f', 0, 4).c(4, 8, 2, 4, '#575c86');
+          // Barba branca, comprida: é o que se vê de longe.
+          v.c(4, -2, 3, 1, '#e6ddc8', 0, 5).c(2, -5, 3, 1, '#e6ddc8', 0, 5);
+        },
+        mat,
+      ),
+    );
+    const gaze = eyes('erm', 0.14, '#ffe9a0', 0.22, 1, 1, glow);
+    hood.add(at(gaze, 0, 0.55, 0.75));
+    const staff = group(
+      part('erm-staff', 0.14, (v) => v.c(1, -10, 20, 1, '#8a6a4a'), mat),
+      at(
+        part('erm-lamp', 0.14, (v) => v.c(3, 0, 3, 3, '#ffd23f'), glow),
+        0,
+        1.45,
+      ),
+      at(
+        part('erm-cap', 0.14, (v) => v.c(5, 0, 1, 5, '#3a3048'), mat),
+        0,
+        1.9,
+      ),
+    );
+    const sparks = orbit(5, () => part('erm-spark', 0.09, (v) => v.c(1, 0, 1, 1, '#ffe9a0'), glow));
+    const root = group(robe, at(hood, 0, 1.95), at(staff, 1.1, 1.5), sparks);
+    root.tick = (dt, time, { angry }) => {
+      hood.rotation.z = sin(time * 0.9) * 0.1;
+      hood.position.y = 1.95 + sin(time * 1.8) * 0.07;
+      staff.rotation.z = angry ? sin(time * 9) * 0.5 : sin(time * 1.4) * 0.08;
+      staff.position.y = 1.5 + (angry ? 0.35 : 0);
+      sparks.spin(time, angry ? 4 : 1, angry ? 2 : 1.4, 1.4, 0.5);
+      gaze.look(time, angry, 3.9);
+    };
+    return root;
+  },
+
+  // Uma torre que anda, com janelas que são olhos e o alto em chamas.
+  torre(mat, glow) {
+    const base = part('tor-base', 0.14, (v) => v.c(14, 0, 5, 14, '#5a5264'), mat);
+    const body = group(
+      part(
+        'tor-body',
+        0.14,
+        (v) => {
+          v.c(10, 0, 13, 10, '#736a7e').pair(3, 1, 4, 1, 3, 2, '#857c90');
+        },
+        mat,
+      ),
+    );
+    const gaze = eyes('tor', 0.14, '#ffb13d', 0.34, 2, 3, glow);
+    const door = part('tor-door', 0.14, (v) => v.c(4, 0, 1, 1, '#1b120c'), mat);
+    door.userData.face = 'mouth';
+    body.add(at(gaze, 0, 1.25, 0.72), at(door, 0, 0.3, 0.72));
+    const crown = group(
+      part(
+        'tor-crown',
+        0.14,
+        (v) => {
+          v.c(14, 0, 2, 14, '#857c90').pair(4, 2, 3, 3, 3, 3, '#857c90');
+          v.pair(4, 2, -6, 3, 2, 3, '#857c90');
+        },
+        mat,
+      ),
+    );
+    const flame = group(
+      part('tor-flame', 0.14, (v) => v.c(6, 0, 3, 6, '#ff5a1f').c(2, 3, 3, 2, '#ffd23f'), glow),
+    );
+    const bricks = orbit(6, () => part('tor-brick', 0.12, (v) => v.c(3, 0, 2, 2, '#736a7e'), mat));
+    const root = group(base, at(body, 0, 0.75), at(crown, 0, 2.66), at(flame, 0, 3.02), bricks);
+    root.tick = (dt, time, { angry }) => {
+      body.rotation.z = sin(time * 1.2) * (angry ? 0.07 : 0.025);
+      crown.rotation.z = sin(time * 1.2 + 0.6) * (angry ? 0.16 : 0.06);
+      crown.position.y = 2.66 + (angry ? 0.3 + sin(time * 16) * 0.1 : abs(sin(time * 2)) * 0.06);
+      flame.position.y = crown.position.y + 0.36;
+      flame.scale.set(1, (angry ? 1.8 : 1) + sin(time * 13) * 0.18, 1);
+      door.scale.y = angry ? 2.4 : 1;
+      bricks.spin(time, angry ? 3.5 : 0.8, angry ? 2.2 : 1.7, 1.5, 0.6);
+      gaze.look(time, angry, 3.1);
+    };
+    return root;
+  },
+
   // A Roda gira, pisca, segue você com o olhar e se enfurece antes de investir.
   roda(mat, glow) {
     const hub = new THREE.Group();

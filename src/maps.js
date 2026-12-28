@@ -5,6 +5,7 @@ const cross = (x, z) => Math.abs(x) < 1.6 || Math.abs(z) < 1.6;
 const lanes = (x, z) => Math.abs(x) < 1.5 || (Math.abs(z) % 8 < 0.6 && Math.abs(x) < 12);
 const river = (x, z) => Math.abs(x - 3.5 * Math.sin(z / 4)) < 1.8;
 const road = (x, z) => Math.abs(x + z * 0.35) < 2;
+const stairs = (x, z) => Math.abs(x) < 4 && ((z % 3) + 3) % 3 < 1.5;
 const plaza = (x, z) => Math.hypot(x, z) < 7;
 
 // Cada entrada de "mobs" é [tipo, a partir de quantos segundos, fatia das ondas].
@@ -142,6 +143,53 @@ export const MAPS = [
         onPath: cross,
         border: ['tent'],
         scattered: ['campfire', 'offering', 'wagon'],
+      },
+    ],
+  },
+  {
+    name: 'Ruínas da Torre',
+    bosses: ['imperador', 'eremita', 'torre'],
+    // Horda maior e mais frágil: é aqui que o poder aparece.
+    horde: { crowd: 1.8, hp: 0.55, pace: 1.45, bite: 0.7 },
+    mobs: [
+      ['brute', 170, 0.05],
+      ['escombro', 75, 0.12],
+      ['brasa', 40, 0.18],
+      ['wisp', 20, 0.18],
+    ],
+    phases: [
+      {
+        name: 'Escombros',
+        sky: '#1a1524',
+        light: '#ffdcc2',
+        ground: ['#4a4450', '#524b57', '#423d49', '#5a525c'],
+        path: ['#8a7768', '#94816f'],
+        outside: ['#221d2a', '#292331'],
+        onPath: plaza,
+        border: ['brokenWall', 'pillar'],
+        scattered: ['rubble', 'rubble', 'rock', 'brazier'],
+      },
+      {
+        name: 'Escadaria',
+        sky: '#1f1320',
+        light: '#ffd0b0',
+        ground: ['#574652', '#604d59', '#4e3f4a', '#68525e'],
+        path: ['#a58f7c', '#8c7869'],
+        outside: ['#281a26', '#2f1f2c'],
+        onPath: stairs,
+        border: ['brokenWall'],
+        scattered: ['rubble', 'brazier', 'rock', 'rubble'],
+      },
+      {
+        name: 'Alto da Torre',
+        sky: '#2e1014',
+        light: '#ffbe94',
+        ground: ['#4a2f34', '#543539', '#42292f', '#5c3a3c'],
+        path: ['#c07a46', '#cc854c'],
+        outside: ['#38151a', '#41191d'],
+        onPath: ring,
+        border: ['brokenWall', 'brazier'],
+        scattered: ['rubble', 'brazier', 'rubble'],
       },
     ],
   },

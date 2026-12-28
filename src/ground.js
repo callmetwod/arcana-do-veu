@@ -11,6 +11,9 @@ export const GROUNDS = {
   praga: { shape: 'pools', line: '#5e8a3a', chip: '#b6f07a' },
   ouro: { shape: 'rays', line: '#ffd23f', chip: '#ffe487' },
   roda: { shape: 'wheel', line: '#3a1a40', chip: '#e8a83c' },
+  imperador: { shape: 'rays', line: '#2c2734', chip: '#d9b98a' },
+  eremita: { shape: 'rays', line: '#ffe9a0', chip: '#3c3f5c' },
+  torre: { shape: 'craters', line: '#ff7a3d', chip: '#857c90' },
 };
 const PLAIN = { shape: 'rays', line: '#0b0710' };
 const LIFE = 6;

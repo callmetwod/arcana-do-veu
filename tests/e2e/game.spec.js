@@ -461,8 +461,8 @@ test('com o servidor configurado, a pontuação vai para o ranking geral', async
     if (request.method() === 'POST')
       (isHit ? hits : isRun ? runs : sent).push(request.postDataJSON());
     const scores = [
-      { name: 'Duda', board: 6, won: true, time: 390, kills: 300, v: '1.9' },
-      { name: 'Ivo', board: 1, won: true, time: 290, kills: 300, v: '1.8' },
+      { name: 'Duda', board: 6, won: true, time: 390, kills: 300, v: '1.10' },
+      { name: 'Ivo', board: 1, won: true, time: 290, kills: 300, v: '1.9' },
     ];
     return route.fulfill({ headers, json: { scores, place: 2 } });
   });
@@ -617,7 +617,7 @@ test('vencer o primeiro chefe leva à próxima fase', async ({ page }) => {
 
 test('mapas e infinito começam fechados e dizem como abrir', async ({ page }) => {
   await page.getByRole('button', { name: 'Atravessar o Véu' }).tap();
-  await expect(page.locator('.dest.locked')).toHaveCount(3);
+  await expect(page.locator('.dest.locked')).toHaveCount(4);
   await expect(page.locator('[data-map="2"]')).toContainText('Vença a Mata');
   await expect(page.locator('[data-map=inf]')).toContainText('Vença os 3 mapas');
   await expect(page.locator('[data-map=inf]')).toBeDisabled();
@@ -833,5 +833,44 @@ test('uma meta cumprida é recebida no Grimório uma vez só', async ({ page }) 
   await page.getByRole('button', { name: 'Metas' }).tap();
   await page.locator('.claim[data-goal="espiritos1"]').tap();
   await expect(page.locator('.claim')).toHaveCount(0);
-  await expect(page.locator('#screen')).toContainText('1 de 19 metas recebidas');
+  await expect(page.locator('#screen')).toContainText('1 de 20 metas recebidas');
+});
+
+test('nas Ruínas, o escombro se parte e a brasa acende os vizinhos', async ({ page }) => {
+  await page.goto('/?test');
+  await page.evaluate(() =>
+    localStorage.setItem('arcana-veu-v1', JSON.stringify({ cleared: 3, tutorial: true })),
+  );
+  await page.reload();
+  await page.click('[data-a=play]');
+  await page.click('[data-map="4"]');
+  await page.click('[data-a=go]');
+  await page.locator('#screen button[data-id]').first().click();
+  const seen = await page.evaluate(() => {
+    const A = window.arcana,
+      G = A.run;
+    G.inv = 1e9;
+    const find = (type) => {
+      for (let i = 0; i < 3000; i++) {
+        const e = A.enemies.find((x) => x.type === type);
+        if (e) return e;
+        G.t = 90;
+        G.spawn = 0;
+        G.pending = G.xp = 0;
+        for (const x of A.enemies) if (x.type !== 'escombro' && x.type !== 'brasa') x.hp = 0;
+        A.update(1 / 60);
+      }
+    };
+    const rock = find('escombro');
+    A.damage(rock, 1e6);
+    const pieces = A.enemies.filter((e) => e.type === 'pedrisco' && e.hp > 0).length;
+    const ember = find('brasa');
+    const near = A.enemies.find((e) => e !== ember && e.hp > 0);
+    near.m.position.copy(ember.m.position);
+    const before = near.hp;
+    A.damage(ember, 1e6);
+    for (let i = 0; i < 12; i++) A.update(1 / 60);
+    return { area: G.area, pieces, burned: near.hp < before };
+  });
+  expect(seen).toEqual({ area: 9, pieces: 2, burned: true });
 });

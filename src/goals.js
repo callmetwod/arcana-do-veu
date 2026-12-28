@@ -27,6 +27,7 @@ export const GOALS = [
   goal('alma2', 'Guardiã das almas', 'Banhe 50 almas', 100, 50, helped),
   goal('banho2', 'Mestra erveira', 'Prepare 60 banhos', 100, 60, baths),
   goal('acampamento', 'Fogueira acesa', 'Vença o terceiro mapa', 120, 3, cleared),
+  goal('torre', 'Pedra sobre pedra', 'Vença o quarto mapa', 150, 4, cleared),
   goal('espiritos3', 'O Véu em paz', 'Liberte 15000 espíritos', 150, 15000, kills),
   goal('herois2', 'Baralho completo', 'Vença com todas as personagens', 250, CHARS.length, heroes),
   goal('combo3', 'Todos os segredos', 'Desperte todos os combos', 250, COMBOS.length, combos),
