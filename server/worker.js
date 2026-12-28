@@ -17,6 +17,29 @@ const ORIGINS = [SITE, TEST_SITE];
 // Uma partida dura minutos: envios mais seguidos que isto são abuso.
 const WAIT_MS = 10_000;
 const RESET = 'infinito-regras-2';
+// Contagem anônima por dia: nada de IP, nome ou identificador fica guardado.
+const KINDS = ['visit', 'start', 'end'];
+const STATS_DAYS = 400;
+const HIT_WAIT_MS = 2000;
+const emptyDay = () => ({ visits: 0, people: 0, starts: 0, ends: 0, wins: 0 });
+// O dia vira à meia-noite de Brasília.
+const today = (now = Date.now()) =>
+  new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+
+export function tally(stats, hit, day, where) {
+  const counts = structuredClone(stats[day] ?? {});
+  const c = (counts[where] ??= emptyDay());
+  if (hit.kind === 'visit') {
+    c.visits++;
+    if (hit.first) c.people++;
+  } else if (hit.kind === 'start') c.starts++;
+  else {
+    c.ends++;
+    if (hit.won) c.wins++;
+  }
+  const all = { ...stats, [day]: counts };
+  return Object.fromEntries(Object.entries(all).sort().slice(-STATS_DAYS));
+}
 // Registros criados durante os testes, apagados uma única vez.
 const CLEANUP = 'sem-tst';
 
@@ -79,8 +102,31 @@ export class Ranking {
     return Response.json({ ok: true });
   }
 
+  async count(request) {
+    const stats = (await this.ctx.storage.get('stats')) ?? {};
+    if (request.method === 'GET') return Response.json({ days: stats });
+    const text = await request.text();
+    let hit;
+    try {
+      hit = text.length < 100 ? JSON.parse(text) : null;
+    } catch {
+      hit = null;
+    }
+    if (!KINDS.includes(hit?.kind)) return Response.json({ error: 'inválido' }, { status: 400 });
+    // O IP só fica na memória por instantes, para barrar repetição em rajada.
+    const who = `${hit.kind}:${request.headers.get('CF-Connecting-IP') ?? 'local'}`;
+    if (Date.now() - (this.recent.get(who) ?? 0) < HIT_WAIT_MS)
+      return Response.json({ error: 'muitos envios' }, { status: 429 });
+    this.recent.set(who, Date.now());
+    const where = request.headers.get('Origin') === SITE ? 'site' : 'test';
+    await this.ctx.storage.put('stats', tally(stats, hit, today(), where));
+    return Response.json({ ok: true });
+  }
+
   async fetch(request) {
-    if (new URL(request.url).pathname === '/runs') return this.runs(request);
+    const path = new URL(request.url).pathname;
+    if (path === '/runs') return this.runs(request);
+    if (path === '/hit' || path === '/stats') return this.count(request);
     let scores = (await this.ctx.storage.get('scores')) ?? [];
     // O modo infinito mudou de regras: as marcas antigas saem uma única vez.
     if (!(await this.ctx.storage.get(RESET))) {
@@ -125,9 +171,15 @@ export default {
     };
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
     const { pathname } = new URL(request.url);
-    if (!['/scores', '/runs'].includes(pathname) || !['GET', 'POST'].includes(request.method))
+    const methods = {
+      '/scores': ['GET', 'POST'],
+      '/runs': ['GET', 'POST'],
+      '/hit': ['POST'],
+      '/stats': ['GET'],
+    };
+    if (!methods[pathname]?.includes(request.method))
       return new Response('Não encontrado', { status: 404, headers: cors });
-    const allowed = pathname === '/runs' ? ORIGINS : [SITE];
+    const allowed = pathname === '/scores' ? [SITE] : ORIGINS;
     if (request.method === 'POST' && !allowed.includes(origin))
       return new Response('Origem não permitida', { status: 403, headers: cors });
 

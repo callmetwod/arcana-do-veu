@@ -36,7 +36,7 @@ import {
   zap,
 } from './effects.js';
 import { endStick, initControls, keys, stick } from './controls.js';
-import { PORTRAIT } from './portraits.js';
+import { PET_PORTRAIT, PORTRAIT } from './portraits.js';
 import { $, pickOne, rand } from './utils.js';
 import { beginMarks, endMarks, mark } from './overlay.js';
 import { createArsenal } from './weapons.js';
@@ -59,11 +59,20 @@ import { SHOTS, shotGeo } from './shots.js';
 import { createHero, createShow } from './puppet.js';
 import { createBoss, RIGGED } from './rigs.js';
 import { glow, setOutline } from './looks.js';
-import { apiUrl, fetchScores, historyUrl, sendRun, sendScore } from './online.js';
+import { guia, pix } from './pixels.js';
+import { coins, head, tile, toggle } from './ui.js';
+import { icon } from './herbart.js';
+import { impact, throttle } from './impact.js';
+import { sfx } from './sfx.js';
+import { bathScreen, toggleHerb } from './bathview.js';
+import { apiUrl, count, fetchScores, historyUrl, sendRun, sendScore } from './online.js';
 import { createMonitor, decideLite, perf } from './perf.js';
 import { attempt, report, watchErrors } from './report.js';
 import { BUILD, PREVIOUS, VERSION } from './version.js';
 import { NEWS } from './news.js';
+import { LANGS, lang, setLang, translatePage } from './i18n.js';
+import { createFollower } from './follow.js';
+import { PETS, createPetModel, petById, petPower, petPrice } from './pets.js';
 import { TESTING } from './env.js';
 import { destinationList, openedNote } from './destination.js';
 import { TYPES, createFoes } from './foes.js';
@@ -79,7 +88,7 @@ import {
 } from './maps.js';
 import { initMusic, playTrack, refreshMusic } from './music.js';
 import { STEPS, isReading, nextStep } from './tutorial.js';
-import { icon, moonArc } from './icons.js';
+import { flag } from './icons.js';
 import {
   CREDITS,
   HOW_TO,
@@ -108,6 +117,8 @@ const unlocked = (c) => TESTING || rules.isUnlocked(save, c);
 if (TESTING) {
   save.cleared = MAPS.length;
   save.coins = Math.max(save.coins, 99999);
+  // Todos os mascotes já vêm no nível 1, para experimentar.
+  for (const p of PETS) save.pets[p.id] ||= 1;
 }
 watchErrors();
 // No endereço de teste, uma barra mostra qual versão carregou.
@@ -119,6 +130,7 @@ if (TESTING) {
   document.body.classList.add('testing');
   dispatchEvent(new Event('resize'));
 }
+translatePage();
 initAudio(() => save.mute);
 initMusic(() => save.music);
 
@@ -174,6 +186,7 @@ function quake(kind, x, z, radius, dir) {
   // No rastro da investida fica só a vala; o desenho aparece onde o golpe para.
   if (!dir) breakGround(kind, x, z, radius, PHASES[G.area % PHASES.length].path[0]);
   shatterGround(x, z, Math.max(0.8, radius * (dir ? 0.85 : 0.6)), 7, dir);
+  if (radius >= 3 && save.buzz) navigator.vibrate?.(30);
   G.shake = Math.max(G.shake || 0, 0.12 * radius);
 }
 function clearRun() {
@@ -202,6 +215,9 @@ function clearRun() {
     scene.remove(menuHero);
     menuHero = null;
   }
+  if (pet) scene.remove(pet.m);
+  pet = null;
+  clearStage();
 }
 
 // Contorno e noite vêm ligados; no modo leve ficam de fora para não pesar.
@@ -263,6 +279,108 @@ function refresh() {
   if (old !== null && G.s.hp > old) G.hp += G.s.hp - old;
   G.hp = Math.min(G.hp, G.s.hp);
   hudSlots();
+}
+
+/* ---------- mascote ---------- */
+let pet = null;
+function setPet() {
+  if (pet) scene.remove(pet.m);
+  pet = null;
+  const level = save.pets[save.pet];
+  if (!level) return;
+  const m = new THREE.Group(),
+    body = createPetModel(save.pet, vmat, glowMat);
+  m.add(body);
+  setOutline(body, looks.outline);
+  scene.add(m);
+  pet = { id: save.pet, level, m, body, cool: 3, goal: null, follow: createFollower() };
+}
+const petHas = (id) => (pet?.id === id ? petPower(id, pet.level) : 0);
+// O bote da cobra: dano na hora e veneno por alguns segundos.
+function bite(e) {
+  const { x, z } = e.m.position;
+  e.burn = 3;
+  e.burnD = 8 + 4 * pet.level;
+  e.venom = true;
+  burst(x, 1, z, '#9be05a', 16, 3);
+  beep(180, 0.1, 'sawtooth', 0.05, -90);
+  damage(e, 10 + 6 * pet.level, '#9be05a');
+}
+function petTick(dt, time) {
+  if (!pet) return;
+  const at = pet.m.position,
+    p = player.position;
+  pet.cool -= dt;
+  if (pet.id === 'gato' && !pet.goal && pet.cool <= 0) {
+    // O item mais perto entre os que estão fora do alcance.
+    const reach = 2.3 * (1 + G.s.magnet);
+    const far = drops.filter((d) => !d.pull && d.m.position.distanceTo(p) > reach + 1);
+    far.sort((a, b) => a.m.position.distanceTo(p) - b.m.position.distanceTo(p));
+    if (far[0]) pet.goal = far[0];
+    else pet.cool = 0.5;
+  }
+  if (pet.id === 'cobra' && !pet.prey && pet.cool <= 0) {
+    let near = null,
+      best = 6;
+    for (const e of enemies) {
+      const d = e.hp > 0 ? e.m.position.distanceTo(p) : Infinity;
+      if (d < best) [near, best] = [e, d];
+    }
+    if (near) pet.prey = near;
+    else pet.cool = 0.5;
+  }
+  // Segue com folga; o gato busca o item e a cobra vai até o inimigo dar o bote.
+  let moving,
+    heading,
+    side = 0;
+  if (pet.goal && !drops.includes(pet.goal)) pet.goal = null;
+  if (pet.prey && (pet.prey.hp <= 0 || !enemies.includes(pet.prey))) pet.prey = null;
+  if (pet.prey) {
+    const to = pet.prey.m.position,
+      dx = to.x - at.x,
+      dz = to.z - at.z,
+      dist = Math.hypot(dx, dz) || 1,
+      step = Math.min(dist, 11 * dt);
+    at.x += (dx / dist) * step;
+    at.z += (dz / dist) * step;
+    moving = true;
+    heading = Math.atan2(dx, dz);
+    if (dist < 0.7) {
+      bite(pet.prey);
+      pet.prey = null;
+      pet.cool = petHas('cobra');
+      pet.follow.reset();
+    }
+  } else if (pet.goal) {
+    const to = pet.goal.m.position,
+      dx = to.x - at.x,
+      dz = to.z - at.z,
+      dist = Math.hypot(dx, dz) || 1,
+      step = Math.min(dist, 14 * dt);
+    at.x += (dx / dist) * step;
+    at.z += (dz / dist) * step;
+    moving = true;
+    heading = Math.atan2(dx, dz);
+    if (dist < 0.4) {
+      to.set(p.x, to.y, p.z);
+      pet.goal = null;
+      pet.cool = petHas('gato');
+      pet.follow.reset();
+    }
+  } else ({ moving, heading, side } = pet.follow.step(at, p, dt));
+  if (pet.id === 'coruja') {
+    // A coruja mostra sempre o rosto (de perfil ela vira um bloco): só se inclina para o lado.
+    const lean = Math.max(-0.45, Math.min(0.45, side * 0.1));
+    pet.m.rotation.y += (lean - pet.m.rotation.y) * Math.min(1, dt * 4);
+  } else if (heading !== undefined) {
+    // Vira aos poucos, sem estalar.
+    const turn = Math.atan2(
+      Math.sin(heading - pet.m.rotation.y),
+      Math.cos(heading - pet.m.rotation.y),
+    );
+    pet.m.rotation.y += turn * Math.min(1, dt * 8);
+  }
+  pet.body.tick(time, moving);
 }
 
 function makePlayer(ch, ent) {
@@ -468,6 +586,8 @@ function startRun() {
   setNight(looks.night);
   player = makePlayer(ch, ent);
   refresh();
+  setPet();
+  pet?.m.position.set(player.position.x - 1.3, 0, player.position.z + 0.5);
   state = 'play';
   $('screen').hidden = true;
   $('hud').hidden = false;
@@ -475,6 +595,7 @@ function startRun() {
   toast(G.random ? `Sua herança se revelou: ${ent.n}` : `Filiação: ${ent.n}`, 2600);
   playTrack('partida');
   showCoach();
+  count('start');
 }
 
 /* ---------- interface durante o jogo ---------- */
@@ -486,13 +607,12 @@ function toast(msg, ms = 2000) {
   clearTimeout(toastT);
   toastT = setTimeout(() => (t.style.opacity = 0), ms);
 }
-const dot = (c) => `<span class="dot" style="background:${c}"></span>`;
 function hudSlots() {
   let h = '';
   for (const k in G.herbs)
-    if (G.herbs[k]) h += `<span class="chip">${dot(HERBS[k].c)}${HERBS[k].n} ${G.herbs[k]}</span>`;
+    if (G.herbs[k]) h += `<span class="chip">${icon(k, 18)}${HERBS[k].n} ${G.herbs[k]}</span>`;
   for (const k in G.crystals)
-    h += `<span class="chip">◆ <span style="color:${CRYSTALS[k].c}">${CRYSTALS[k].n}</span>${G.crystals[k] > 1 ? ' ' + G.crystals[k] : ''}</span>`;
+    h += `<span class="chip">${icon(k, 18)}<span style="color:${CRYSTALS[k].c}">${CRYSTALS[k].n}</span>${G.crystals[k] > 1 ? ' ' + G.crystals[k] : ''}</span>`;
   if (G.bath) h += `<span class="chip" id="bathchip"></span>`;
   $('slots').innerHTML = h;
 }
@@ -517,13 +637,12 @@ function ctxButton(id, label, show, fn) {
 }
 const herbTotal = () => Object.values(G.herbs).reduce((a, b) => a + b, 0);
 const clock = (t) => `${(t / 60) | 0}:${String((t % 60) | 0).padStart(2, '0')}`;
-const RING = 2 * Math.PI * 30;
 const setText = (id, text) => {
   if ($(id).textContent !== text) $(id).textContent = text;
 };
 function hud() {
   const hp = Math.max(0, G.hp) / G.s.hp;
-  $('hpring').style.strokeDasharray = `${RING * hp} ${RING}`;
+  $('hpring').style.strokeDasharray = `${100 * hp} 100`;
   setText('lvl', String(G.lvl));
   setText('clock', clock(G.t));
   setText('kills', `✦ ${G.kills}`);
@@ -807,12 +926,24 @@ function nearest(from, max, skip) {
   }
   return best;
 }
+const canSpark = throttle(60);
+// Enquanto apanha, o espírito acende por um instante.
+const flashMat = vmat.clone();
+flashMat.emissive.set('#8a8a8a');
+function flashBody(body, on) {
+  if (body.material === vmat || body.material === flashMat) body.material = on ? flashMat : vmat;
+}
 function damage(e, amt, color = '#fff', noNum) {
   if (e.hp <= 0) return;
   // Luta longa enfraquece o chefe: depois de 40 s ele sofre cada vez mais (até o dobro).
   if (e.d.boss) amt *= 1 + Math.min(1, Math.max(0, G.bossAge - 40) / 40);
   e.hp -= amt;
   e.flash = 0.08;
+  if (!noNum && canSpark()) {
+    const q = e.m.position;
+    burst(q.x, 0.9, q.z, color, 3, 2.2);
+    sfx.hit();
+  }
   if (!noNum) floatText(e.m.position, Math.round(amt), color, color === '#ffd23f' ? 18 : 14);
   if (G.s.execute && !e.d.boss && !e.elite && e.hp > 0 && e.hp < e.max * G.s.execute) {
     e.hp = 0;
@@ -841,7 +972,12 @@ function kill(e) {
   if (!G.arena) save.kills++;
   crumble(e, e.d.boss ? 70 : e.elite ? 24 : 12);
   if (e.d.boss) burst(p.x, 0.7, p.z, '#b9fff0', 50, 6);
-  beep(300 + rand(0, 120), 0.07, 'triangle', 0.03, 200);
+  sfx.kill();
+  if (e.elite && !e.d.boss) {
+    impact(G, 'elite', save.buzz);
+    sfx.heavy();
+    ring('#ffe9a0', p.x, p.z, 0.4, 3, 0.35);
+  }
   dropItem('orb', p.x, p.z, e.d.xp * (e.elite ? 5 : 1));
   if (Math.random() < 0.035 * (1 + G.s.herbRate)) dropItem('herb', p.x + 0.5, p.z);
   if (Math.random() < 0.09 || e.d.boss || e.elite) G.coins += e.d.boss ? 40 : e.elite ? 8 : 1;
@@ -857,7 +993,9 @@ function kill(e) {
   if (e.d.boss) {
     G.boss = null;
     $('bosswrap').hidden = true;
-    G.shake = 0.8;
+    impact(G, 'boss', save.buzz);
+    sfx.heavy();
+    ring('#fff0b8', p.x, p.z, 0.6, 7, 0.6);
     playTrack('partida');
     chord([392, 494, 587, 784]);
     for (const b of bullets) scene.remove(b.m);
@@ -918,9 +1056,10 @@ function hurt(amt) {
       (1 + 0.08 * (G.map - 1)) *
       pressure().damage;
   G.inv = 0.55;
-  G.shake = 0.3;
   G.hurt = 0.2;
-  beep(150, 0.18, 'sawtooth', 0.07, -90);
+  impact(G, 'hurt', save.buzz);
+  burst(p.x, 1, p.z, '#ff6b7d', 7, 2.5);
+  sfx.hurt();
 }
 function areaHit(x, z, r, amt, color) {
   for (const e of [...enemies])
@@ -942,7 +1081,9 @@ function cling(seconds, strength = 0.6) {
 }
 // Armadilhas dos chefes: o círculo avisa antes de valer.
 function hazard(trap) {
-  const h = { ...trap, by: G.boss?.type, left: trap.warn };
+  // Com a Coruja, o chão avisa por mais tempo antes de valer.
+  const warn = trap.warn * (1 + petHas('coruja'));
+  const h = { ...trap, warn, by: G.boss?.type, left: warn };
   if (h.fall) {
     h.m = M(shotGeo(h.fall), glowMat);
     h.m.scale.setScalar(1.8);
@@ -950,7 +1091,7 @@ function hazard(trap) {
     scene.add(h.m);
   }
   G.hazards.push(h);
-  ring(trap.color, trap.x, trap.z, 0.3, trap.r, trap.warn, 0.95);
+  ring(trap.color, trap.x, trap.z, 0.3, trap.r, warn, 0.95);
 }
 const disc = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2);
 // O que sobra no chão: teia, fogo ou veneno.
@@ -1073,11 +1214,11 @@ function dropItem(kind, x, z, v) {
     m = M(geo('orb', MODEL.orb), glowMat);
   } else if (kind === 'herb') {
     id = v || pickOne(Object.keys(HERBS));
-    m = M(geo('herb-' + id, () => MODEL.herb(HERBS[id].c)));
+    m = M(geo('herb-' + id, () => MODEL.herb(id)));
   } else {
     id = pickOne(Object.keys(CRYSTALS));
     m = M(
-      geo('cr-' + id, () => MODEL.crystal(CRYSTALS[id].c)),
+      geo('cr-' + id, () => MODEL.crystal(id)),
       glowMat,
     );
   }
@@ -1097,12 +1238,18 @@ function collect(d) {
   const p = d.m.position;
   if (d.kind === 'orb') {
     G.xp += d.v * (1 + G.s.xp);
-    beep(880, 0.04, 'sine', 0.02, 300);
+    sfx.gem();
+    const before = G.lvl;
     while (G.xp >= G.need) {
       G.xp -= G.need;
       G.lvl++;
       G.need = rules.xpForLevel(G.lvl);
       G.pending++;
+    }
+    if (G.lvl > before) {
+      impact(G, 'level', save.buzz);
+      ring('#f0c96a', player.position.x, player.position.z, 0.4, 3.2, 0.45);
+      burst(player.position.x, 1, player.position.z, '#f0c96a', 18, 3);
     }
   } else if (d.kind === 'herb') {
     G.herbs[d.id]++;
@@ -1503,8 +1650,8 @@ function update(dt) {
       e.tick = (e.tick || 0) + dt;
       if (e.tick > 0.5) {
         e.tick = 0;
-        damage(e, e.burnD * 0.5, '#ff8a3d');
-        burst(q.x, 1, q.z, '#ff7a3d', 2, 1);
+        damage(e, e.burnD * 0.5, e.venom ? '#9be05a' : '#ff8a3d');
+        burst(q.x, 1, q.z, e.venom ? '#9be05a' : '#ff7a3d', e.venom ? 4 : 2, 1);
         if (e.hp <= 0) continue;
       }
     }
@@ -1524,6 +1671,7 @@ function update(dt) {
     q.z = Math.max(-ARENA - 1, Math.min(ARENA + 1, q.z));
     e.m.body.rotation.y = Math.atan2(dx, dz);
     const hit = e.flash > 0 ? 1.18 : 1;
+    flashBody(e.m.body, e.flash > 0);
     if (e.m.body.tick) {
       // Franze a cara quando vai atacar, para dar para ver chegando.
       const angry = e.wind > 0 || e.dash > 0 || e.cool < 0.5;
@@ -1586,6 +1734,8 @@ function update(dt) {
   }
   bullets = bullets.filter((b) => b.life > 0 || (scene.remove(b.m), false));
 
+  petTick(dt, G.t);
+
   // coleta
   const reach = 2.3 * (1 + s.magnet);
   drops = drops.filter((d) => {
@@ -1594,7 +1744,11 @@ function update(dt) {
       dz = p.z - q.z,
       dist = Math.hypot(dx, dz);
     d.m.rotation.y += dt * 2;
-    if (d.kind === 'herb') d.m.position.y = 0.2 + Math.sin(G.t * 3 + d.m.position.x) * 0.09;
+    if (d.kind === 'herb') {
+      d.m.position.y = 0.2 + Math.sin(G.t * 3 + d.m.position.x) * 0.09;
+      // Gira devagar para a silhueta da planta aparecer de todos os lados.
+      d.m.rotation.y = G.t * 0.9 + d.m.position.x;
+    }
     if (dist < (d.kind === 'orb' ? reach : 1)) d.pull = 1;
     if (d.pull) {
       const v = Math.min(dist, (9 + d.pull) * dt);
@@ -1633,7 +1787,7 @@ function draw(dt) {
     const p = player.position;
     G.shake = Math.max(0, G.shake - dt * 1.6);
     G.hurt -= dt;
-    const k = G.shake * 0.35;
+    const k = save.shake ? G.shake * 0.35 : 0;
     // Na chegada do chefe a câmera vai até ele, chega mais perto e volta.
     let fx = p.x,
       fz = p.z,
@@ -1650,6 +1804,16 @@ function draw(dt) {
     camera.position.set(fx + rand(-k, k), dist * 0.79, fz + dist * 0.61 + rand(-k, k));
     camera.lookAt(fx, 0, fz + 0.4);
     $('vig').classList.toggle('hurt', state === 'play' && G.hurt > 0);
+  } else if (stage) {
+    const side = camera.aspect > 1 ? 2.2 : 0;
+    camera.position.set(side, STAGE_Y + 4.6, 11);
+    camera.lookAt(side, STAGE_Y + 0.15, 0);
+    stage.m.rotation.y = Math.sin(t * 0.55) * 0.9;
+    // De tempos em tempos ele se mexe, para mostrar o andar e o voo.
+    const happy = t - (stage.cheer || -9) < 1.2;
+    stage.m.position.y = STAGE_Y + 0.18 + (happy ? Math.abs(Math.sin(t * 9)) * 0.25 : 0);
+    stage.m.scale.setScalar(1.55);
+    stage.body.tick(t, happy || t % 7 > 4.6);
   } else {
     // Deitado, o menu fica à direita e a personagem vai para a esquerda.
     const side = camera.aspect > 1 ? 4.6 : 0;
@@ -1657,6 +1821,7 @@ function draw(dt) {
     camera.lookAt(side, 1.3, 0);
     if (menuHero) {
       menuHero.show.tick(dt);
+      pet?.body.tick(t, false);
       menuHero.body.rotation.y = Math.sin(t * 0.7) * 0.4 + menuHero.body.spin;
     }
   }
@@ -1727,7 +1892,9 @@ function loop(now) {
   prev = now;
   if (state === 'play') {
     watchSpeed(Math.min(1, elapsed));
-    if (!reading()) update(dt);
+    // A parada do golpe: o mundo espera um instante; faíscas e câmera continuam.
+    if (G.stop > 0) G.stop -= dt;
+    else if (!reading()) update(dt);
     if (state === 'play') hud();
   }
   const moving = state === 'menu' || (state === 'play' && !reading());
@@ -1769,16 +1936,14 @@ function hideCtx() {
 function news() {
   save.seen = VERSION;
   persist();
-  screen(`<h2>Novidades</h2>
+  screen(`${head('Novidades')}
     ${NEWS.map(
       (n) =>
         `<section class="release"><h3>${n.title} <small>v${n.version}</small></h3><ul>${n.items.map((item) => `<li>${item}</li>`).join('')}</ul></section>`,
-    ).join('')}
-    <button data-back>Voltar</button>`);
+    ).join('')}`);
   on('[data-back]', menu);
 }
-const bell =
-  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>';
+const bell = pix('bell', 28);
 function menu() {
   state = 'menu';
   clearRun();
@@ -1794,10 +1959,20 @@ function menu() {
   menuHero.show = createShow(menuHero.body, ch, glowMat);
   menuHero.add(menuHero.show);
   menuHero.scale.setScalar(1.5);
+  // O mascote escolhido fica ao lado, no menu.
+  setPet();
+  if (pet) {
+    pet.m.position.set(menuHero.position.x + 1.35, 0, menuHero.position.z + 1.9);
+    pet.m.scale.setScalar(1.3);
+    pet.m.rotation.y = -0.4;
+  }
   screen(
     `<div class="topbar">
       <span class="coins">${save.coins} moedas</span>
-      <button class="bell" data-a="news" aria-label="Novidades">${bell}${save.seen === VERSION ? '' : '<i></i>'}</button>
+      <div class="tools">
+        <button class="bell flag" data-a="lang" aria-label="Idioma: ${LANGS[lang]}">${flag(lang)}</button>
+        <button class="bell" data-a="news" aria-label="Novidades">${bell}${save.seen === VERSION ? '' : '<i></i>'}</button>
+      </div>
     </div>
     <header class="title"><h1>Arcana <span>do Véu</span></h1></header><div class="spacer"></div>
     <button class="main" data-a="play">Atravessar o Véu</button>
@@ -1806,10 +1981,11 @@ function menu() {
     <nav>${[
       ['rank', 'Ranking'],
       ['altar', 'Altar'],
+      ['pets', 'Mascotes'],
       ['book', 'Grimório'],
       ['gear', 'Ajustes'],
     ]
-      .map(([a, label]) => `<button data-a="${a}">${icon(a)}${label}</button>`)
+      .map(([a, label]) => tile(a, a, label, 36))
       .join('')}</nav>`,
     'menu',
   );
@@ -1818,18 +1994,35 @@ function menu() {
     if (a === 'play') chooseDestination();
     if (a === 'arena') startArena();
     if (a === 'altar') altar();
+    if (a === 'pets') petShop();
     if (a === 'rank') ranking(save.infinite ? INFINITE : boardOfMap(save.map));
     if (a === 'name') askName(menu);
     if (a === 'news') news();
+    if (a === 'lang') pickLanguage();
     if (a === 'book') book();
     if (a === 'gear') settings();
   });
 }
-function chooseDestination() {
-  screen(
-    `<h2>Para onde vamos?</h2>${destinationList(save)}<div class="spacer"></div><button class="quiet" data-back>Voltar</button>`,
-    'destinations',
+// Janela por cima do menu, com os três idiomas.
+function pickLanguage() {
+  const options = Object.entries(LANGS)
+    .map(
+      ([code, name]) =>
+        `<button data-lang="${code}" aria-pressed="${code === lang}" lang="${code}">${flag(code)}<span>${name}</span></button>`,
+    )
+    .join('');
+  $('screen').insertAdjacentHTML(
+    'beforeend',
+    `<div class="modal"><div class="sheet" role="dialog" aria-modal="true" aria-label="Idioma"><h3>Idioma</h3>${options}<button class="quiet" data-close>Fechar</button></div></div>`,
   );
+  const modal = $('screen').querySelector('.modal');
+  const close = () => modal.remove();
+  modal.onclick = (e) => e.target === modal && close();
+  on('[data-close]', close);
+  on('[data-lang]', (b) => (b.dataset.lang === lang ? close() : setLang(b.dataset.lang)));
+}
+function chooseDestination() {
+  screen(`${head('Para onde vamos?')}${destinationList(save)}`, 'destinations');
   on('[data-map]', (b) => {
     const { map } = b.dataset;
     save.infinite = map === 'inf';
@@ -1847,8 +2040,8 @@ function saveName() {
   return save.name;
 }
 function askName(back) {
-  screen(`<h2>Como te chamam?</h2><p>É o nome que aparece no ranking.${apiUrl() ? ' O ranking é público: prefira um apelido.' : ''}</p>${nameField()}
-    <button class="main" data-a="ok">Guardar nome</button><button data-back>Voltar</button>`);
+  screen(`${head('Como te chamam?')}<p>É o nome que aparece no ranking.${apiUrl() ? ' O ranking é público: prefira um apelido.' : ''}</p>${nameField()}
+    <button class="main" data-a="ok">Guardar nome</button>`);
   on('[data-a]', () => saveName() && back());
   on('[data-back]', () => back());
 }
@@ -1857,7 +2050,7 @@ const rankRows = (scores, board) => {
   const rows = boardOf(scores, board)
     .map(
       (s, i) =>
-        `<li><b>${i + 1}º</b><span>${s.name}<small>${s.won ? 'venceu' : board === INFINITE ? 'resistiu' : 'caiu'} · ${s.kills} espíritos</small></span><em>${clock(s.time)}</em></li>`,
+        `<li class="place${i + 1}"><b>${i + 1}º</b><span>${s.name}<small>${s.won ? 'venceu' : board === INFINITE ? 'resistiu' : 'caiu'} · ${s.kills} espíritos</small></span><em>${clock(s.time)}</em></li>`,
     )
     .join('');
   return rows
@@ -1875,14 +2068,13 @@ const championRows = (scores) => {
 };
 function ranking(board) {
   const tabs = MAPS.map((_, i) => boardOfMap(i + 1)).concat(INFINITE);
-  screen(`<h2>Ranking</h2>
+  screen(`${head('Ranking')}
     <div class="tabs">${tabs.map((t) => `<button data-board="${t}" aria-pressed="${t === board}">${boardName(t)}</button>`).join('')}</div>
     <p>${board === INFINITE ? 'Quem resiste mais tempo fica na frente.' : 'Quem vence mais rápido fica na frente.'}</p>
     <p id="scope">${apiUrl() ? 'Buscando o ranking geral…' : 'Só deste aparelho.'}</p>
     <div id="rows" data-shown="${board}">${rankRows(save.scores, board)}</div>
     <div id="champions">${championRows(save.scores)}</div>
-    <p>${save.wins} vitórias</p>
-    <button data-back>Voltar</button>`);
+    <p>${save.wins} vitórias</p>`);
   on('[data-board]', (b) => ranking(Number(b.dataset.board)));
   on('[data-back]', menu);
   if (!apiUrl()) return;
@@ -1902,23 +2094,30 @@ function ranking(board) {
 }
 const QUALITY = { auto: 'automático', alta: 'bonito', leve: 'leve' };
 function settings(message = '') {
-  const toggle = (label, isOn) => `${label}: <b>${isOn ? 'ligado' : 'desligado'}</b>`;
-  screen(`<h2>Ajustes</h2>
-    <button data-a="music">${toggle('Música', save.music)}</button>
-    <button data-a="mute">${toggle('Efeitos sonoros', !save.mute)}</button>
-    <button data-a="quality">Gráficos: <b>${QUALITY[save.quality]}</b></button>
-    <button data-a="calm">${toggle('Modo aracnofobia', save.calm)}</button>
-    <button data-a="howto">Como jogar</button>
-    <button data-a="tutorial">Rever tutorial</button>
-    <button data-a="code">Código de save</button>
-    <button data-a="credits">Créditos</button>
-    <p aria-live="polite">${message}</p><button data-back>Voltar</button>`);
+  screen(`${head('Ajustes')}
+    <h4>Som</h4>
+    ${toggle('music', 'music', 'Música', save.music)}
+    ${toggle('mute', 'sound', 'Efeitos sonoros', !save.mute)}
+    <h4>Imagem</h4>
+    <button class="row" data-a="quality">${pix('gem', 30)}<span>Gráficos</span><b class="val">${QUALITY[save.quality]}</b></button>
+    ${toggle('shake', 'shake', 'Tremor de tela', save.shake)}
+    ${toggle('buzz', 'phone', 'Vibração', save.buzz)}
+    ${toggle('calm', 'web', 'Modo aracnofobia', save.calm)}
+    <h4>Ajuda e jogo salvo</h4>
+    <div class="quad">${tile('howto', 'scroll', 'Como jogar')}${tile('tutorial', 'redo', 'Rever tutorial')}${tile('code', 'seal', 'Código de save')}${tile('credits', 'heart', 'Créditos')}</div>
+    <p aria-live="polite">${message}</p>`);
   on('[data-a]', (b) => {
     const a = b.dataset.a;
     if (a === 'music' || a === 'mute') {
       save[a] = !save[a];
       persist();
       refreshMusic();
+      settings();
+    }
+    if (a === 'shake' || a === 'buzz') {
+      save[a] = !save[a];
+      persist();
+      if (a === 'buzz' && save.buzz) impact({}, 'level');
       settings();
     }
     if (a === 'calm') {
@@ -1947,14 +2146,14 @@ function settings(message = '') {
   on('[data-back]', menu);
 }
 function page(title, body, back) {
-  screen(`<h2>${title}</h2>${body}<button data-back>Voltar</button>`);
+  screen(`${head(title)}${body}`);
   on('[data-back]', () => back());
 }
 function saveCode() {
-  screen(`<h2>Código de save</h2><p>O progresso fica salvo neste navegador. Para levar a outro aparelho, copie o código e cole lá.</p>
+  screen(`${head('Código de save')}<p>O progresso fica salvo neste navegador. Para levar a outro aparelho, copie o código e cole lá.</p>
     <textarea id="code" rows="6" aria-label="Código de save" spellcheck="false">${exportCode(save)}</textarea>
     <button class="main" data-a="copy">Copiar meu código</button><button data-a="load">Carregar o código colado</button>
-    <p id="msg" aria-live="polite"></p><button data-back>Voltar</button>`);
+    <p id="msg" aria-live="polite"></p>`);
   on('[data-a]', async (b) => {
     const box = $('code'),
       msg = $('msg');
@@ -1982,12 +2181,11 @@ function saveCode() {
 }
 function chooseChar() {
   screen(
-    `<h2>Quem vai ler as cartas?</h2>` +
+    head('Quem vai ler as cartas?') +
       CHARS.map((c) => {
         const ok = unlocked(c);
         return `<button class="pick" data-id="${c.id}" ${ok ? '' : 'disabled'}><img src="${PORTRAIT[c.id]}" alt="" style="${ok ? '' : 'filter:brightness(0)'}"><span><b>${c.n} · ${c.role}</b><small><b class="weapon">${WEAPONS[c.weapon].n}</b>${ok ? `${WEAPONS[c.weapon].d} ${c.d}` : `Bloqueada: ${c.need[2]} (${Math.min(save[c.need[0]], c.need[1])}/${c.need[1]})`}</small></span></button>`;
-      }).join('') +
-      `<button data-back>Voltar</button>`,
+      }).join(''),
   );
   on('[data-id]', (b) => {
     save.char = b.dataset.id;
@@ -1998,15 +2196,15 @@ function chooseChar() {
 }
 function chooseEnt() {
   screen(
-    `<h2>De quem você é filha ou filho?</h2><button class="pick arc" data-id="random"><span class="gem" style="background:conic-gradient(#4fc3ff,#ff7a3d,#e5483f,#7ddc6f,#4fc3ff)"></span><span><b>Deixar o destino revelar</b><small>Sorteia o orixá e rende +25% de moedas</small></span></button>` +
+    head('De quem você é filha ou filho?') +
+      `<button class="pick arc" data-id="random">${guia(['#4fc3ff', '#ff7a3d', '#e5483f', '#7ddc6f'], 46)}<span><b>Deixar o destino revelar</b><small>Sorteia o orixá e rende +25% de moedas</small></span></button>` +
       ENTITIES.map((e) => {
         const ok = unlocked(e);
         const text = ok
           ? e.d
           : `Bloqueada: ${e.need[2]} (${Math.min(save[e.need[0]], e.need[1])}/${e.need[1]})`;
-        return `<button class="pick" data-id="${e.id}" ${ok ? '' : 'disabled'}><span class="gem" style="background:${ok ? e.c : '#3a3560'}"></span><span><b>${e.n}</b><small>${text}</small></span></button>`;
-      }).join('') +
-      `<button data-back>Voltar</button>`,
+        return `<button class="pick" data-id="${e.id}" ${ok ? '' : 'disabled'}>${guia([ok ? e.c : '#4a4470', ok ? '#f6ecd2' : '#5d5678'], 46)}<span><b>${e.n}</b><small>${text}</small></span></button>`;
+      }).join(''),
   );
   on('[data-id]', (b) => {
     const r = b.dataset.id === 'random';
@@ -2016,16 +2214,21 @@ function chooseEnt() {
   });
   on('[data-back]', chooseChar);
 }
+const ALTAR_ICON = { vigor: 'heart', poder: 'eye', sorte: 'dice', ima: 'magnet' };
 function altar() {
   screen(
-    `<h2>Altar</h2><p>Melhorias permanentes. ✦ ${save.coins} moedas</p>` +
+    head('Altar', coins(save.coins)) +
+      `<p>Melhorias permanentes.</p>` +
       ALTAR.map((a) => {
         const l = save.altar[a.id] || 0,
           cost = a.cost * (l + 1),
           full = l >= a.max;
-        return `<button class="pick" data-id="${a.id}" ${full || save.coins < cost ? 'disabled' : ''}><span class="num">${l}/${a.max}</span><span><b>${a.n}</b><small>${a.d} · ${full ? 'completo' : cost + ' moedas'}</small></span></button>`;
-      }).join('') +
-      `<button data-back>Voltar</button>`,
+        const pips = Array.from(
+          { length: a.max },
+          (_, i) => `<i${i < l ? ' class="on"' : ''}></i>`,
+        );
+        return `<button class="pick upgrade" data-id="${a.id}" ${full || save.coins < cost ? 'disabled' : ''}><span class="badge">${pix(ALTAR_ICON[a.id], 36)}</span><span><b>${a.n}</b><small>${a.d}</small><span class="pips" aria-label="${l}/${a.max}">${pips.join('')}</span></span><em class="${full ? 'done' : ''}">${full ? 'completo' : cost + ' moedas'}</em></button>`;
+      }).join(''),
   );
   on('[data-id]', (b) => {
     const a = ALTAR.find((x) => x.id === b.dataset.id),
@@ -2041,15 +2244,95 @@ function altar() {
   });
   on('[data-back]', menu);
 }
+// A vitrine: o mascote escolhido em 3D, os quatro embaixo.
+let stage = null;
+// A vitrine fica bem acima do mapa, para nada do cenário passar na frente.
+const STAGE_Y = 40;
+function setStage(id) {
+  clearStage();
+  const m = new THREE.Group(),
+    body = createPetModel(id, vmat, glowMat),
+    base = M(geo('pet-base', () => MODEL.pedestal()));
+  m.add(body);
+  setOutline(body, looks.outline);
+  m.position.set(0, STAGE_Y, 0);
+  base.position.set(0, STAGE_Y, 0);
+  scene.add(m, base);
+  stage = { id, m, body, base };
+  if (menuHero) menuHero.visible = false;
+  if (pet) pet.m.visible = false;
+}
+function clearStage() {
+  if (!stage) return;
+  scene.remove(stage.m, stage.base);
+  stage = null;
+  if (menuHero) menuHero.visible = true;
+  if (pet) pet.m.visible = true;
+}
+function petShop(id = save.pet || PETS[0].id) {
+  const p = petById(id),
+    level = save.pets[id] || 0,
+    price = petPrice(p, level),
+    on_ = save.pet === id;
+  const pips = [0, 1, 2].map((i) => `<i${i < level ? ' class="on"' : ''}></i>`).join('');
+  const now = level ? `<small>${p.text(p.power[level - 1])}</small>` : `<small>${p.d}</small>`;
+  const next =
+    price === null
+      ? ''
+      : `<small class="next"><b>${level ? 'Próximo nível' : 'Ao desbloquear'}</b><span>${p.text(p.power[level])}</span></small>`;
+  const use = level
+    ? `<button class="${on_ ? '' : 'main'}" data-use="${id}">${on_ ? 'Com você · tirar' : 'Levar comigo'}</button>`
+    : '';
+  const buy =
+    price === null
+      ? '<button disabled>Nível máximo</button>'
+      : `<button class="${level ? '' : 'main'}" data-buy="${id}" ${save.coins < price ? 'disabled' : ''}>${level ? `Nível ${level + 1}` : 'Desbloquear'} · ${price} moedas</button>`;
+  const row = PETS.map((q) => {
+    const lv = save.pets[q.id] || 0;
+    return `<button data-pet="${q.id}" class="${lv ? '' : 'locked'}" aria-pressed="${q.id === id}" aria-label="${q.n}">
+      <img src="${PET_PORTRAIT[q.id]}" alt="">${lv ? '' : pix('lock', 20)}${save.pet === q.id ? '<em>✦</em>' : ''}<span>${lv ? `Nível ${lv}` : `${q.cost} moedas`}</span></button>`;
+  }).join('');
+  if (stage?.id !== id) setStage(id);
+  screen(
+    `${head('Mascotes', coins(save.coins))}
+    <div class="spacer"></div>
+    <section class="petcard"><h3>${p.n}</h3><div class="pips">${pips}</div>${now}${next}</section>
+    <div class="petrow">${row}</div>
+    <div class="petacts">${use}${buy}</div>`,
+    'pets',
+  );
+  const redraw = () => {
+    persist();
+    setPet();
+    if (pet) pet.m.visible = false;
+    petShop(id);
+  };
+  on('[data-pet]', (b) => petShop(b.dataset.pet));
+  on('[data-buy]', () => {
+    if (price === null || save.coins < price) return;
+    save.coins -= price;
+    save.pets[id] = level + 1;
+    if (!level) save.pet = id;
+    chord([523, 784]);
+    stage.cheer = performance.now() / 1000;
+    redraw();
+  });
+  on('[data-use]', () => {
+    save.pet = on_ ? '' : id;
+    redraw();
+  });
+  on('[data-back]', () => {
+    clearStage();
+    menu();
+  });
+}
 function book(tab = 'combos') {
   const tabs = Object.entries(PAGES)
     .map(
       ([id, [label]]) => `<button data-tab="${id}" aria-pressed="${id === tab}">${label}</button>`,
     )
     .join('');
-  screen(
-    `<h2>Grimório</h2><div class="tabs">${tabs}</div>${PAGES[tab][1](save.combos)}<button data-back>Voltar</button>`,
-  );
+  screen(`${head('Grimório')}<div class="tabs">${tabs}</div>${PAGES[tab][1](save.combos)}`);
   on('[data-tab]', (b) => book(b.dataset.tab));
   on('[data-back]', menu);
 }
@@ -2091,9 +2374,6 @@ function takeCard(id) {
   refresh();
 }
 function openLevel() {
-  state = 'level';
-  hideCtx();
-  chord([440, 554, 659], 0.2);
   const soulPick = G.soulPicks > 0;
   const choices = rules.drawArcana(G.cards, Math.random, soulPick);
   const done = () => {
@@ -2101,12 +2381,20 @@ function openLevel() {
     G.pending--;
     G.pending > 0 ? openLevel() : resume();
   };
+  // Sem carta para escolher, a partida segue: parar aqui soltaria o direcional.
   if (!choices.length) {
     G.coins += 5;
+    if (soulPick) G.soulPicks--;
+    G.pending--;
+    chord([440, 554, 659], 0.2);
     toast('Todos os arcanos no máximo: +5 moedas');
-    done();
+    if (G.pending > 0) openLevel();
+    else if (state === 'level') resume();
     return;
   }
+  state = 'level';
+  hideCtx();
+  chord([440, 554, 659], 0.2);
   screen(
     `<h2>${soulPick ? 'Carta da alma' : 'Escolha um arcano'}</h2><p>Nível ${G.lvl} · arcanos ${Object.keys(G.cards).length}/${rules.ARCANA_SLOTS} · toque numa carta para ler</p>
     <div class="fan">${choices
@@ -2158,44 +2446,32 @@ function bathPreview(bath) {
   return `<div class="preview"><b>${bath.n}</b>${list('Na hora', now)}${list(`Por ${time} segundos`, during)}
     <small>Depois, ${BATH_REST} s até o próximo banho</small></div>`;
 }
+// A partida fica parada enquanto o caldeirão está aberto: só 'play' avança o tempo.
 function openBath() {
   state = 'bath';
   hideCtx();
-  const sel = [];
+  let sel = [];
   const render = () => {
-    const left = (k) => G.herbs[k] - sel.filter((x) => x === k).length,
-      r = sel.length === 2 ? rules.bathFor(...sel) : null;
-    screen(
-      `<div class="spacer"></div><h2>Preparar banho</h2><p>Escolha duas ervas</p><div class="grid2">` +
-        Object.keys(HERBS)
-          .filter((k) => G.herbs[k])
-          .map(
-            (k) =>
-              `<button data-h="${k}" class="${sel.includes(k) ? 'sel' : ''}">${dot(HERBS[k].c)}${HERBS[k].n} (${left(k)})<br><small>${HERBS[k].d}</small></button>`,
-          )
-          .join('') +
-        `</div>${r ? bathPreview(r) : '<p>O efeito aparece aqui.</p>'}<button class="main" data-go ${r ? '' : 'disabled'}>Tomar banho</button>
-      <div class="grid2"><button data-clear>Limpar</button><button data-back>Voltar</button></div><div class="spacer"></div>`,
-    );
-    on('[data-h]', (b) => {
-      const k = b.dataset.h;
-      if (sel.length < 2 && left(k) > 0) {
-        sel.push(k);
-        render();
-      }
-    });
+    const at = $('screen').scrollTop;
+    const preview = sel.length === 2 ? bathPreview(rules.bathFor(...sel)) : '';
+    screen(bathScreen(G.herbs, sel, preview), 'bath');
+    $('screen').scrollTop = at;
+    const change = (next) => {
+      sel = next;
+      render();
+    };
+    on('[data-h]', (b) => change(toggleHerb(sel, b.dataset.h)));
+    on('[data-more]', (b) => change([...sel, b.dataset.more]));
+    on('[data-out]', (b) => change(sel.filter((_, i) => i !== Number(b.dataset.out))));
     on('[data-go]', () => {
       if (sel.length === 2) {
         resume();
         takeBath(...sel);
       }
     });
-    on('[data-clear]', () => {
-      sel.length = 0;
-      render();
-    });
     on('[data-back]', resume);
   };
+  $('screen').scrollTop = 0;
   render();
 }
 function pauseGame() {
@@ -2210,8 +2486,8 @@ function pauseGame() {
    }</p>
    ${G.combos.length ? `<p>Combos: ${G.combos.map((c) => c.n).join(', ')}</p>` : ''}
    <button class="main" data-a="go">Continuar</button>
-   <button data-a="outline">Contorno: <b>${looks.outline ? 'ligado' : 'desligado'}</b></button>
-   <button data-a="night">Luz da noite: <b>${looks.night ? 'ligada' : 'desligada'}</b></button>
+   ${toggle('outline', 'gem', 'Contorno', looks.outline)}
+   ${toggle('night', 'altar', 'Luz da noite', looks.night)}
    <button data-a="quit">${G.arena ? 'Sair da arena' : 'Encerrar partida'}</button><div class="spacer"></div>`);
   on('[data-a]', (b) => {
     const a = b.dataset.a;
@@ -2272,13 +2548,14 @@ function showEnd(won) {
     coins: G.coins,
     time: G.t,
     won,
-    coinBonus: G.s.coin,
+    coinBonus: G.s.coin + petHas('corvo'),
     random: G.random,
     map: G.map,
   });
   save.coins += earned;
   save.best = Math.max(save.best, G.t);
   if (historyUrl() && G.tut === null) sendRun(summary(won));
+  count('end', { won });
   if (won) {
     save.wins++;
   }
@@ -2359,18 +2636,9 @@ function showEnd(won) {
   });
 }
 
-// Tela de entrada: o navegador só libera a música depois de um toque.
-function welcome() {
-  menu();
-  screen(
-    `<div class="spacer"></div><header class="title">${moonArc}<h1>Arcana <span>do Véu</span></h1></header>
-    <div class="spacer"></div><button class="main" data-enter>Toque para começar</button>`,
-    'menu',
-  );
-  on('[data-enter]', menu);
-}
 initControls({ canPlay: () => state === 'play', onPause: pauseGame });
-welcome();
+menu();
+count('visit');
 requestAnimationFrame(loop);
 
 // Acesso para os testes de navegador: só existe com ?test na URL.

@@ -47,7 +47,6 @@ async function play({ altar, skill, char = 'celeste' }) {
     { altar, map: MAP },
   );
   await page.reload();
-  await page.click('[data-enter]');
   await page.click('[data-a=play]');
   await page.click(`[data-map="${MAP}"]`);
   await page.click(`[data-id=${char}]`);
@@ -122,7 +121,7 @@ async function play({ altar, skill, char = 'celeste' }) {
 // Com "armas", mede cada personagem com o perfil experiente.
 const list =
   process.argv[3] === 'armas'
-    ? ['celeste', 'benedita', 'nico', 'morgana', 'zulmira'].map((char) => ({
+    ? ['celeste', 'benedita', 'nico', 'morgana', 'zulmira', 'luzia'].map((char) => ({
         name: char,
         altar: {},
         skill: 1,

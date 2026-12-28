@@ -1,6 +1,6 @@
 // Personagem em peças: passos, braços e um chapéu com mola.
 import * as THREE from 'three';
-import { MODEL, Vox, nudge } from './models.js';
+import { MODEL, Vox, nudge, veil } from './models.js';
 
 const SIZE = 0.1;
 const GOLD = '#e8b85c';
@@ -11,6 +11,7 @@ const HOLD = {
   defumacao: { x: -0.75, z: 2 },
   arruda: { x: -1.15, z: 0.25 },
   dados: { x: -0.9, z: 0.15 },
+  prece: { x: -1.0, z: -0.2 },
 };
 
 const voxels = (key, size, draw) => {
@@ -100,6 +101,31 @@ function item(weapon, material, glow) {
       die.position.y = 0.14 + Math.sin(k * Math.PI) * 0.45;
       die.rotation.set(k * 6.283, k * 6.283, 0);
     };
+  } else if (weapon === 'prece') {
+    // O terço: uma volta de contas, com a cruz pendurada embaixo.
+    const beads = piece('rosary', 0.04, material, (v) => {
+      for (const [x, y] of [
+        [-1, 0],
+        [1, 0],
+        [-3, -2],
+        [3, -2],
+        [-4, -4],
+        [4, -4],
+        [-3, -6],
+        [3, -6],
+        [-1, -8],
+        [1, -8],
+      ])
+        v.box(x, y, 0, 1, 1, 1, '#f4cd74');
+      v.box(0, -13, 0, 1, 4, 1, GOLD).box(-1, -11, 0, 3, 1, 1, GOLD);
+    });
+    const spark = piece('spark', 0.05, glow, (v) => v.box(-1, -1, -1, 2, 2, 2, '#fff0b8'), 0.2);
+    holder.add(beads, spark);
+    holder.live = (time) => {
+      beads.rotation.y = Math.sin(time * 1.4) * 0.5;
+      spark.scale.setScalar(0.7 + Math.sin(time * 4) * 0.35);
+      spark.rotation.set(time * 2, time * 2.6, 0);
+    };
   } else return null;
   return holder;
 }
@@ -122,6 +148,7 @@ function build(ch) {
         .c(8, 5, 1, 7, ch.hair);
       v.pair(1, 2, 3, 1, 2, 1, '#20101c').pair(2, 1, 3, 1, 1, 1, '#e98a86');
     }),
+    veil: ch.veil && part((v) => veil(v, ch.hat, GOLD, 0)),
     brim: part((v) => v.c(14, 0, 1, 12, ch.hat).c(8, 1, 1, 8, GOLD).c(6, 2, 2, 6, ch.hat)),
     cone: part((v) => v.c(4, 0, 2, 4, ch.hat)),
     tip: part((v) => v.c(2, 0, 2, 2, ch.hat)),
@@ -149,12 +176,14 @@ export function createHero(ch, material, glow = material) {
   const group = new THREE.Group();
   const torso = new THREE.Group();
   const head = mesh('head', 0, 1, 0);
-  const hat = [
-    mesh('brim', 0, 0.6, 0),
-    mesh('cone', 0, 0.4, 0),
-    mesh('tip', 0, 0.2, -0.05),
-    mesh('tip', 0.08, 0.2, -0.08),
-  ];
+  const hat = ch.veil
+    ? [mesh('veil', 0, 0.63, 0)]
+    : [
+        mesh('brim', 0, 0.6, 0),
+        mesh('cone', 0, 0.4, 0),
+        mesh('tip', 0, 0.2, -0.05),
+        mesh('tip', 0.08, 0.2, -0.08),
+      ];
   head.add(hat[0]);
   hat.slice(1).forEach((h, i) => hat[i].add(h));
   const hem = mesh('hem', 0, 0.4, 0);
@@ -206,6 +235,9 @@ export function createHero(ch, material, glow = material) {
     if (ch.weapon === 'arruda') {
       arms[1].rotation.x -= blow * 0.5;
       arms[1].rotation.z += blow * 1.2;
+    } else if (ch.weapon === 'prece') {
+      arms[1].rotation.x -= blow * 1.1;
+      arms[0].rotation.x = -blow * 2.2 - step * 0.2;
     } else if (ch.weapon === 'defumacao') arms[1].rotation.z += blow * 0.5;
     else if (ch.weapon !== 'orbita') arms[1].rotation.x -= blow * 1.4;
     const bounce = Math.abs(step);
@@ -345,6 +377,31 @@ const SHOWS = {
         );
         leaf.rotation.set(k * 5, i, k * 3);
         leaf.scale.setScalar(bless * (1 - k * 0.5) + 0.001);
+      });
+    };
+  },
+
+  // Luzia reza: junta as mãos, ergue ao céu e a luz desce em volta dela.
+  prece(hero, stage) {
+    const lights = Array.from({ length: 14 }, () =>
+      piece('mote', 0.05, stage.material, (v) => v.box(-1, -1, -1, 2, 2, 2, '#fff0b8')),
+    );
+    stage.add(...lights);
+    return (dt, clock) => {
+      const faith = window01(clock % 8, 2.5, 6);
+      const [left, right] = hero.arms;
+      left.rotation.set(-1.2 - faith * 1.4, 0, 0.35 * faith);
+      right.rotation.x = -1.0 - faith * 1.6;
+      right.rotation.z = -0.35 * faith;
+      hero.position.y = faith * (0.18 + Math.sin(clock * 2.4) * 0.05);
+      hero.settle(Math.sin(clock * 2) * 0.25);
+      lights.forEach((light, i) => {
+        const k = (clock * 0.35 + i / lights.length) % 1;
+        const a = i * 2.4 + clock * 0.4;
+        const r = 0.55 + (i % 3) * 0.22;
+        light.position.set(Math.cos(a) * r, 2.3 - k * 2.2, Math.sin(a) * r);
+        light.rotation.set(k * 4, a, 0);
+        light.scale.setScalar(Math.sin(k * Math.PI) * faith * 1.4 + 0.001);
       });
     };
   },

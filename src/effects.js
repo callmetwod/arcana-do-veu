@@ -4,6 +4,7 @@ import { M, breakTiles, depthAt, healTiles, scene, updateTiles } from './world.j
 import { rand } from './utils.js';
 import { mark } from './overlay.js';
 import { perf } from './perf.js';
+import { sfx } from './sfx.js';
 import { createGround } from './ground.js';
 
 let parts = [];
@@ -122,7 +123,12 @@ export const breakGround = (kind, x, z, radius, floor) =>
 // Arranca os blocos e joga os pedaços: para fora, ou para os lados de uma investida.
 export function shatterGround(x, z, radius, hold, dir) {
   const each = perf.lite ? 2 : 4;
-  for (const tile of breakTiles(x, z, radius, hold)) {
+  const broken = breakTiles(x, z, radius, hold);
+  if (broken.length) {
+    sfx.crack();
+    burst(x, 0.3, z, '#b9a88a', 12, 2.4);
+  }
+  for (const tile of broken) {
     for (let i = 0; i < each; i++) {
       let vx = tile.x - x + rand(-1.5, 1.5),
         vz = tile.z - z + rand(-1.5, 1.5);
@@ -203,7 +209,8 @@ export function drawTexts(project, dt) {
     const [x, y] = project(q.x, q.y + q.t * 1.4, q.z);
     const el = mark('dmg', x, y, String(q.s));
     el.style.color = q.c;
-    el.style.fontSize = q.size + 'px';
+    // O número nasce maior e assenta: o olho pega o golpe na hora.
+    el.style.fontSize = q.size * (1 + Math.max(0, 0.12 - q.t) * 4) + 'px';
     el.style.opacity = Math.max(0, 1 - q.t / 0.7);
   }
   texts = texts.filter((q) => q.t < 0.7);

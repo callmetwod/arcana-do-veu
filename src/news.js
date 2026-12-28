@@ -1,6 +1,19 @@
 // O que mudou em cada versão, da mais nova para a mais antiga.
 export const NEWS = [
   {
+    version: '1.8',
+    title: 'Luzia, mascotes e o caldeirão',
+    items: [
+      'Personagem nova: Luzia, a Devota, que reza e faz a luz descer sobre os espíritos',
+      'Golpes com mais peso: tremor, vibração, faíscas e o chão rachando com som',
+      'O banho agora é no caldeirão, e cada erva e cristal tem o seu desenho',
+      'Telas e botões com visual novo',
+      'Gato preto, coruja, cobra e corvo: leve um com você, com três níveis cada',
+      'O Altar recomeçou, com preços novos, e as moedas guardadas foram convertidas',
+      'O jogo agora também fala inglês e espanhol: escolha em Ajustes',
+    ],
+  },
+  {
     version: '1.7',
     title: 'Builds maiores e mais desafio',
     items: [

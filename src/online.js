@@ -14,7 +14,7 @@ export function historyUrl() {
 export const apiUrl = () => (TESTING ? '' : historyUrl());
 
 async function call(options, path = 'scores') {
-  const response = await fetch(`${path === 'runs' ? historyUrl() : apiUrl()}/${path}`, {
+  const response = await fetch(`${path === 'scores' ? apiUrl() : historyUrl()}/${path}`, {
     ...options,
     signal: AbortSignal.timeout(6000),
   });
@@ -39,3 +39,32 @@ export const sendRun = (run) =>
     { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(run) },
     'runs',
   ).catch(() => {});
+
+const DAY_KEY = 'arcana-dia';
+
+// Primeira visita do aparelho no dia: serve para contar pessoas sem identificar ninguém.
+function firstToday() {
+  const today = new Date().toDateString();
+  try {
+    if (localStorage.getItem(DAY_KEY) === today) return false;
+    localStorage.setItem(DAY_KEY, today);
+  } catch {
+    return false;
+  }
+  return true;
+}
+
+// Contagem de visitas e partidas. Se falhar, o jogo segue igual.
+export function count(kind, extra) {
+  if (!historyUrl()) return;
+  const first = kind === 'visit' ? { first: firstToday() } : {};
+  call(
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind, ...first, ...extra }),
+      keepalive: true,
+    },
+    'hit',
+  ).catch(() => {});
+}

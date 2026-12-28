@@ -1,6 +1,20 @@
 // Efeitos sonoros sintetizados com WebAudio, sem arquivos de som.
 let context;
 let muted = () => false;
+let master;
+
+// Todos os efeitos passam por aqui: um reforço, com um limite para não estourar.
+function output() {
+  if (!master) {
+    master = context.createGain();
+    master.gain.value = 2.4;
+    const limit = context.createDynamicsCompressor();
+    limit.threshold.value = -8;
+    limit.ratio.value = 8;
+    master.connect(limit).connect(context.destination);
+  }
+  return master;
+}
 
 export function initAudio(isMuted) {
   muted = isMuted;
@@ -25,9 +39,32 @@ export function beep(freq, duration = 0.08, type = 'square', volume = 0.04, slid
     oscillator.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), now + duration);
   gain.gain.setValueAtTime(volume, now);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-  oscillator.connect(gain).connect(context.destination);
+  oscillator.connect(gain).connect(output());
   oscillator.start(now);
   oscillator.stop(now + duration);
+}
+
+// Estalo de ruído: o corpo de uma batida. `tone` corta os agudos (menor = mais abafado).
+let grain;
+export function noise(duration = 0.08, volume = 0.05, tone = 1500) {
+  if (muted() || !context) return;
+  if (!grain) {
+    grain = context.createBuffer(1, context.sampleRate / 2, context.sampleRate);
+    const data = grain.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  const source = context.createBufferSource();
+  const filter = context.createBiquadFilter();
+  const gain = context.createGain();
+  const now = context.currentTime;
+  source.buffer = grain;
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(tone, now);
+  gain.gain.setValueAtTime(volume, now);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  source.connect(filter).connect(gain).connect(output());
+  source.start(now, Math.random() * 0.1);
+  source.stop(now + duration);
 }
 
 export const chord = (notes, duration = 0.25) =>

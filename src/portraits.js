@@ -2,9 +2,12 @@
 import * as THREE from 'three';
 import { CHARS } from './data.js';
 import { MODEL } from './models.js';
-import { M, geo } from './world.js';
+import { setOutline } from './looks.js';
+import { PETS, createPetModel } from './pets.js';
+import { M, geo, glowMat, vmat } from './world.js';
 
 export const PORTRAIT = {};
+export const PET_PORTRAIT = {};
 {
   const r = new THREE.WebGLRenderer({ alpha: true, antialias: true });
   r.setSize(160, 190);
@@ -21,6 +24,24 @@ export const PORTRAIT = {};
     sc.add(m);
     r.render(sc, cam);
     PORTRAIT[c.id] = r.domElement.toDataURL();
+    sc.remove(m);
+  }
+  r.setSize(150, 150);
+  cam.aspect = 1;
+  cam.updateProjectionMatrix();
+  for (const p of PETS) {
+    const m = createPetModel(p.id, vmat, glowMat);
+    setOutline(m, true);
+    m.rotation.y = p.id === 'cobra' ? -0.9 : -0.35;
+    sc.add(m);
+    m.tick(0.5, false);
+    const box = new THREE.Box3().setFromObject(m),
+      mid = box.getCenter(new THREE.Vector3()),
+      size = box.getSize(new THREE.Vector3()).length();
+    cam.position.set(mid.x, mid.y + size * 0.5, mid.z + size * 1.7);
+    cam.lookAt(mid);
+    r.render(sc, cam);
+    PET_PORTRAIT[p.id] = r.domElement.toDataURL();
     sc.remove(m);
   }
   r.dispose();

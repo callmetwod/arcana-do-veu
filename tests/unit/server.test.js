@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { Ranking, merge, validate } from '../../server/worker.js';
+import worker, { Ranking, merge, tally, validate } from '../../server/worker.js';
 import { champions } from '../../src/ranking.js';
 import { PREVIOUS, VERSION } from '../../src/version.js';
 
@@ -143,4 +143,35 @@ test('o histórico guarda a partida, marca as de teste e recusa o que não exist
   assert.equal((await send(run, '4', 'https://outro.site')).status, 403);
   const after = await (await worker.fetch(new Request('https://x.dev/runs'), env)).json();
   assert.equal(after.runs[1].test, true);
+});
+
+test('conta visitas e partidas por dia, separando o teste do site', async () => {
+  const env = fakeEnv();
+  const hit = (body, origin = site, ip = '1') =>
+    worker.fetch(
+      new Request('https://x.dev/hit', {
+        method: 'POST',
+        headers: { Origin: origin, 'CF-Connecting-IP': ip },
+        body: JSON.stringify(body),
+      }),
+      env,
+    );
+  await hit({ kind: 'visit', first: true });
+  await hit({ kind: 'start' });
+  await hit({ kind: 'end', won: true });
+  await hit({ kind: 'visit' }, 'https://raw.githack.com', '2');
+  assert.equal((await hit({ kind: 'visit' })).status, 429);
+  assert.equal((await hit({ kind: 'outro' }, site, '3')).status, 400);
+  assert.equal((await hit({ kind: 'visit' }, 'https://outro.site', '4')).status, 403);
+  const response = await worker.fetch(new Request('https://x.dev/stats'), env);
+  const [day] = Object.values((await response.json()).days);
+  assert.deepEqual(day.site, { visits: 1, people: 1, starts: 1, ends: 1, wins: 1 });
+  assert.deepEqual(day.test, { visits: 1, people: 0, starts: 0, ends: 0, wins: 0 });
+});
+
+test('a contagem guarda só os últimos 400 dias', () => {
+  let stats = {};
+  for (let i = 0; i < 405; i++)
+    stats = tally(stats, { kind: 'start' }, new Date(i * 864e5).toISOString().slice(0, 10), 'site');
+  assert.equal(Object.keys(stats).length, 400);
 });

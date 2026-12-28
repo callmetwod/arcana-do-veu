@@ -4,6 +4,7 @@ import { M, geo, glowMat, scene } from './world.js';
 import { MODEL } from './models.js';
 import { burst, ring, ringGeo, zap } from './effects.js';
 import { beep } from './audio.js';
+import { sfx } from './sfx.js';
 import { weaponSpec } from './rules.js';
 import { rand } from './utils.js';
 
@@ -16,6 +17,12 @@ const flat = (color, opacity) =>
     depthWrite: false,
     side: THREE.DoubleSide,
   });
+const pillar = new THREE.CylinderGeometry(0.55, 0.9, 9, 14, 1, true).translate(0, 4.5, 0);
+const glowing = (color, opacity) => {
+  const m = flat(color, opacity);
+  m.blending = THREE.AdditiveBlending;
+  return m;
+};
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // game: { player, stats, color, enemies, nearest, damage, boss, swing }
@@ -24,6 +31,7 @@ export function createArsenal(game) {
   let clouds = [];
   let swipes = [];
   let orbiters = [];
+  let beams = [];
   let cool = 0.3;
   let angle = 0;
 
@@ -37,11 +45,20 @@ export function createArsenal(game) {
     }
     return [];
   }
+  function dropBeams(list) {
+    for (const b of list) {
+      scene.remove(b.m);
+      b.m.material.dispose();
+      for (const child of b.m.children) child.material.dispose();
+    }
+    return [];
+  }
   function clear() {
     shots = drop(shots);
     clouds = drop(clouds);
     swipes = drop(swipes);
     orbiters = drop(orbiters);
+    beams = dropBeams(beams);
     cool = 0.3;
     angle = 0;
   }
@@ -54,6 +71,7 @@ export function createArsenal(game) {
     const p = e.m.position;
     if (s.burn) {
       e.burn = 3;
+      e.venom = false;
       e.burnD = amount * s.burn;
     }
     if (s.slow) e.slow = 1.5;
@@ -175,6 +193,59 @@ export function createArsenal(game) {
     return true;
   }
 
+  // Luzia: a oração chama a luz sobre os espíritos, o chefe primeiro.
+  function pray(spec, p) {
+    const near = game
+      .enemies()
+      .filter((e) => e.hp > 0 && dist(e.m.position, p) < spec.reach)
+      .sort(
+        (a, b) =>
+          Boolean(b.d.boss) - Boolean(a.d.boss) || dist(a.m.position, p) - dist(b.m.position, p),
+      );
+    if (!near.length) return false;
+    const picked = [];
+    // Cada feixe procura um lugar que os outros ainda não alcançam.
+    for (let i = 0; i < spec.amount; i++)
+      picked.push(
+        near.find((e) => picked.every((o) => dist(e.m.position, o.m.position) > spec.radius)) ||
+          near[i % near.length],
+      );
+    for (const target of picked) {
+      const m = M(ringGeo, flat('#fff0b8', 0.9));
+      m.position.set(target.m.position.x, 0.14, target.m.position.z);
+      m.scale.setScalar(spec.radius);
+      const light = new THREE.Mesh(pillar, glowing('#ffd76a', 0));
+      light.scale.set(0.7, 1, 0.7);
+      m.add(light);
+      scene.add(m);
+      beams.push({ m, target, t: 0, radius: spec.radius, struck: false });
+    }
+    sfx.prayer();
+    return true;
+  }
+
+  function updateBeams(dt, spec) {
+    for (const b of beams) {
+      b.t += dt;
+      const q = b.m.position;
+      const light = b.m.children[0];
+      if (!b.struck) {
+        if (spec.follow && b.target.hp > 0)
+          q.set(b.target.m.position.x, q.y, b.target.m.position.z);
+        light.material.opacity = (b.t / spec.delay) * 0.25;
+        if (b.t < spec.delay) continue;
+        b.struck = true;
+        for (const e of [...game.enemies()])
+          if (dist(e.m.position, q) < b.radius + e.r * 0.5) hit(e, spec.damage, { chance: 0.3 });
+        burst(q.x, 0.4, q.z, '#ffe9a8', 10, 2.5);
+      }
+      const fade = Math.max(0, 1 - (b.t - spec.delay) / 0.35);
+      light.material.opacity = fade * 0.55;
+      b.m.material.opacity = fade * 0.9;
+    }
+    beams = beams.filter((b) => b.t < spec.delay + 0.35 || (dropBeams([b]), false));
+  }
+
   function orbit(spec, p, dt, cards) {
     while (orbiters.length < cards) {
       const m = M(geo('card', MODEL.card), glowMat);
@@ -265,7 +336,13 @@ export function createArsenal(game) {
     const id = game.weapon();
     const spec = weaponSpec(id, game.stats());
     const p = game.player().position;
-    const attack = { cartas: throwCards, dados: throwDice, defumacao: smoke, arruda: sweep }[id];
+    const attack = {
+      cartas: throwCards,
+      dados: throwDice,
+      defumacao: smoke,
+      arruda: sweep,
+      prece: pray,
+    }[id];
     cool -= dt;
     if (attack && cool <= 0 && attack(spec, p)) {
       cool = spec.cooldown;
@@ -274,6 +351,7 @@ export function createArsenal(game) {
     updateOrbit(dt, p);
     updateShots(dt, spec);
     updateClouds(dt, spec);
+    updateBeams(dt, spec);
     for (const w of swipes) {
       w.t -= dt;
       w.m.material.opacity = Math.max(0, w.t * 2.5);

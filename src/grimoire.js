@@ -1,6 +1,7 @@
 // Textos do Grimório e das cartas: o que combina com o quê.
 import { BATHS, CARDS, COMBOS, CRYSTALS, HERBS, WEAPONS } from './data.js';
-import { ARCANA_SLOTS } from './rules.js';
+import { icon } from './herbart.js';
+import { ARCANA_SLOTS, bathFor } from './rules.js';
 
 export const cardArt = (id) => `assets/arcanos/${id}.webp`;
 
@@ -122,6 +123,14 @@ const BY_WEAPON = {
     ],
     mundo: [['Cartas girando', (l) => number(l + 3)]],
   },
+  prece: {
+    louco: [['Raio da luz', (l) => number(1.25 + l * 0.2)]],
+    mago: [
+      ['Velocidade de ataque', (l) => percent(l * 0.14)],
+      ['Alcance', (l) => plus(l * 0.4)],
+    ],
+    mundo: [['Feixes de luz', (l) => number(l + 1)]],
+  },
   arruda: {
     louco: [['Abertura do golpe', (l) => `${Math.round(((1.2 + l * 0.25) * 360) / Math.PI)}°`]],
     mago: [
@@ -193,29 +202,31 @@ const arcana = () =>
     })
     .join('');
 
+const tags = (list) => `<span class="tags">${list.map((x) => `<i>${x}</i>`).join('')}</span>`;
+const effects = (bath) => {
+  const { now, during } = bathEffects(bath);
+  return tags([...now, ...during]);
+};
+const card = (art, body) =>
+  `<div class="entry"><span class="badge">${art}</span><div>${body}</div></div>`;
+
 const baths = () => {
-  const herbs = Object.values(HERBS)
-    .map((h) => {
-      const { now, during } = bathEffects(h);
-      return `<li><i style="background:${h.c}"></i><b>${h.n}</b> ${h.d}: ${[...now, ...during].join(', ')}</li>`;
-    })
+  const herbs = Object.entries(HERBS)
+    .map(([id, h]) => card(icon(id, 48), `<b>${h.n}</b><small>${h.d}</small>${effects(h)}`))
     .join('');
   const special = Object.entries(BATHS)
     .map(([key, bath]) => {
-      const names = key
-        .split('+')
-        .map((herb) => HERBS[herb].n)
-        .join(' + ');
-      return `<li><b>${bath.n}</b><br>${names}</li>`;
+      const [a, b] = key.split('+');
+      return `<div class="mix"><div class="recipe"><span class="badge">${icon(a, 40)}</span><span class="plus">+</span><span class="badge">${icon(b, 40)}</span></div><b>${bath.n}</b><small>${HERBS[a].n} + ${HERBS[b].n}</small>${effects(bathFor(a, b))}</div>`;
     })
     .join('');
-  return `<p>Junte duas ervas. Iguais reforçam o efeito.</p><ul>${herbs}</ul><h3>Misturas especiais</h3><ul>${special}</ul>`;
+  return `<p>Junte duas ervas. Iguais reforçam o efeito.</p>${herbs}<h3>Misturas especiais</h3>${special}`;
 };
 
 const crystals = () =>
-  `<p>Caem de inimigos grandes. Você carrega até 3 tipos.</p><ul>${Object.values(CRYSTALS)
-    .map((c) => `<li><i style="background:${c.c}"></i><b>${c.n}</b> ${c.d}</li>`)
-    .join('')}</ul>`;
+  `<p>Caem de inimigos grandes. Você carrega até 3 tipos.</p>${Object.entries(CRYSTALS)
+    .map(([id, c]) => card(icon(id, 48), `<b>${c.n}</b>${tags([c.d])}`))
+    .join('')}`;
 
 export const PAGES = {
   combos: ['Combos', combos],
