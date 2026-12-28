@@ -106,6 +106,24 @@ export const SHOTS = {
     draw: (v) => v.c(1, -2, 2, 1, '#d0a85a').c(3, 0, 2, 3, '#d9b25a').c(3, 2, 1, 3, '#c04bd9'),
     turn: (m, t, dt) => (m.rotation.z += dt * 5),
   },
+  // Espinhos do cacto.
+  cacto: {
+    draw: (v) => v.c(1, 0, 1, 5, '#d8f08a').c(3, -1, 3, 1, '#3f7a4a', 0, -2),
+    turn: (m, t, dt) => (m.rotation.z += dt * 10),
+  },
+  miragem: {
+    draw: (v) => v.c(3, -1, 3, 3, '#ffd9a0').c(1, -2, 5, 1, '#ffe4c0').c(5, 0, 1, 1, '#e8a870'),
+    turn: (m, t) => m.scale.setScalar(1 + Math.sin(t * 18) * 0.22),
+  },
+  // Pratos de ouro que caem.
+  balanca: {
+    draw: (v) => v.c(5, -1, 1, 5, '#d9a83c').c(3, 0, 1, 3, '#b8924a').c(1, 1, 3, 1, '#ffe45c'),
+    turn: (m, t, dt) => (m.rotation.y += dt * 6),
+  },
+  solNegro: {
+    draw: (v) => v.c(3, -1, 3, 3, '#14060e').c(5, 0, 1, 1, '#ff7a1f').c(1, -2, 5, 1, '#ffb13d'),
+    turn: (m, t, dt) => (m.rotation.z += dt * 8),
+  },
   // Blocos de pedra do Imperador.
   imperador: {
     draw: (v) => v.c(5, -1, 4, 5, '#948da0').c(3, 3, 1, 3, '#d9a83c'),

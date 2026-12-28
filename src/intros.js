@@ -393,6 +393,71 @@ const SCENES = {
       });
     };
   },
+  // Três imagens tremulam; duas se desfazem e a verdadeira fica.
+  miragem({ body, add, fx, x, z }) {
+    const fakes = [-2.4, 0, 2.4].map((dx) => {
+      const f = add(cube('#f2c08a', 0.7, 2.2, 0.4));
+      f.userData.x = dx;
+      return f;
+    });
+    const when = once();
+    return (k, t) => {
+      fakes.forEach((f, i) => {
+        f.position.set(x + f.userData.x + Math.sin(t * 9 + i * 2) * 0.25, 1.2, z);
+        f.visible = k > 0.08 && k < 0.66 - (i === 1 ? 0 : 0.16);
+      });
+      body.visible = k >= 0.66;
+      body.scale.setScalar(Math.max(0.1, pop(span(k, 0.66, 0.9))));
+      when('show', k >= 0.66, () => {
+        fx.burst(x, 1.6, z, '#ffd9a0', 46, 7);
+        fx.ring('#ffd9a0', x, z, 0.3, 6, 0.7);
+        fx.shake(0.5);
+      });
+    };
+  },
+  // Dois pratos caem, um de cada lado, e a Balança se ergue no meio.
+  balanca({ body, add, fx, x, z }) {
+    const pans = [-1, 1].map((s) => {
+      const pan = add(cube('#d9a83c', 1.4, 0.25, 1.4));
+      pan.userData.s = s;
+      return pan;
+    });
+    const when = once();
+    return (k) => {
+      pans.forEach((pan, i) => {
+        const fall = span(k, 0.08 + i * 0.22, 0.28 + i * 0.22);
+        pan.position.set(x + pan.userData.s * 2.6, 9 * (1 - fall * fall) + 0.15, z);
+        pan.visible = fall > 0 && k < 0.66;
+        when(`hit${i}`, fall >= 1, () => {
+          fx.shatter(x + pan.userData.s * 2.6, z, 1.3);
+          fx.shake(0.4);
+        });
+      });
+      body.visible = k >= 0.66;
+      body.position.y = -2.5 * (1 - ease(span(k, 0.66, 0.9)));
+      when('rise', k >= 0.7, () => {
+        fx.burst(x, 2, z, '#ffe45c', 40, 7);
+        fx.ring('#d9a83c', x, z, 0.4, 6, 0.6);
+      });
+    };
+  },
+  // Escurece tudo e o disco desce do alto, apagando o dia.
+  solNegro({ body, fx, dark, x, z }) {
+    const when = once();
+    return (k) => {
+      dark(Math.min(ease(span(k, 0, 0.3)), 1 - ease(span(k, 0.72, 0.96))) * 0.85);
+      const fall = ease(span(k, 0.15, 0.75));
+      body.position.y = 9 * (1 - fall);
+      body.scale.setScalar(0.3 + 0.7 * fall);
+      when('flare', k >= 0.75, () => {
+        fx.ring('#ff7a1f', x, z, 0.5, 8, 0.8);
+        fx.ring('#ffb13d', x, z, 0.5, 5, 0.6);
+        fx.burst(x, 2.2, z, '#ff7a1f', 60, 9);
+        fx.shatter(x, z, 2.2);
+        fx.shake(0.8);
+      });
+    };
+  },
   // Blocos caem do alto e o trono se monta.
   imperador({ body, add, fx, x, z }) {
     const blocks = many(18, (i) => {

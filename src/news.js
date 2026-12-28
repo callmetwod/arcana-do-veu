@@ -1,6 +1,14 @@
 // O que mudou em cada versão, da mais nova para a mais antiga.
 export const NEWS = [
   {
+    version: '1.12',
+    title: 'O Deserto do Meio-Dia',
+    items: [
+      'Mapa novo: Deserto do Meio-Dia, com três fases e três chefes',
+      'Enxames de escaravelhos, cactos que atiram e centelhas que estouram longe',
+    ],
+  },
+  {
     version: '1.11',
     title: 'O Salão dos Espelhos',
     items: [

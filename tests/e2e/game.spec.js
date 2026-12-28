@@ -461,8 +461,8 @@ test('com o servidor configurado, a pontuação vai para o ranking geral', async
     if (request.method() === 'POST')
       (isHit ? hits : isRun ? runs : sent).push(request.postDataJSON());
     const scores = [
-      { name: 'Duda', board: 6, won: true, time: 390, kills: 300, v: '1.11' },
-      { name: 'Ivo', board: 1, won: true, time: 290, kills: 300, v: '1.10' },
+      { name: 'Duda', board: 6, won: true, time: 390, kills: 300, v: '1.12' },
+      { name: 'Ivo', board: 1, won: true, time: 290, kills: 300, v: '1.11' },
     ];
     return route.fulfill({ headers, json: { scores, place: 2 } });
   });
@@ -617,7 +617,7 @@ test('vencer o primeiro chefe leva à próxima fase', async ({ page }) => {
 
 test('mapas e infinito começam fechados e dizem como abrir', async ({ page }) => {
   await page.getByRole('button', { name: 'Atravessar o Véu' }).tap();
-  await expect(page.locator('.dest.locked')).toHaveCount(5);
+  await expect(page.locator('.dest.locked')).toHaveCount(6);
   await expect(page.locator('[data-map="2"]')).toContainText('Vença a Mata');
   await expect(page.locator('[data-map=inf]')).toContainText('Vença os 3 mapas');
   await expect(page.locator('[data-map=inf]')).toBeDisabled();
@@ -833,7 +833,7 @@ test('uma meta cumprida é recebida no Grimório uma vez só', async ({ page }) 
   await page.getByRole('button', { name: 'Metas' }).tap();
   await page.locator('.claim[data-goal="espiritos1"]').tap();
   await expect(page.locator('.claim')).toHaveCount(0);
-  await expect(page.locator('#screen')).toContainText('1 de 21 metas recebidas');
+  await expect(page.locator('#screen')).toContainText('1 de 22 metas recebidas');
 });
 
 test('nas Ruínas, o escombro se parte e a brasa acende os vizinhos', async ({ page }) => {

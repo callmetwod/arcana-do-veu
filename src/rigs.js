@@ -748,6 +748,115 @@ const BOSSES = {
     return root;
   },
 
+  // A Miragem não tem pés: flutua em faixas de calor que não param no lugar.
+  miragem(mat, glow) {
+    const waves = [12, 10, 8].map((w, i) =>
+      part(
+        `mir-wave-${i}`,
+        0.14,
+        (v) => v.c(w, 0, 2, w - 2, ['#c98a5a', '#e8a870', '#f2c08a'][i]),
+        mat,
+      ),
+    );
+    const chest = part('mir-chest', 0.14, (v) => v.c(8, 0, 6, 6, '#f2c08a'), mat);
+    const head = group(
+      part(
+        'mir-head',
+        0.14,
+        (v) => v.c(8, 0, 7, 6, '#ffe4c0').c(10, 6, 2, 8, '#3a8a9a').c(2, 8, 3, 2, '#d9a83c'),
+        mat,
+      ),
+    );
+    const gaze = eyes('mir', 0.14, '#35c0d8', 0.3, 2, 1, glow);
+    head.add(at(gaze, 0, 0.55, 0.46));
+    const veils = orbit(4, () => part('mir-veil', 0.1, (v) => v.c(2, -5, 10, 1, '#ffd9a0'), mat));
+    const root = group(...waves, chest, head, veils);
+    root.tick = (dt, time, { angry }) => {
+      const sway = angry ? 0.3 : 0.14;
+      waves.forEach((w, i) => w.position.set(sin(time * 3 + i * 1.6) * sway, 0.15 + i * 0.38, 0));
+      chest.position.set(sin(time * 3 + 4.8) * sway * 0.6, 1.3, 0);
+      head.position.set(sin(time * 3 + 6) * sway * 0.4, 2.2 + sin(time * 2) * 0.08, 0);
+      veils.spin(time, angry ? 3.4 : 1, angry ? 2 : 1.4, 1.5, 0.4);
+      gaze.look(time, angry, 2.9);
+    };
+    return root;
+  },
+
+  // A Balança: os pratos sobem e descem, nunca no mesmo nível.
+  balanca(mat, glow) {
+    const foot = part(
+      'bal-foot',
+      0.14,
+      (v) => v.c(10, 0, 3, 10, '#6a4a2a').c(3, 3, 14, 3, '#b8924a'),
+      mat,
+    );
+    const head = group(part('bal-head', 0.14, (v) => v.c(8, 0, 7, 6, '#d9a83c'), mat));
+    const gaze = eyes('bal', 0.14, '#ff5a3d', 0.3, 2, 2, glow);
+    head.add(at(gaze, 0, 0.5, 0.46));
+    const beam = group(part('bal-beam', 0.14, (v) => v.c(30, 0, 2, 2, '#d9a83c'), mat));
+    const pans = [-1, 1].map(() =>
+      group(
+        part(
+          'bal-pan',
+          0.14,
+          (v) => v.c(7, 0, 1, 7, '#b8924a').c(1, 1, 8, 1, '#8a6a2a').c(3, 1, 2, 3, '#ffb13d'),
+          mat,
+        ),
+      ),
+    );
+    const root = group(foot, at(head, 0, 2.45), beam, ...pans);
+    root.tick = (dt, time, { angry }) => {
+      const tilt = sin(time * (angry ? 6 : 1.3)) * (angry ? 0.42 : 0.2);
+      beam.position.y = 2.1;
+      beam.rotation.z = tilt;
+      pans.forEach((pan, i) => {
+        const side = i ? 1 : -1;
+        pan.position.set(side * 1.9 * Math.cos(tilt), 2.1 + side * 1.9 * sin(tilt) - 1.1, 0);
+      });
+      head.position.y = 2.45 + abs(sin(time * 2)) * 0.06;
+      gaze.look(time, angry, 3.3);
+    };
+    return root;
+  },
+
+  // O Sol Negro: um disco escuro com a coroa em brasa girando em volta.
+  solNegro(mat, glow) {
+    const disc = group(
+      part(
+        'sol-disc',
+        0.14,
+        (v) => v.c(10, 0, 14, 6, '#14060e').c(14, 2, 10, 4, '#1c0a14').c(6, -2, 18, 4, '#14060e'),
+        mat,
+      ),
+    );
+    const gaze = eyes('sol', 0.14, '#ffb13d', 0.38, 3, 2, glow);
+    const mouth = part('sol-mouth', 0.14, (v) => v.c(4, 0, 1, 1, '#ff5a1f'), glow);
+    mouth.userData.face = 'mouth';
+    disc.add(at(gaze, 0, 1.3, 0.47), at(mouth, 0, 0.45, 0.47));
+    const rays = group(
+      ...Array.from({ length: 10 }, (_, i) => {
+        const ray = part('sol-ray', 0.14, (v) => v.c(2, 0, 4, 2, '#ff7a1f'), glow);
+        const a = (i / 10) * 6.283;
+        ray.position.set(Math.sin(a) * 1.5, Math.cos(a) * 1.5, -0.3);
+        ray.rotation.z = -a;
+        return ray;
+      }),
+    );
+    const root = group(rays, disc);
+    let turn = 0;
+    root.tick = (dt, time, { angry }) => {
+      turn += dt * (angry ? 3.5 : 0.6);
+      const y = 2.2 + sin(time * 1.6) * 0.14;
+      disc.position.y = y - 0.98;
+      rays.position.y = y;
+      rays.rotation.z = turn;
+      rays.scale.setScalar(angry ? 1.2 + sin(time * 16) * 0.05 : 1);
+      mouth.scale.y = angry ? 2.4 : 1;
+      gaze.look(time, angry, 4.4);
+    };
+    return root;
+  },
+
   // A Roda gira, pisca, segue você com o olhar e se enfurece antes de investir.
   roda(mat, glow) {
     const hub = new THREE.Group();

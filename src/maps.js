@@ -240,6 +240,52 @@ export const MAPS = [
       },
     ],
   },
+  {
+    name: 'Deserto do Meio-Dia',
+    bosses: ['miragem', 'balanca', 'solNegro'],
+    horde: { crowd: 2, hp: 0.72, pace: 1.6, bite: 0.85 },
+    mobs: [
+      ['brute', 170, 0.05],
+      ['cacto', 90, 0.08],
+      ['escaravelho', 45, 0.22],
+      ['centelha', 30, 0.18],
+    ],
+    phases: [
+      {
+        name: 'Dunas',
+        sky: '#3a2030',
+        light: '#ffe4b8',
+        ground: ['#a8804a', '#b28a52', '#9e7642', '#bc945a'],
+        path: ['#d0a868', '#d8b272'],
+        outside: ['#5a3a30', '#644234'],
+        onPath: river,
+        border: ['bones', 'cactus'],
+        scattered: ['bones', 'rock', 'cactus'],
+      },
+      {
+        name: 'Oásis Seco',
+        sky: '#2c1a34',
+        light: '#ffd9c0',
+        ground: ['#8a6a50', '#94735a', '#806046', '#9e7c60'],
+        path: ['#4a8a88', '#549492'],
+        outside: ['#48303a', '#503640'],
+        onPath: plaza,
+        border: ['cactus'],
+        scattered: ['cactus', 'bones', 'rock'],
+      },
+      {
+        name: 'Templo do Sol',
+        sky: '#1c0c1c',
+        light: '#ffc890',
+        ground: ['#6a3c30', '#744436', '#5e342a', '#7e4c3a'],
+        path: ['#d9a83c', '#e2b246'],
+        outside: ['#2c1420', '#341824'],
+        onPath: cross,
+        border: ['obelisk', 'bones'],
+        scattered: ['obelisk', 'bones', 'brazier'],
+      },
+    ],
+  },
 ];
 
 export const PHASES = MAPS.flatMap((map) => map.phases);

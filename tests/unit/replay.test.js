@@ -54,7 +54,7 @@ test('cada meta paga uma vez só', () => {
   assert.equal(save.coins, 20);
   assert.deepEqual(sanitize(save).goals, ['espiritos1']);
   assert.equal(new Set(GOALS.map((g) => g.id)).size, GOALS.length);
-  assert.match(goalList(save), /1 de 21 metas recebidas/);
+  assert.match(goalList(save), /1 de 22 metas recebidas/);
 });
 
 test('metas e cartas do dia têm inglês', () => {
