@@ -16,15 +16,12 @@
 - v1.7: chefes com chegada e jeito de lutar próprios, chão que se destrói, altares, encruzilhadas,
   cercos, animações em voxel, contorno e luz da noite
 - Arena de testes no endereço de teste
-
 - Modo aracnofobia, com a Viúva do Véu como última chefe da Mata Sagrada
-
-## Em teste
-
-- [ ] Mascotes (gato preto, coruja, cobra e corvo), Altar mais caro e moedas antigas convertidas
-- [ ] Inglês e espanhol, com escolha de idioma
-- [ ] Personagem nova: Luzia, a Devota, com a oração que faz a luz descer
-- [ ] Impacto nos golpes: parada de um instante, tremor, vibração, faíscas e sons (com liga e desliga)
+- v1.8:
+  - Mascotes (gato preto, coruja, cobra e corvo), Altar mais caro e moedas antigas convertidas
+  - Inglês e espanhol, com escolha de idioma
+  - Personagem nova: Luzia, a Devota, com a oração que faz a luz descer
+  - Impacto nos golpes: parada de um instante, tremor, vibração, faíscas e sons (com liga e desliga)
 
 ## Próxima leva
 
