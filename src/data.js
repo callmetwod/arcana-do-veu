@@ -66,6 +66,15 @@ export const WEAPONS = {
       mundo: '+1 golpe, em outra direção',
     },
   },
+  prece: {
+    n: 'Oração',
+    d: 'Feixes de luz descem sobre os espíritos.',
+    extra: {
+      louco: 'A luz cai numa área maior',
+      mago: 'Reza mais rápido, e a luz persegue o alvo',
+      mundo: '+1 feixe de luz',
+    },
+  },
 };
 
 export const CHARS = [
@@ -140,6 +149,21 @@ export const CHARS = [
     start: { temperanca: 1 },
     helpMul: 2,
     need: ['helped', 10, 'Ajude 10 almas'],
+  },
+  {
+    id: 'clara',
+    weapon: 'prece',
+    n: 'Clara',
+    role: 'A Devota',
+    d: 'A fé sustenta: recupera vida devagar.',
+    hat: '#f6f1e6',
+    robe: '#7d2f55',
+    skin: '#b97d55',
+    hair: '#3a2014',
+    veil: true,
+    base: { hp: 90, regen: 0.6 },
+    start: {},
+    need: ['wins', 1, 'Vença um mapa'],
   },
 ];
 

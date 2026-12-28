@@ -271,7 +271,7 @@ test('bênçãos começam trancadas e a vitória libera uma', async ({ page }) =
   await expect(page.locator('#screen')).toContainText('Nova bênção: Iansã');
 });
 
-const HERO_IDS = ['celeste', 'benedita', 'nico', 'morgana', 'zulmira'];
+const HERO_IDS = ['celeste', 'benedita', 'nico', 'morgana', 'zulmira', 'clara'];
 
 test('cada personagem ataca de um jeito e causa dano', async ({ page }) => {
   await page.evaluate(() => {

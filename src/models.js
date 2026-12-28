@@ -317,6 +317,20 @@ const CRYSTAL_SHAPES = {
   },
 };
 
+// O véu: um capuz liso de peças inteiras, aberto no rosto, com a barra dourada.
+// `y` é o topo da cabeça.
+export const veil = (v, cloth, gold, y) =>
+  v
+    .box(-5, y, -5, 10, 1, 8, cloth)
+    .box(-5, y, 3, 10, 1, 1, gold)
+    .box(-6, y - 6, -5, 1, 7, 7, cloth)
+    .box(5, y - 6, -5, 1, 7, 7, cloth)
+    .box(-6, y - 7, -5, 1, 1, 7, gold)
+    .box(5, y - 7, -5, 1, 1, 7, gold)
+    .box(-5, y - 7, -5, 10, 7, 1, cloth)
+    .box(-4, y - 9, -5, 8, 2, 1, cloth)
+    .box(-4, y - 10, -5, 8, 1, 1, gold);
+
 export const MODEL = {
   // Pedra redonda da vitrine dos mascotes.
   pedestal() {
@@ -348,6 +362,10 @@ export const MODEL = {
       .box(1, 12, 3, 1, 2, 1, '#20101c')
       .box(-3, 11, 3, 1, 1, 1, '#e98a86')
       .box(2, 11, 3, 1, 1, 1, '#e98a86');
+    if (ch.veil) {
+      veil(v, ch.hat, gold, 16);
+      return v.geo(0.1);
+    }
     v.c(14, 16, 1, 12, ch.hat)
       .c(8, 17, 1, 8, gold)
       .c(6, 18, 2, 6, ch.hat)

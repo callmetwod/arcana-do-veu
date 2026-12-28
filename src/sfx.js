@@ -5,6 +5,7 @@ import { rand } from './utils.js';
 
 const canHit = throttle(70),
   canKill = throttle(55),
+  canCrack = throttle(110),
   gems = streak();
 
 export const sfx = {
@@ -23,6 +24,17 @@ export const sfx = {
   hurt() {
     noise(0.12, 0.09, 700);
     beep(150, 0.18, 'sawtooth', 0.06, -90);
+  },
+  // Pedra rachando: o estalo seco, o desmoronar e o baque grave.
+  crack() {
+    if (!canCrack()) return;
+    noise(0.05, 0.1, 3200);
+    noise(0.34, 0.12, 520);
+    beep(85, 0.22, 'sine', 0.1, -35);
+  },
+  prayer() {
+    beep(660, 0.35, 'sine', 0.035, 200);
+    beep(990, 0.45, 'sine', 0.02, 60);
   },
   gem() {
     beep(740 * 1.06 ** gems(), 0.05, 'sine', 0.025, 260);

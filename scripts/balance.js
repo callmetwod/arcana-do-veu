@@ -121,7 +121,7 @@ async function play({ altar, skill, char = 'celeste' }) {
 // Com "armas", mede cada personagem com o perfil experiente.
 const list =
   process.argv[3] === 'armas'
-    ? ['celeste', 'benedita', 'nico', 'morgana', 'zulmira'].map((char) => ({
+    ? ['celeste', 'benedita', 'nico', 'morgana', 'zulmira', 'clara'].map((char) => ({
         name: char,
         altar: {},
         skill: 1,

@@ -186,6 +186,7 @@ function quake(kind, x, z, radius, dir) {
   // No rastro da investida fica só a vala; o desenho aparece onde o golpe para.
   if (!dir) breakGround(kind, x, z, radius, PHASES[G.area % PHASES.length].path[0]);
   shatterGround(x, z, Math.max(0.8, radius * (dir ? 0.85 : 0.6)), 7, dir);
+  if (radius >= 3 && save.buzz) navigator.vibrate?.(30);
   G.shake = Math.max(G.shake || 0, 0.12 * radius);
 }
 function clearRun() {

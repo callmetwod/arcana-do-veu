@@ -4,7 +4,8 @@ export const PLAYLISTS = {
   partida: ['midnight-tale', 'darkest-child'],
   chefe: ['volatile-reaction', 'the-descent', 'tabuk'],
 };
-const VOLUME = 0.4;
+// Baixa de propósito: os efeitos precisam passar por cima.
+const VOLUME = 0.18;
 const FADE_MS = 700;
 
 const players = {};

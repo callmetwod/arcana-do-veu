@@ -123,6 +123,14 @@ const BY_WEAPON = {
     ],
     mundo: [['Cartas girando', (l) => number(l + 3)]],
   },
+  prece: {
+    louco: [['Raio da luz', (l) => number(1.25 + l * 0.2)]],
+    mago: [
+      ['Velocidade de ataque', (l) => percent(l * 0.14)],
+      ['Alcance', (l) => plus(l * 0.4)],
+    ],
+    mundo: [['Feixes de luz', (l) => number(l + 1)]],
+  },
   arruda: {
     louco: [['Abertura do golpe', (l) => `${Math.round(((1.2 + l * 0.25) * 360) / Math.PI)}°`]],
     mago: [

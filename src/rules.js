@@ -154,6 +154,15 @@ export function weaponSpec(id, s) {
       size: 0.5 + s.pierce * 0.12,
       spin: 3.4 * (1 + s.rate * 0.5),
     },
+    prece: {
+      cooldown: 1.5 / haste,
+      damage: 30,
+      amount: 1 + s.count,
+      radius: 1.25 + s.pierce * 0.2,
+      reach: 8 + s.range * 0.5,
+      delay: 0.3,
+      follow: s.homing,
+    },
     arruda: {
       cooldown: 1.1 / haste,
       damage: 22,
