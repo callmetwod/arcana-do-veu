@@ -224,11 +224,19 @@ test('o caldeirão para a partida, e tocar de novo tira a erva', async ({ page }
   const arruda = page.locator('[data-h=arruda]');
   await arruda.tap();
   await expect(arruda).toHaveAttribute('aria-pressed', 'true');
+  // O segundo toque na mesma erva faz a dose dupla.
   await arruda.tap();
-  await expect(arruda).toHaveAttribute('aria-pressed', 'false');
-  // Duas da mesma erva: o botão +1.
+  await expect(page.locator('[data-out]')).toHaveCount(2);
+  // Tirar é pelo caldeirão.
+  await page.locator('[data-out="1"]').tap();
+  await expect(page.locator('[data-out]')).toHaveCount(1);
+  // Só há uma guiné: o segundo toque avisa e não muda nada.
+  const guine = page.locator('[data-h=guine]');
+  await guine.tap();
+  await guine.tap();
+  await expect(page.locator('.tip')).toContainText('Você só tem 1');
+  await page.locator('[data-out="1"]').tap();
   await arruda.tap();
-  await page.locator('[data-more=arruda]').tap();
   await page.getByRole('button', { name: 'Tomar banho' }).tap();
   expect(await page.evaluate(() => window.arcana.run.bath.n)).toBe('Banho forte de Arruda');
 });

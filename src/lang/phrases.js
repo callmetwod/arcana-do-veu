@@ -908,12 +908,13 @@ export default [
   ['O efeito aparece aqui.', 'The effect shows up here.', 'El efecto aparece aquí.'],
   ['Tomar banho', 'Take the bath', 'Tomar el baño'],
   [
-    'Toque numa erva para pôr. Toque de novo para tirar.',
-    'Tap a herb to add it. Tap again to take it out.',
-    'Toca una hierba para ponerla. Toca otra vez para sacarla.',
+    'Cada toque põe uma erva. Para tirar, toque nela no caldeirão.',
+    'Each tap adds a herb. To remove one, tap it on the cauldron.',
+    'Cada toque pone una hierba. Para sacarla, tócala en el caldero.',
   ],
+  ['Você só tem {0} de {1}.', 'You only have {0} of {1}.', 'Solo tienes {0} de {1}.'],
+  ['{0} no caldeirão', '{0} in the cauldron', '{0} en el caldero'],
   ['Tirar {0}', 'Remove {0}', 'Sacar {0}'],
-  ['Usar duas de {0}', 'Use two of {0}', 'Usar dos de {0}'],
   ['Novo banho em {0}s', 'New bath in {0}s', 'Nuevo baño en {0}s'],
   // Partida
   ['Pausar', 'Pause', 'Pausar'],
