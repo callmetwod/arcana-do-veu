@@ -42,7 +42,8 @@ sem parar e chefes junto com a horda. Antes, desenhar os espíritos em lote para
 celular fraco.
 
 - [x] Fase 4, Ruínas da Torre (1.10): 3 níveis, inimigos que explodem e se partem, 3 chefes
-- [ ] Fases 5 e 6 (1.11 e 1.12) e o chefão final, O Mundo Invertido (1.13)
+- [x] Fase 5, Salão dos Espelhos (1.11)
+- [ ] Fase 6 (1.12) e o chefão final, O Mundo Invertido (1.13)
 - [ ] Skins para as personagens
 
 ## Depois da fase 6

@@ -1027,7 +1027,15 @@ function kill(e) {
   }
   dropItem('orb', p.x, p.z, e.d.xp * (e.elite ? 5 : 1));
   // A brasa estoura um instante depois: uma acende a outra em corrente.
-  if (e.d.explodes) G.booms.push({ x: p.x, z: p.z, r: e.d.explodes, t: 0.14, dmg: e.max * 2.5 });
+  if (e.d.explodes)
+    G.booms.push({
+      x: p.x,
+      z: p.z,
+      r: e.d.explodes,
+      t: 0.14,
+      dmg: e.max * 2.5,
+      chills: e.d.chills,
+    });
   if (e.d.splits) for (const side of [-0.5, 0.5]) spawn(e.d.splits, [p.x + side, p.z - side * 0.4]);
   if (Math.random() < 0.035 * (1 + G.s.herbRate)) dropItem('herb', p.x + 0.5, p.z);
   if (Math.random() < 0.09 || e.d.boss || e.elite) G.coins += e.d.boss ? 40 : e.elite ? 8 : 1;
@@ -1127,9 +1135,14 @@ function explode(dt) {
   const due = [];
   G.booms = G.booms.filter((b) => ((b.t -= dt) > 0 ? true : (due.push(b), false)));
   for (const b of due) {
-    ring('#ff8a3d', b.x, b.z, 0.3, b.r, 0.28);
-    burst(b.x, 0.6, b.z, '#ffb13d', 9, 4);
-    areaHit(b.x, b.z, b.r, b.dmg, '#ffb13d');
+    const color = b.chills ? '#bcd8ff' : '#ffb13d';
+    ring(color, b.x, b.z, 0.3, b.r, 0.28);
+    burst(b.x, 0.6, b.z, color, 9, 4);
+    if (b.chills)
+      for (const e of enemies)
+        if (!e.d.boss && Math.hypot(e.m.position.x - b.x, e.m.position.z - b.z) < b.r + e.r)
+          e.frozen = Math.max(e.frozen, b.chills);
+    areaHit(b.x, b.z, b.r, b.dmg, color);
   }
 }
 function enemyShot(x, z, a, sp = 4.5, dmg = 10, kind) {

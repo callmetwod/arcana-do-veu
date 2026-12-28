@@ -6,6 +6,7 @@ const lanes = (x, z) => Math.abs(x) < 1.5 || (Math.abs(z) % 8 < 0.6 && Math.abs(
 const river = (x, z) => Math.abs(x - 3.5 * Math.sin(z / 4)) < 1.8;
 const road = (x, z) => Math.abs(x + z * 0.35) < 2;
 const stairs = (x, z) => Math.abs(x) < 4 && ((z % 3) + 3) % 3 < 1.5;
+const checker = (x, z) => (Math.floor(x / 2) + Math.floor(z / 2)) % 2 === 0;
 const plaza = (x, z) => Math.hypot(x, z) < 7;
 
 // Cada entrada de "mobs" é [tipo, a partir de quantos segundos, fatia das ondas].
@@ -190,6 +191,52 @@ export const MAPS = [
         onPath: ring,
         border: ['brokenWall', 'brazier'],
         scattered: ['rubble', 'brazier', 'rubble'],
+      },
+    ],
+  },
+  {
+    name: 'Salão dos Espelhos',
+    bosses: ['vaidade', 'ciume', 'excesso'],
+    horde: { crowd: 1.9, hp: 0.72, pace: 1.55, bite: 0.9 },
+    mobs: [
+      ['brute', 170, 0.05],
+      ['mascara', 70, 0.12],
+      ['espelhinho', 100, 0.07],
+      ['caco', 35, 0.2],
+    ],
+    phases: [
+      {
+        name: 'Galeria',
+        sky: '#12162c',
+        light: '#d8e2ff',
+        ground: ['#39406a', '#404874', '#333960', '#47507e'],
+        path: ['#8d93c4', '#979dce'],
+        outside: ['#191e3a', '#1f2444'],
+        onPath: checker,
+        border: ['mirror', 'pillar'],
+        scattered: ['glass', 'glass', 'chandelier'],
+      },
+      {
+        name: 'Labirinto',
+        sky: '#101c2c',
+        light: '#d2f0ff',
+        ground: ['#2c4a62', '#32536d', '#274258', '#385b76'],
+        path: ['#7fb4c8', '#8abed2'],
+        outside: ['#142434', '#182a3c'],
+        onPath: lanes,
+        border: ['mirror'],
+        scattered: ['mirror', 'glass', 'glass'],
+      },
+      {
+        name: 'Sala do Trono',
+        sky: '#221030',
+        light: '#f2d2ff',
+        ground: ['#4c2f62', '#55356d', '#432958', '#5d3b76'],
+        path: ['#d0a85a', '#dab264'],
+        outside: ['#2a143a', '#311843'],
+        onPath: cross,
+        border: ['mirror', 'chandelier'],
+        scattered: ['glass', 'chandelier', 'glass'],
       },
     ],
   },

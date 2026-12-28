@@ -2,8 +2,8 @@
 import { MAPS } from './maps.js';
 import { infiniteOpen, openMaps } from './save.js';
 
-const BEFORE = ['a Mata', 'o Cemitério', 'o Acampamento'];
-const PURIFIED = ['Purificada ✓', 'Purificado ✓', 'Purificado ✓', 'Purificadas ✓'];
+const BEFORE = ['a Mata', 'o Cemitério', 'o Acampamento', 'as Ruínas'];
+const PURIFIED = ['Purificada ✓', 'Purificado ✓', 'Purificado ✓', 'Purificadas ✓', 'Purificado ✓'];
 
 export const openedNote = (save) => {
   const map = save.cleared < MAPS.length && `Novo mapa aberto: ${MAPS[openMaps(save) - 1].name}.`;

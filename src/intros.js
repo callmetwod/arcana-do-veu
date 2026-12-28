@@ -320,6 +320,79 @@ const SCENES = {
       });
     };
   },
+  // Cacos voam de todos os lados e colam a imagem dela.
+  vaidade({ body, add, fx, x, z }) {
+    const shards = many(24, (i) => {
+      const s = add(cube(i % 3 ? '#bcd8ff' : '#d0a85a', 0.12, 0.6, 0.3));
+      s.userData = { a: (i / 24) * 6.283, h: 0.4 + (i % 6) * 0.45 };
+      return s;
+    });
+    const when = once();
+    return (k, t) => {
+      const near = ease(span(k, 0.05, 0.66));
+      shards.forEach((s, i) => {
+        const a = s.userData.a + (1 - near) * 4,
+          r = 7 * (1 - near) + 0.3;
+        s.position.set(x + Math.cos(a) * r, s.userData.h, z + Math.sin(a) * r);
+        s.rotation.set(t * 3 + i, t * 2, 0);
+        s.visible = k < 0.68;
+      });
+      body.visible = k >= 0.66;
+      body.scale.setScalar(Math.max(0.1, pop(span(k, 0.66, 0.9))));
+      when('glass', k >= 0.66, () => {
+        fx.burst(x, 1.6, z, '#e8f4ff', 50, 8);
+        fx.ring('#c9d4ff', x, z, 0.3, 6, 0.6);
+        fx.shake(0.6);
+      });
+    };
+  },
+  // Dois corações se perseguem, batem um no outro e nasce o Ciúme.
+  ciume({ body, add, fx, x, z }) {
+    const hearts = [add(cube('#ff4f86', 0.6)), add(cube('#2f7a4a', 0.6))];
+    const when = once();
+    return (k, t) => {
+      const close = ease(span(k, 0.1, 0.66));
+      hearts.forEach((h, i) => {
+        const a = t * 4 + i * Math.PI,
+          r = 3.4 * (1 - close);
+        h.position.set(x + Math.cos(a) * r, 1.5, z + Math.sin(a) * r);
+        h.rotation.y = t * 5;
+        h.visible = k < 0.66;
+      });
+      body.visible = k >= 0.66;
+      body.scale.setScalar(Math.max(0.1, pop(span(k, 0.66, 0.9))));
+      when('crash', k >= 0.66, () => {
+        fx.burst(x, 1.5, z, '#ff4f86', 46, 8);
+        fx.ring('#ff4f86', x, z, 0.4, 6, 0.6);
+        fx.shatter(x, z, 1.6);
+        fx.shake(0.6);
+      });
+    };
+  },
+  // Gotas caem até encher a taça, que transborda.
+  excesso({ body, add, fx, x, z }) {
+    const drops = many(16, (i) => {
+      const d = add(cube(i % 2 ? '#c04bd9' : '#e07af0', 0.3));
+      d.userData = { x: x + Math.cos(i * 2.4) * 0.7, z: z + Math.sin(i * 2.4) * 0.7 };
+      return d;
+    });
+    const when = once();
+    return (k) => {
+      drops.forEach((d, i) => {
+        const fall = span(k, 0.02 + i * 0.03, 0.2 + i * 0.03);
+        d.position.set(d.userData.x, 8 * (1 - fall * fall) + 0.2, d.userData.z);
+        d.visible = fall > 0 && fall < 1;
+      });
+      const grow = ease(span(k, 0.2, 0.75));
+      body.visible = k > 0.2;
+      body.scale.set(1, Math.max(0.05, grow), 1);
+      when('spill', k >= 0.76, () => {
+        fx.burst(x, 2.4, z, '#e07af0', 50, 8);
+        fx.ring('#c04bd9', x, z, 0.5, 7, 0.7);
+        fx.shake(0.6);
+      });
+    };
+  },
   // Blocos caem do alto e o trono se monta.
   imperador({ body, add, fx, x, z }) {
     const blocks = many(18, (i) => {

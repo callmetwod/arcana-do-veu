@@ -41,7 +41,7 @@ test('valores inválidos são corrigidos', () => {
   });
   assert.equal(save.coins, 0);
   assert.equal(save.kills, 0);
-  assert.equal(save.map, 4);
+  assert.equal(save.map, 5);
   assert.equal(save.char, 'celeste');
   assert.deepEqual(save.altar, { vigor: 5 });
 });

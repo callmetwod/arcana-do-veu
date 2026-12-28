@@ -92,6 +92,20 @@ export const SHOTS = {
       }),
     turn: (m, t, dt) => (m.rotation.x += dt * 9),
   },
+  // Cacos do espelhinho.
+  espelhinho: {
+    draw: (v) => v.c(1, -2, 5, 1, '#e8f4ff').c(3, -1, 3, 1, '#8fb8ff').c(5, 0, 1, 1, '#bcd8ff'),
+    turn: (m, t, dt) => (m.rotation.y += dt * 9),
+  },
+  vaidade: {
+    draw: (v) => v.c(3, -1, 3, 1, '#d0a85a').c(1, 0, 1, 3, '#c9d4ff').c(1, -2, 5, 1, '#c9d4ff'),
+    turn: (m, t, dt) => (m.rotation.y += dt * 7),
+  },
+  // Taças que caem.
+  excesso: {
+    draw: (v) => v.c(1, -2, 2, 1, '#d0a85a').c(3, 0, 2, 3, '#d9b25a').c(3, 2, 1, 3, '#c04bd9'),
+    turn: (m, t, dt) => (m.rotation.z += dt * 5),
+  },
   // Blocos de pedra do Imperador.
   imperador: {
     draw: (v) => v.c(5, -1, 4, 5, '#948da0').c(3, 3, 1, 3, '#d9a83c'),

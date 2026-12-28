@@ -1,6 +1,14 @@
 // O que mudou em cada versão, da mais nova para a mais antiga.
 export const NEWS = [
   {
+    version: '1.11',
+    title: 'O Salão dos Espelhos',
+    items: [
+      'Mapa novo: Salão dos Espelhos, com três fases e três chefes',
+      'Cacos que estouram e congelam quem está perto, e máscaras que se partem',
+    ],
+  },
+  {
     version: '1.10',
     title: 'As Ruínas da Torre',
     items: [

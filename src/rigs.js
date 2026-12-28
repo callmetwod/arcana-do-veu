@@ -632,6 +632,122 @@ const BOSSES = {
     return root;
   },
 
+  // A Vaidade: máscara, leque dourado e espelhos girando para se olhar.
+  vaidade(mat, glow) {
+    const gown = part(
+      'vai-gown',
+      0.14,
+      (v) => v.c(14, 0, 1, 12, '#d0a85a').c(14, 1, 3, 12, '#6a2f8a').c(10, 4, 8, 8, '#8a3fb0'),
+      mat,
+    );
+    const fan = part(
+      'vai-fan',
+      0.14,
+      (v) => v.c(14, 0, 12, 1, '#d0a85a').c(10, 12, 3, 1, '#d0a85a').c(2, 15, 2, 1, '#ff4f86'),
+      mat,
+    );
+    const head = group(
+      part('vai-head', 0.14, (v) => v.c(8, 0, 8, 6, '#efe6d8').c(4, 1, 1, 1, '#b0285a', 0, 3), mat),
+      at(
+        part('vai-crown', 0.14, (v) => v.c(10, 0, 2, 8, '#d0a85a').c(2, 2, 3, 2, '#d0a85a'), mat),
+        0,
+        1.14,
+      ),
+    );
+    const gaze = eyes('vai', 0.14, '#8fd8ff', 0.3, 2, 2, glow);
+    head.add(at(gaze, 0, 0.62, 0.46));
+    const mirrors = orbit(3, () =>
+      part(
+        'vai-mirror',
+        0.1,
+        (v) => v.c(5, 0, 7, 1, '#d0a85a').c(3, 1, 5, 1, '#bcd8ff', 0, 1),
+        mat,
+      ),
+    );
+    const root = group(gown, at(fan, 0, 1.3, -0.75), at(head, 0, 1.72), mirrors);
+    root.tick = (dt, time, { angry }) => {
+      head.rotation.y = sin(time * 0.9) * 0.45;
+      head.position.y = 1.72 + sin(time * 2) * 0.05;
+      fan.scale.x = angry ? 1.25 + sin(time * 14) * 0.08 : 1 + sin(time * 1.5) * 0.05;
+      mirrors.spin(time, angry ? 3.6 : 0.9, angry ? 2.2 : 1.6, 1, 0.3);
+      gaze.look(time, angry, 3.4);
+    };
+    return root;
+  },
+
+  // O Ciúme: braços compridos e dois corações que não se largam.
+  ciume(mat, glow) {
+    const legs = part('ciu-legs', 0.14, (v) => v.pair(1, 0, -2, 3, 5, 4, '#3a0f24'), mat);
+    const chest = part(
+      'ciu-chest',
+      0.14,
+      (v) => v.c(10, 0, 9, 7, '#a01f4a').c(12, 6, 3, 9, '#7a1438'),
+      mat,
+    );
+    const head = group(part('ciu-head', 0.14, (v) => v.c(8, 0, 7, 7, '#2f7a4a'), mat));
+    const gaze = eyes('ciu', 0.14, '#ffd23f', 0.28, 2, 2, glow);
+    head.add(at(gaze, 0, 0.55, 0.53));
+    const arms = [-1, 1].map((s) =>
+      at(
+        part('ciu-arm', 0.14, (v) => v.c(2, -13, 13, 3, '#7a1438').c(4, -16, 4, 4, '#2f7a4a'), mat),
+        s * 0.98,
+        1.85,
+      ),
+    );
+    const hearts = orbit(2, () =>
+      part(
+        'ciu-heart',
+        0.11,
+        (v) =>
+          v.c(1, 0, 1, 2, '#ff4f86').c(3, 1, 1, 2, '#ff4f86').pair(0, 2, -1, 2, 2, 2, '#ff4f86'),
+        glow,
+      ),
+    );
+    const root = group(legs, at(chest, 0, 0.72), at(head, 0, 2.05), ...arms, hearts);
+    root.tick = (dt, time, { angry }) => {
+      head.rotation.z = sin(time * 1.1) * 0.16;
+      head.position.y = 2.05 + sin(time * 2.3) * 0.06;
+      arms.forEach((a, i) => {
+        a.rotation.z = (i ? 1 : -1) * (angry ? 1.7 : 0.25 + sin(time * 2 + i * 2) * 0.15);
+        a.rotation.x = angry ? -0.7 : sin(time * 1.4 + i * 3) * 0.3;
+      });
+      hearts.spin(time, angry ? 5 : 1.6, angry ? 1.8 : 1.3, 2.9, 0.2);
+      gaze.look(time, angry, 2.6);
+    };
+    return root;
+  },
+
+  // O Excesso: uma taça enorme que transborda sem parar.
+  excesso(mat, glow) {
+    const foot = part(
+      'exc-foot',
+      0.14,
+      (v) => v.c(10, 0, 3, 10, '#a8791f').c(4, 3, 5, 4, '#d0a85a'),
+      mat,
+    );
+    const cup = group(
+      part('exc-cup', 0.14, (v) => v.c(14, 0, 8, 12, '#d9b25a').c(16, 7, 1, 12, '#a8791f'), mat),
+    );
+    const gaze = eyes('exc', 0.14, '#ff5ad0', 0.34, 2, 2, glow);
+    const mouth = part('exc-mouth', 0.14, (v) => v.c(4, 0, 1, 1, '#4a1038'), mat);
+    mouth.userData.face = 'mouth';
+    cup.add(at(gaze, 0, 0.8, 0.87), at(mouth, 0, 0.04, 0.87));
+    const wine = part('exc-wine', 0.14, (v) => v.c(12, 0, 1, 10, '#c04bd9'), glow);
+    const drops = orbit(8, () => part('exc-drop', 0.1, (v) => v.c(2, 0, 2, 2, '#e07af0'), glow));
+    const root = group(foot, at(cup, 0, 1.1), at(wine, 0, 2.22, -0.28), drops);
+    root.tick = (dt, time, { angry }) => {
+      cup.rotation.z = sin(time * 1.3) * (angry ? 0.16 : 0.05);
+      // Inclinada para trás, para a câmera de cima enxergar a cara.
+      cup.rotation.x = wine.rotation.x = -0.32;
+      wine.rotation.z = cup.rotation.z;
+      wine.scale.y = (angry ? 2 : 1) + sin(time * 8) * 0.2;
+      mouth.scale.y = angry ? 2.2 : 1;
+      drops.spin(time, angry ? 4 : 1.2, angry ? 2.1 : 1.5, angry ? 2.2 : 1.4, 0.8);
+      gaze.look(time, angry, 3.8);
+    };
+    return root;
+  },
+
   // A Roda gira, pisca, segue você com o olhar e se enfurece antes de investir.
   roda(mat, glow) {
     const hub = new THREE.Group();

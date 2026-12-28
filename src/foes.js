@@ -19,6 +19,11 @@ export const TYPES = {
   escombro: { hp: 60, sp: 1.2, dmg: 14, r: 0.7, xp: 3, g: MODEL.escombro, splits: 'pedrisco' },
   pedrisco: { hp: 9, sp: 2.7, dmg: 5, r: 0.35, xp: 1, g: MODEL.pedrisco },
 
+  // Espelhos: o caco estoura e congela quem está perto; a máscara vira dois cacos.
+  caco: { hp: 11, sp: 2.8, dmg: 7, r: 0.4, xp: 1, g: MODEL.caco, explodes: 1.6, chills: 0.7 },
+  mascara: { hp: 55, sp: 1.5, dmg: 12, r: 0.6, xp: 3, g: MODEL.mascara, splits: 'caco' },
+  espelhinho: { hp: 30, sp: 1.3, dmg: 7, r: 0.5, xp: 2, g: MODEL.espelhinho, shoot: 2.8, range: 8 },
+
   // Os bichos que a Viúva e a Praga criam.
   aranha: {
     hp: 6,
@@ -70,6 +75,9 @@ export const TYPES = {
   },
   ouro: { boss: 'O Ouro Amaldiçoado', short: 'Ouro Amaldiçoado', sp: 1.4, g: MODEL.ouro },
   roda: { boss: 'A Roda Invertida', short: 'Roda Invertida', sp: 1.5, g: MODEL.roda },
+  vaidade: { boss: 'A Vaidade', short: 'Vaidade', sp: 1.25, g: MODEL.vaidade, size: 1.15 },
+  ciume: { boss: 'O Ciúme', short: 'Ciúme', sp: 1.45, g: MODEL.ciume, size: 1.15 },
+  excesso: { boss: 'O Excesso', short: 'Excesso', sp: 1, g: MODEL.excesso, size: 1.15, tough: 1.2 },
   imperador: {
     boss: 'O Imperador Invertido',
     short: 'Imperador Invertido',
@@ -322,6 +330,74 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pu
         color: '#ff7a3d',
       });
       return e.hp < e.max / 2 ? 2 : 2.8;
+    },
+    // A Vaidade se multiplica: o que cai em você cai também no reflexo, do outro lado dela.
+    vaidade(e) {
+      const q = e.m.position;
+      const p = player();
+      if (e.n % 3 === 0) {
+        around(q, 'mascara', 2, 3);
+        circle(e, 10, e.n * 0.5, 3.6, 11);
+        return 2.6;
+      }
+      for (let i = 0; i < 4; i++) {
+        const x = p.x + (i ? rand(-3, 3) : 0),
+          z = p.z + (i ? rand(-3, 3) : 0);
+        const warn = 1 + i * 0.15;
+        hazard({ x, z, r: 1.2, warn, dmg: 15, color: '#c9d4ff' });
+        hazard({ x: 2 * q.x - x, z: 2 * q.z - z, r: 1.2, warn, dmg: 15, color: '#c9d4ff' });
+      }
+      return 2.6;
+    },
+    // O Ciúme puxa, abre espinhos até você e avança.
+    ciume(e, aim, d) {
+      const q = e.m.position;
+      if (e.n % 3 === 0) {
+        pull(q, 1.2, 2.4);
+        return 1.8;
+      }
+      if (e.n % 3 === 1) {
+        for (const turn of [-0.3, 0.3])
+          for (let i = 1; i <= Math.min(9, Math.ceil(d) + 2); i++)
+            hazard({
+              x: q.x + Math.sin(aim + turn) * i * 1.15,
+              z: q.z + Math.cos(aim + turn) * i * 1.15,
+              r: 0.75,
+              warn: 0.55 + i * 0.07,
+              dmg: 15,
+              spikes: '#8a1f4a',
+              color: '#ff4f86',
+            });
+        return 2.4;
+      }
+      charge(e, '#ff4f86', 0.75, 0.8);
+      return 2.2;
+    },
+    // O Excesso transborda: poças que seguram e ondas que se abrem.
+    excesso(e) {
+      const q = e.m.position;
+      if (e.n % 3 === 0) {
+        around(q, 'caco', 6, 3);
+        return 2.4;
+      }
+      if (e.n % 3 === 1) {
+        traps(5, 4, { r: 1.7, warn: 1.1, dmg: 8, slow: 2, linger: 6, color: '#c04bd9' });
+        return 3;
+      }
+      [3, 5.8].forEach((radius, wave) => {
+        const n = Math.round(radius * 3.2);
+        for (let i = 0; i < n; i++)
+          hazard({
+            x: q.x + Math.sin((i / n) * 6.283 + wave) * radius,
+            z: q.z + Math.cos((i / n) * 6.283 + wave) * radius,
+            r: 0.8,
+            warn: 0.9 + wave * 0.5,
+            dmg: 18,
+            fall: 'excesso',
+            color: '#c04bd9',
+          });
+      });
+      return e.hp < e.max / 2 ? 2.2 : 3.2;
     },
     // A Roda atropela: investidas longas, uma atrás da outra.
     roda(e) {
