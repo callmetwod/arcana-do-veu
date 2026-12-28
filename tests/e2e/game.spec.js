@@ -174,6 +174,14 @@ test('subir de nível sem arcano disponível não para a partida', async ({ page
   expect(after).toEqual({ state: 'play', pending: 0, gained: 10 });
 });
 
+test('tremor e vibração podem ser desligados', async ({ page }) => {
+  await page.getByRole('button', { name: 'Ajustes' }).tap();
+  await page.getByRole('switch', { name: 'Tremor de tela' }).tap();
+  await page.getByRole('switch', { name: 'Vibração' }).tap();
+  const saved = await page.evaluate(() => [window.arcana.save.shake, window.arcana.save.buzz]);
+  expect(saved).toEqual([false, false]);
+});
+
 test('o grimório lista todos os combos', async ({ page }) => {
   await page.getByRole('button', { name: 'Grimório' }).tap();
   await expect(page.locator('.combo')).toHaveCount(16);

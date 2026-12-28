@@ -23,12 +23,12 @@
 
 - [ ] Mascotes (gato preto, coruja, cobra e corvo), Altar mais caro e moedas antigas convertidas
 - [ ] Inglês e espanhol, com escolha de idioma
+- [ ] Impacto nos golpes: parada de um instante, tremor, vibração, faíscas e sons (com liga e desliga)
 
 ## Próxima leva
 
 - [ ] Publicar em portais de jogos sem exclusividade, com divisão da receita de anúncios
 - [ ] Personagem nova: a da oração, com um ataque de poder da fé
-- [ ] Impacto: tremor de tela, partículas nos golpes, vibração e efeitos sonoros melhores
 - [ ] Site do jogo
 
 ## Atualização dos novos mapas

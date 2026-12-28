@@ -203,7 +203,8 @@ export function drawTexts(project, dt) {
     const [x, y] = project(q.x, q.y + q.t * 1.4, q.z);
     const el = mark('dmg', x, y, String(q.s));
     el.style.color = q.c;
-    el.style.fontSize = q.size + 'px';
+    // O número nasce maior e assenta: o olho pega o golpe na hora.
+    el.style.fontSize = q.size * (1 + Math.max(0, 0.12 - q.t) * 4) + 'px';
     el.style.opacity = Math.max(0, 1 - q.t / 0.7);
   }
   texts = texts.filter((q) => q.t < 0.7);

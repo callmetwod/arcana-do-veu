@@ -62,6 +62,8 @@ import { glow, setOutline } from './looks.js';
 import { guia, pix } from './pixels.js';
 import { coins, head, tile, toggle } from './ui.js';
 import { icon } from './herbart.js';
+import { impact, throttle } from './impact.js';
+import { sfx } from './sfx.js';
 import { bathScreen, toggleHerb } from './bathview.js';
 import { apiUrl, count, fetchScores, historyUrl, sendRun, sendScore } from './online.js';
 import { createMonitor, decideLite, perf } from './perf.js';
@@ -923,12 +925,24 @@ function nearest(from, max, skip) {
   }
   return best;
 }
+const canSpark = throttle(60);
+// Enquanto apanha, o espírito acende por um instante.
+const flashMat = vmat.clone();
+flashMat.emissive.set('#8a8a8a');
+function flashBody(body, on) {
+  if (body.material === vmat || body.material === flashMat) body.material = on ? flashMat : vmat;
+}
 function damage(e, amt, color = '#fff', noNum) {
   if (e.hp <= 0) return;
   // Luta longa enfraquece o chefe: depois de 40 s ele sofre cada vez mais (até o dobro).
   if (e.d.boss) amt *= 1 + Math.min(1, Math.max(0, G.bossAge - 40) / 40);
   e.hp -= amt;
   e.flash = 0.08;
+  if (!noNum && canSpark()) {
+    const q = e.m.position;
+    burst(q.x, 0.9, q.z, color, 3, 2.2);
+    sfx.hit();
+  }
   if (!noNum) floatText(e.m.position, Math.round(amt), color, color === '#ffd23f' ? 18 : 14);
   if (G.s.execute && !e.d.boss && !e.elite && e.hp > 0 && e.hp < e.max * G.s.execute) {
     e.hp = 0;
@@ -957,7 +971,12 @@ function kill(e) {
   if (!G.arena) save.kills++;
   crumble(e, e.d.boss ? 70 : e.elite ? 24 : 12);
   if (e.d.boss) burst(p.x, 0.7, p.z, '#b9fff0', 50, 6);
-  beep(300 + rand(0, 120), 0.07, 'triangle', 0.03, 200);
+  sfx.kill();
+  if (e.elite && !e.d.boss) {
+    impact(G, 'elite', save.buzz);
+    sfx.heavy();
+    ring('#ffe9a0', p.x, p.z, 0.4, 3, 0.35);
+  }
   dropItem('orb', p.x, p.z, e.d.xp * (e.elite ? 5 : 1));
   if (Math.random() < 0.035 * (1 + G.s.herbRate)) dropItem('herb', p.x + 0.5, p.z);
   if (Math.random() < 0.09 || e.d.boss || e.elite) G.coins += e.d.boss ? 40 : e.elite ? 8 : 1;
@@ -973,7 +992,9 @@ function kill(e) {
   if (e.d.boss) {
     G.boss = null;
     $('bosswrap').hidden = true;
-    G.shake = 0.8;
+    impact(G, 'boss', save.buzz);
+    sfx.heavy();
+    ring('#fff0b8', p.x, p.z, 0.6, 7, 0.6);
     playTrack('partida');
     chord([392, 494, 587, 784]);
     for (const b of bullets) scene.remove(b.m);
@@ -1034,9 +1055,10 @@ function hurt(amt) {
       (1 + 0.08 * (G.map - 1)) *
       pressure().damage;
   G.inv = 0.55;
-  G.shake = 0.3;
   G.hurt = 0.2;
-  beep(150, 0.18, 'sawtooth', 0.07, -90);
+  impact(G, 'hurt', save.buzz);
+  burst(p.x, 1, p.z, '#ff6b7d', 7, 2.5);
+  sfx.hurt();
 }
 function areaHit(x, z, r, amt, color) {
   for (const e of [...enemies])
@@ -1215,12 +1237,18 @@ function collect(d) {
   const p = d.m.position;
   if (d.kind === 'orb') {
     G.xp += d.v * (1 + G.s.xp);
-    beep(880, 0.04, 'sine', 0.02, 300);
+    sfx.gem();
+    const before = G.lvl;
     while (G.xp >= G.need) {
       G.xp -= G.need;
       G.lvl++;
       G.need = rules.xpForLevel(G.lvl);
       G.pending++;
+    }
+    if (G.lvl > before) {
+      impact(G, 'level', save.buzz);
+      ring('#f0c96a', player.position.x, player.position.z, 0.4, 3.2, 0.45);
+      burst(player.position.x, 1, player.position.z, '#f0c96a', 18, 3);
     }
   } else if (d.kind === 'herb') {
     G.herbs[d.id]++;
@@ -1642,6 +1670,7 @@ function update(dt) {
     q.z = Math.max(-ARENA - 1, Math.min(ARENA + 1, q.z));
     e.m.body.rotation.y = Math.atan2(dx, dz);
     const hit = e.flash > 0 ? 1.18 : 1;
+    flashBody(e.m.body, e.flash > 0);
     if (e.m.body.tick) {
       // Franze a cara quando vai atacar, para dar para ver chegando.
       const angry = e.wind > 0 || e.dash > 0 || e.cool < 0.5;
@@ -1757,7 +1786,7 @@ function draw(dt) {
     const p = player.position;
     G.shake = Math.max(0, G.shake - dt * 1.6);
     G.hurt -= dt;
-    const k = G.shake * 0.35;
+    const k = save.shake ? G.shake * 0.35 : 0;
     // Na chegada do chefe a câmera vai até ele, chega mais perto e volta.
     let fx = p.x,
       fz = p.z,
@@ -1862,7 +1891,9 @@ function loop(now) {
   prev = now;
   if (state === 'play') {
     watchSpeed(Math.min(1, elapsed));
-    if (!reading()) update(dt);
+    // A parada do golpe: o mundo espera um instante; faíscas e câmera continuam.
+    if (G.stop > 0) G.stop -= dt;
+    else if (!reading()) update(dt);
     if (state === 'play') hud();
   }
   const moving = state === 'menu' || (state === 'play' && !reading());
@@ -2068,6 +2099,8 @@ function settings(message = '') {
     ${toggle('mute', 'sound', 'Efeitos sonoros', !save.mute)}
     <h4>Imagem</h4>
     <button class="row" data-a="quality">${pix('gem', 30)}<span>Gráficos</span><b class="val">${QUALITY[save.quality]}</b></button>
+    ${toggle('shake', 'shake', 'Tremor de tela', save.shake)}
+    ${toggle('buzz', 'phone', 'Vibração', save.buzz)}
     ${toggle('calm', 'web', 'Modo aracnofobia', save.calm)}
     <h4>Ajuda e jogo salvo</h4>
     <div class="quad">${tile('howto', 'scroll', 'Como jogar')}${tile('tutorial', 'redo', 'Rever tutorial')}${tile('code', 'seal', 'Código de save')}${tile('credits', 'heart', 'Créditos')}</div>
@@ -2078,6 +2111,12 @@ function settings(message = '') {
       save[a] = !save[a];
       persist();
       refreshMusic();
+      settings();
+    }
+    if (a === 'shake' || a === 'buzz') {
+      save[a] = !save[a];
+      persist();
+      if (a === 'buzz' && save.buzz) impact({}, 'level');
       settings();
     }
     if (a === 'calm') {

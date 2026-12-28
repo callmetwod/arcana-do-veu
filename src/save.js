@@ -41,6 +41,8 @@ export const freshSave = () => ({
   altar: {},
   mute: false,
   music: true,
+  shake: true,
+  buzz: true,
   quality: 'auto',
   name: '',
   seen: '',
@@ -80,6 +82,8 @@ export function sanitize(input) {
   if (save.pets[input.pet]) save.pet = input.pet;
   save.mute = input.mute === true;
   save.music = input.music !== false;
+  save.shake = input.shake !== false;
+  save.buzz = input.buzz !== false;
   save.tutorial = input.tutorial === true;
   if (['auto', 'alta', 'leve'].includes(input.quality)) save.quality = input.quality;
   for (const look of ['outline', 'night'])

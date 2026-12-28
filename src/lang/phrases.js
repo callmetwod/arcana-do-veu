@@ -645,6 +645,8 @@ export default [
   ['Música: desligada', 'Music: off', 'Música: desactivada'],
   ['Música', 'Music', 'Música'],
   ['Efeitos sonoros', 'Sound effects', 'Efectos de sonido'],
+  ['Tremor de tela', 'Screen shake', 'Temblor de pantalla'],
+  ['Vibração', 'Vibration', 'Vibración'],
   ['Modo aracnofobia', 'Arachnophobia mode', 'Modo aracnofobia'],
   ['ligado', 'on', 'activado'],
   ['ligada', 'on', 'activada'],
