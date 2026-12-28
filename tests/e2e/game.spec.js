@@ -372,7 +372,8 @@ test('o chefe chega sozinho e pode ser vencido sem arcanos', async ({ page }) =>
     return { arrived, crowd, alive: Boolean(run.boss) };
   });
   expect(result.arrived).toBe(1);
-  expect(result.crowd).toBeLessThanOrEqual(12);
+  // A horda continua lá quando o chefe chega.
+  expect(result.crowd).toBeGreaterThan(12);
   expect(result.alive).toBe(false);
 });
 

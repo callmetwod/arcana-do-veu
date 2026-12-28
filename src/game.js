@@ -180,7 +180,7 @@ function travel() {
 const think = createFoes({
   shot: (...args) => enemyShot(...args),
   // Invocações respeitam o limite da luta, para sobrar espaço até o chefe.
-  summon: (type, pos) => enemies.length < BOSS_CROWD && spawn(type, pos),
+  summon: (type, pos) => enemies.length < crowdCap() + BOSS_CALLS && spawn(type, pos),
   hazard: (trap) => hazard(trap),
   ring,
   beep,
@@ -848,10 +848,7 @@ function spawn(type, pos, elite) {
     kz: 0,
     ph: Math.random() * 6,
   };
-  if (d.boss) {
-    scatter();
-    G.bossAge = 0;
-  }
+  if (d.boss) G.bossAge = 0;
   enemies.push(e);
   if (d.boss) {
     G.boss = e;
@@ -931,21 +928,8 @@ function siege() {
   spawn('brute', null, true);
   toast('Cerco! Os espíritos fecham o círculo', 2600);
 }
-// Na chegada de um chefe os espíritos menores se desfazem e deixam o que carregavam.
-function scatter() {
-  const guards = enemies.filter((e) => e.guard);
-  for (const e of enemies) {
-    if (e.guard) continue;
-    const p = e.m.position;
-    crumble(e, 6);
-    dropItem('orb', p.x, p.z, e.d.xp);
-    if (e.elite) dropItem('crystal', p.x - 0.6, p.z);
-    scene.remove(e.m);
-  }
-  enemies = guards;
-}
-// Durante a luta cabem poucos espíritos, para sobrar espaço até o chefe.
-const BOSS_CROWD = 10;
+// Teste: a horda continua quando o chefe chega. Ele ainda pode chamar os dele por cima dela.
+const BOSS_CALLS = 10;
 function nearest(from, max, skip) {
   let best = null,
     b = max;
@@ -1060,6 +1044,8 @@ function kill(e) {
   scene.remove(e.m);
 }
 const CALM = rules.infinitePressure(0);
+const crowdCap = (surge) =>
+  Math.round(((perf.lite ? 45 : 70) + (surge ? 15 : 0)) * Math.min(1.2, G.omen.crowd));
 const pressure = () => (G.inf ? rules.infinitePressure(G.t) : CALM);
 const heal = (v) => {
   G.hp = Math.min(G.s.hp, G.hp + v * G.omen.heal * pressure().healing);
@@ -1542,9 +1528,7 @@ function update(dt) {
     G.shake = 0.5;
     toast('O Véu se rasga! Aguente até o último chefe', 3000);
   }
-  const crowd = G.boss
-    ? BOSS_CROWD
-    : Math.round(((perf.lite ? 45 : 70) + (surge ? 15 : 0)) * Math.min(1.2, G.omen.crowd));
+  const crowd = crowdCap(surge);
   G.spawn -= dt;
   if (G.spawn <= 0 && !G.purify && (!G.arena || G.arena.horde)) {
     const n = 1 + ((G.t / 55) | 0);
