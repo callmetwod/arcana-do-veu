@@ -1,6 +1,7 @@
 // Retratos dos personagens, gerados uma vez a partir dos modelos.
 import * as THREE from 'three';
 import { CHARS } from './data.js';
+import { SKINS, dressed } from './skins.js';
 import { MODEL } from './models.js';
 import { setOutline } from './looks.js';
 import { PETS, createPetModel } from './pets.js';
@@ -19,11 +20,13 @@ export const PET_PORTRAIT = {};
   const cam = new THREE.PerspectiveCamera(30, 128 / 152, 0.1, 50);
   cam.position.set(1.5, 2.6, 5.4);
   cam.lookAt(0, 1.3, 0);
-  for (const c of CHARS) {
-    const m = M(geo('hero-' + c.id, () => MODEL.hero(c)));
+  // Um retrato por cartomante e um por skin, todos guardados pela mesma chave.
+  const looks = CHARS.flatMap((c) => [c, ...SKINS.map((s) => dressed(c, s.id))]);
+  for (const c of looks) {
+    const m = M(geo('hero-' + (c.key ?? c.id), () => MODEL.hero(c)));
     sc.add(m);
     r.render(sc, cam);
-    PORTRAIT[c.id] = r.domElement.toDataURL();
+    PORTRAIT[c.key ?? c.id] = r.domElement.toDataURL();
     sc.remove(m);
   }
   r.setSize(150, 150);

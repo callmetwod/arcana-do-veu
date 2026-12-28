@@ -332,6 +332,73 @@ export const veil = (v, cloth, gold, y) =>
     .box(-4, y - 9, -5, 8, 2, 1, cloth)
     .box(-4, y - 10, -5, 8, 1, 1, gold);
 
+const FLOWERS = ['#ff8fb3', '#ffe27a', '#f6f1ff', '#ff6f61'];
+// Enfeite das skins no chapéu (ou no véu). `y` é a altura da aba.
+export function hatDeco(v, ch, y) {
+  const at = (x, dy, z, c) => v.box(x, y + dy, z, 1, 1, 1, c);
+  if (ch.deco === 'lua') {
+    // Lua crescente na frente; no véu ela encosta na barra dourada.
+    for (const [x, dy] of [
+      [0, 2],
+      [-1, 2],
+      [-2, 3],
+      [-2, 4],
+      [-1, 5],
+      [0, 5],
+    ])
+      at(x, dy - (ch.veil ? 1 : 0), 3, '#f4f0c8');
+  }
+  if (ch.deco === 'jardim') {
+    // Coroa de flores em volta.
+    const ring = ch.veil
+      ? [
+          [-4, 2, 1],
+          [-2, 2, 2],
+          [0, 2, 2],
+          [2, 2, 2],
+          [3, 2, 1],
+          [-5, 1, -1],
+          [4, 1, -1],
+        ]
+      : [
+          [-6, 1, 0],
+          [-5, 1, 3],
+          [-3, 1, 4],
+          [-1, 1, 5],
+          [1, 1, 4],
+          [3, 1, 4],
+          [4, 1, 2],
+          [5, 1, -1],
+          [3, 1, -5],
+          [-2, 1, -6],
+          [-5, 1, -4],
+        ];
+    ring.forEach(([x, dy, z], i) => {
+      at(x, dy, z, FLOWERS[i % FLOWERS.length]);
+      if (i % 2) at(x, dy + 1, z, '#7ddc6f');
+    });
+  }
+  if (ch.deco === 'ouro') {
+    // Coroa de pontas douradas.
+    const z = ch.veil ? 3 : 4;
+    for (let x = -4; x <= 3; x++) at(x, 1, z - (ch.veil ? 0 : 1), '#ffd257');
+    for (const x of [-4, -1, 0, 3]) at(x, 2, z - (ch.veil ? 0 : 1), '#ffd257');
+    for (const x of [-1, 0]) at(x, 3, z - (ch.veil ? 0 : 1), '#fff3b0');
+    at(-1, ch.veil ? 2 : 2, z - (ch.veil ? -1 : 0), '#ff6f9c');
+  }
+}
+// Enfeite no manto: `y` é a altura da faixa da barra.
+export function hemDeco(v, ch, y) {
+  const front = (x, dy, z, c) => v.box(x, y + dy, z, 1, 1, 1, c);
+  if (ch.deco === 'lua') {
+    front(-3, 1, 4, '#f4f0c8');
+    front(2, 1, 4, '#cfd8ff');
+    front(0, 0, 4, '#f4f0c8');
+  }
+  if (ch.deco === 'jardim') [-5, -2, 1, 4].forEach((x, i) => front(x, 0, 4, FLOWERS[i]));
+  if (ch.deco === 'ouro') for (let x = -4; x <= 3; x += 1) front(x, x % 2 ? 1 : 0, 4, '#ffd257');
+}
+
 export const MODEL = {
   // Pedra redonda da vitrine dos mascotes.
   pedestal() {
@@ -342,7 +409,7 @@ export const MODEL = {
   },
   hero(ch) {
     const v = Vox(),
-      gold = '#e8b85c';
+      gold = ch.trim ?? '#e8b85c';
     v.c(2, 0, 2, 2, '#2a1a2e', -2).c(2, 0, 2, 2, '#2a1a2e', 2);
     v.c(10, 2, 2, 8, ch.robe).c(10, 2, 1, 8, gold).c(8, 4, 3, 6, ch.robe).c(6, 7, 3, 5, ch.robe);
     v.c(2, 7, 3, 1, gold, 0, 3);
@@ -365,6 +432,8 @@ export const MODEL = {
       .box(2, 11, 3, 1, 1, 1, '#e98a86');
     if (ch.veil) {
       veil(v, ch.hat, gold, 16);
+      hatDeco(v, ch, 16);
+      hemDeco(v, ch, 2);
       return v.geo(0.1);
     }
     v.c(14, 16, 1, 12, ch.hat)
@@ -373,6 +442,8 @@ export const MODEL = {
       .c(4, 20, 2, 4, ch.hat)
       .c(2, 22, 2, 2, ch.hat, 0, -1)
       .c(2, 24, 2, 2, ch.hat, 1, -2);
+    hatDeco(v, ch, 16);
+    hemDeco(v, ch, 2);
     return v.geo(0.1);
   },
   ghost(c, eye = '#122b33') {

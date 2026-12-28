@@ -3,7 +3,7 @@ import { HERBS, CHARS, ENTITIES, CARDS, CRYSTALS, ALTAR, WEAPONS } from './data.
 import { MODEL } from './models.js';
 import * as rules from './rules.js';
 import { exportCode, importCode, loadSave, storeSave, openMaps } from './save.js';
-import { beep, chord, initAudio } from './audio.js';
+import { beep, chord, initAudio, noise } from './audio.js';
 import {
   ARENA,
   M,
@@ -37,6 +37,19 @@ import {
 } from './effects.js';
 import { endStick, initControls, keys, stick } from './controls.js';
 import { PET_PORTRAIT, PORTRAIT } from './portraits.js';
+import { comboBanner, clearCombo } from './combo.js';
+import { nextAim } from './nudge.js';
+import {
+  SKINS,
+  countRun,
+  dressed,
+  openSkins,
+  skinKey,
+  skinOpen,
+  skinProgress,
+  skinTask,
+  wornSkin,
+} from './skins.js';
 import { $, pickOne, rand } from './utils.js';
 import { beginMarks, endMarks, mark } from './overlay.js';
 import { createArsenal } from './weapons.js';
@@ -248,10 +261,14 @@ function dress(root, body) {
   root.body = body;
   return root;
 }
-function heroActor(ch) {
+// A skin escolhida só muda o desenho; as regras continuam as da cartomante.
+const worn = (id) => wornSkin(save, id, TESTING);
+const portrait = (id) => PORTRAIT[skinKey(id, worn(id))];
+function heroActor(plain) {
+  const ch = dressed(plain, worn(plain.id));
   const root = dress(
     actor(
-      geo('hero-' + ch.id, () => MODEL.hero(ch)),
+      geo('hero-' + (ch.key ?? ch.id), () => MODEL.hero(ch)),
       0,
       0,
     ),
@@ -533,6 +550,7 @@ function openArena() {
 $('arena').onclick = () => openArena();
 
 function startRun(daily = null) {
+  clearCombo();
   clearRun();
   const ch = CHARS.find((c) => c.id === (daily?.char ?? save.char)),
     ent = ENTITIES.find((e) => e.id === (daily?.ent ?? G_pick.ent));
@@ -2058,7 +2076,7 @@ function dailyScreen() {
     `${head('Desafio do dia')}
     <p>O mesmo desafio para todo mundo, até a meia-noite. Altar e mascotes ficam de fora.</p>
     <ul class="omens">${omens}</ul>
-    <div class="pick reading-of-day"><img src="${PORTRAIT[ch.id]}" alt=""><span><b>${ch.n} · ${ch.role}</b><small>${ent.n} · ${MAPS[daily.map - 1].name}</small></span></div>
+    <div class="pick reading-of-day"><img src="${portrait(ch.id)}" alt=""><span><b>${ch.n} · ${ch.role}</b><small>${ent.n} · ${MAPS[daily.map - 1].name}</small></span></div>
     <button class="main" data-a="go">Aceitar o desafio</button>
     <p>${best ? `Seu melhor hoje: ${clock(best.time)}, ${best.won ? 'venceu' : 'caiu'}` : 'Jogue quantas vezes quiser: vale o melhor resultado.'}</p>
     <h3>Ranking de hoje</h3>
@@ -2075,7 +2093,7 @@ function dailyScreen() {
         name: CARDS[o.card].n,
         img: cardArt(o.card),
       })),
-      { label: 'Cartomante', name: ch.n, img: PORTRAIT[ch.id], hero: true },
+      { label: 'Cartomante', name: ch.n, img: portrait(ch.id), hero: true },
     ]);
   }
   on('[data-a]', () => playDaily());
@@ -2291,15 +2309,45 @@ function chooseChar() {
     head('Quem vai ler as cartas?') +
       CHARS.map((c) => {
         const ok = unlocked(c);
-        return `<button class="pick" data-id="${c.id}" ${ok ? '' : 'disabled'}><img src="${PORTRAIT[c.id]}" alt="" style="${ok ? '' : 'filter:brightness(0)'}"><span><b>${c.n} · ${c.role}</b><small><b class="weapon">${WEAPONS[c.weapon].n}</b>${ok ? `${WEAPONS[c.weapon].d} ${c.d}` : `Bloqueada: ${c.need[2]} (${Math.min(save[c.need[0]], c.need[1])}/${c.need[1]})`}</small></span></button>`;
+        return `<button class="pick" data-id="${c.id}" ${ok ? '' : 'disabled'}><img src="${portrait(c.id)}" alt="" style="${ok ? '' : 'filter:brightness(0)'}"><span><b>${c.n} · ${c.role}</b><small><b class="weapon">${WEAPONS[c.weapon].n}</b>${ok ? `${WEAPONS[c.weapon].d} ${c.d}` : `Bloqueada: ${c.need[2]} (${Math.min(save[c.need[0]], c.need[1])}/${c.need[1]})`}</small></span></button>${ok ? wardrobe(c) : ''}`;
       }).join(''),
   );
+  on('[data-skin]', (b) => pickSkin(b.dataset.char, b.dataset.skin));
   on('[data-id]', (b) => {
     save.char = b.dataset.id;
     persist();
     chooseEnt();
   });
   on('[data-back]', chooseDestination);
+}
+// Os visuais de uma cartomante, em quadradinhos logo abaixo dela.
+function wardrobe(c) {
+  const looks = [{ id: '', n: 'Original' }, ...SKINS];
+  const items = looks
+    .map((s) => {
+      const open = !s.id || TESTING || skinOpen(s, save, c.id);
+      return `<button data-char="${c.id}" data-skin="${s.id}" class="${open ? '' : 'locked'}" aria-pressed="${s.id === worn(c.id)}" aria-label="${s.n}"><img src="${PORTRAIT[skinKey(c.id, s.id)]}" alt=""></button>`;
+    })
+    .join('');
+  const name = SKINS.find((s) => s.id === worn(c.id))?.n ?? 'Original';
+  return `<div class="wardrobe" data-row="${c.id}">${items}<p>${name}</p></div>`;
+}
+function pickSkin(char, id) {
+  const row = $('screen').querySelector(`[data-row="${char}"]`),
+    skin = SKINS.find((s) => s.id === id),
+    note = row.querySelector('p');
+  // Trancada: diz o que falta, sem mudar o que está vestido.
+  if (skin && !TESTING && !skinOpen(skin, save, char)) {
+    const ch = CHARS.find((c) => c.id === char);
+    note.innerHTML = `<b>${skin.n}</b>: ${skinTask(skin, ch.n)} (${skinProgress(skin, save, char)}/${skin.target})`;
+    return;
+  }
+  save.skin[char] = id;
+  persist();
+  note.textContent = skin?.n ?? 'Original';
+  for (const b of row.querySelectorAll('button'))
+    b.setAttribute('aria-pressed', b.dataset.skin === id);
+  $('screen').querySelector(`[data-id="${char}"] img`).src = portrait(char);
 }
 function chooseEnt() {
   screen(
@@ -2481,8 +2529,14 @@ function takeCard(id) {
     G.combos.push(c);
     if (!G.arena && !save.combos.includes(c.n)) save.combos.push(c.n);
     persist();
-    toast(`Combo desperto: ${c.n} (${c.need.map((x) => CARDS[x].n).join(' + ')})`, 3200);
-    chord([523, 659, 784, 1047, 1319]);
+    comboBanner(
+      c.n,
+      c.need.map((x) => ({ n: CARDS[x].n, img: cardArt(x) })),
+    );
+    ring('#ffe38a', player.position.x, player.position.z, 0.5, 6, 0.7, 0.9);
+    burst(player.position.x, 1.2, player.position.z, '#ffd257', 26, 5);
+    noise(0.4, 0.12, 700);
+    chord([392, 523, 659, 784, 1047, 1319], 0.45);
   }
   if (id === 'imperatriz') heal(30);
   if (id === 'temperanca') G.ward++;
@@ -2632,9 +2686,18 @@ const unlockCard = (x) => {
   const label = PORTRAIT[x.id] ? 'Personagem liberada' : 'Nova bênção';
   return `<div class="pick">${art}<span><b>${label}: ${x.n}</b><small>${x.d}</small></span></div>`;
 };
+const skinCard = (key) => {
+  const [char, id] = key.split('~');
+  const ch = CHARS.find((c) => c.id === char);
+  return `<div class="pick"><img src="${PORTRAIT[key]}" alt=""><span><b>Skin nova: ${SKINS.find((s) => s.id === id).n}</b><small>${ch.n}</small></span></div>`;
+};
+const aimCard = (a) =>
+  `<div class="aim"><small>${a.near ? 'Faltou pouco' : 'Próximo objetivo'}</small><b>${a.name}</b><span>${a.task}</span>
+   <span class="bar"><i style="width:${Math.round((100 * a.got) / a.target)}%"></i></span><em>${a.left}</em></div>`;
 function endRun(won) {
   if (state === 'end') return;
   state = 'end';
+  clearCombo();
   // Aconteça o que acontecer, a partida tem que terminar numa tela com saída.
   try {
     showEnd(won);
@@ -2679,6 +2742,8 @@ function showEnd(won) {
   });
   save.coins += earned;
   save.best = Math.max(save.best, G.t);
+  const wardrobeBefore = openSkins(save);
+  if (G.tut === null) countRun(save, G.ch.id, { time: G.t, kills: G.kills, infinite: G.inf });
   if (historyUrl() && G.tut === null) sendRun(summary(won));
   count('end', { won });
   const daily = G.daily;
@@ -2753,6 +2818,8 @@ function showEnd(won) {
       setTimeout(() => chord([784, 1047, 1319, 1568], 0.6), 320);
     } else chord([330, 262, 196], 0.4);
   });
+  const newSkins = openSkins(save).filter((key) => !wardrobeBefore.includes(key));
+  const aim = attempt(() => nextAim(save, G.ch), null);
   $('hud').hidden = true;
   $('vig').className = '';
   const stat = (value, label) => `<li><b>${value}</b>${label}</li>`;
@@ -2773,7 +2840,9 @@ function showEnd(won) {
     <ul class="stats">${stat(clock(G.t), 'tempo')}${stat(G.lvl, 'nível')}${stat(G.kills, 'espíritos')}${stat(G.baths, 'banhos')}${stat(G.helped, 'almas')}${stat('+' + earned, 'moedas')}</ul>
     <div id="placed">${placed ? `<p class="lead">${placed}</p>` : `${nameField()}<button data-a="rank">Entrar no ranking</button>`}</div>
     ${news.map(unlockCard).join('')}
+    ${newSkins.map(skinCard).join('')}
     ${goalNote(readyGoals(save))}
+    ${aim ? aimCard(aim) : ''}
     ${opened ? `<p>${openedNote(save)}</p>` : ''}
     <div class="spacer"></div>
     <div class="actions"><button class="main" data-a="again">Jogar de novo</button><button data-a="menu">Menu</button></div>`,

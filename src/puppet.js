@@ -1,6 +1,6 @@
 // Personagem em peças: passos, braços e um chapéu com mola.
 import * as THREE from 'three';
-import { MODEL, Vox, nudge, veil } from './models.js';
+import { MODEL, Vox, nudge, veil, hatDeco, hemDeco } from './models.js';
 
 const SIZE = 0.1;
 const GOLD = '#e8b85c';
@@ -131,15 +131,19 @@ function item(weapon, material, glow) {
 }
 
 function build(ch) {
+  const trim = ch.trim ?? GOLD;
   const part = (draw) => {
     const v = Vox();
     draw(v);
     return v.geo(SIZE);
   };
   return {
-    body: part((v) => v.c(8, 4, 3, 6, ch.robe).c(6, 7, 3, 5, ch.robe).c(2, 7, 3, 1, GOLD, 0, 3)),
+    body: part((v) => v.c(8, 4, 3, 6, ch.robe).c(6, 7, 3, 5, ch.robe).c(2, 7, 3, 1, trim, 0, 3)),
     // A barra do manto: a faixa dourada embaixo e uma volta de tecido em cima, sem sobrepor.
-    hem: part((v) => v.c(10, -2, 1, 8, GOLD).c(10, -1, 1, 8, ch.robe)),
+    hem: part((v) => {
+      v.c(10, -2, 1, 8, trim).c(10, -1, 1, 8, ch.robe);
+      hemDeco(v, ch, -2);
+    }),
     head: part((v) => {
       v.c(8, 0, 6, 7, ch.skin);
       v.c(8, 1, 6, 1, ch.hair, 0, -4)
@@ -148,14 +152,22 @@ function build(ch) {
         .c(8, 5, 1, 7, ch.hair);
       v.pair(1, 2, 3, 1, 2, 1, '#20101c').pair(2, 1, 3, 1, 1, 1, '#e98a86');
     }),
-    veil: ch.veil && part((v) => veil(v, ch.hat, GOLD, 0)),
-    brim: part((v) => v.c(14, 0, 1, 12, ch.hat).c(8, 1, 1, 8, GOLD).c(6, 2, 2, 6, ch.hat)),
+    veil:
+      ch.veil &&
+      part((v) => {
+        veil(v, ch.hat, trim, 0);
+        hatDeco(v, ch, 0);
+      }),
+    brim: part((v) => {
+      v.c(14, 0, 1, 12, ch.hat).c(8, 1, 1, 8, trim).c(6, 2, 2, 6, ch.hat);
+      hatDeco(v, ch, 0);
+    }),
     cone: part((v) => v.c(4, 0, 2, 4, ch.hat)),
     tip: part((v) => v.c(2, 0, 2, 2, ch.hat)),
     arm: part((v) =>
       v
         .box(-1, -3, -1, 2, 4, 2, ch.robe)
-        .box(-1, -3, -1, 2, 1, 2, GOLD)
+        .box(-1, -3, -1, 2, 1, 2, trim)
         .box(-1, -4, -1, 1, 1, 2, ch.skin),
     ),
     leg: part((v) => v.box(-1, -2, -1, 2, 2, 2, '#2a1a2e')),
@@ -163,11 +175,12 @@ function build(ch) {
 }
 
 export function createHero(ch, material, glow = material) {
-  if (!cache.has(ch.id)) cache.set(ch.id, build(ch));
-  const geo = cache.get(ch.id);
+  const key = ch.key ?? ch.id;
+  if (!cache.has(key)) cache.set(key, build(ch));
+  const geo = cache.get(key);
   let serial = 0;
   const mesh = (key, x = 0, y = 0, z = 0) => {
-    const id = `${ch.id}-${key}:${(serial += 1)}`;
+    const id = `${ch.key ?? ch.id}-${key}:${(serial += 1)}`;
     if (!cache.has(id)) cache.set(id, nudge(geo[key], serial));
     const m = new THREE.Mesh(cache.get(id), material);
     m.position.set(x, y, z);

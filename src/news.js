@@ -7,6 +7,9 @@ export const NEWS = [
       'Desafio do dia: três cartas mudam as regras, iguais para todos, com ranking próprio',
       'Metas no Grimório, com prêmio em moedas',
       'Chegaram os quatro Ases, os primeiros arcanos menores, com 8 combos novos',
+      'Skins: três visuais para cada cartomante, abertos jogando com ela',
+      'Os combos agora chegam em grande estilo, e o fim da partida mostra o próximo objetivo',
+      'Os espíritos não somem mais quando o chefe chega',
     ],
   },
   {

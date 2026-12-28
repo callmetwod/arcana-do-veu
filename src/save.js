@@ -2,6 +2,7 @@
 import { ALTAR, CHARS, COMBOS, ENTITIES } from './data.js';
 import { PETS, PET_MAX } from './pets.js';
 import { GOALS } from './goals.js';
+import { SKINS } from './skins.js';
 import { sanitizeDailyRows, validDay } from './daily.js';
 import { cleanName, sanitizeScores } from './ranking.js';
 
@@ -56,6 +57,8 @@ export const freshSave = () => ({
   goals: [],
   heroes: [],
   daily: { day: '', best: null, days: 0, wins: 0, shown: '' },
+  hero: {},
+  skin: {},
   char: 'celeste',
   ent: 'mare',
 });
@@ -116,6 +119,16 @@ export function sanitize(input) {
   if (daily && validDay(daily.shown)) save.daily.shown = daily.shown;
   save.daily.days = count(daily?.days, 1e5);
   save.daily.wins = count(daily?.wins, 1e5);
+  for (const { id } of CHARS) {
+    const stats = input.hero?.[id];
+    if (stats)
+      save.hero[id] = {
+        runs: count(stats.runs),
+        kills: count(stats.kills),
+        inf: count(stats.inf),
+      };
+    if (SKINS.some((s) => s.id === input.skin?.[id])) save.skin[id] = input.skin[id];
+  }
   if (CHARS.some((c) => c.id === input.char)) save.char = input.char;
   if (ENTITIES.some((e) => e.id === input.ent)) save.ent = input.ent;
   return save;

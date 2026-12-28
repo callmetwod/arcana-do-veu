@@ -2192,3 +2192,167 @@ nav button.tile {
 .deal.done .flip {
   transform: rotateY(180deg);
 }
+
+/* Visuais da cartomante: quadradinhos logo abaixo dela. */
+.wardrobe {
+  display: grid;
+  grid-template-columns: repeat(4, 56px);
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin: -4px 0 6px;
+}
+.wardrobe button {
+  width: 56px;
+  height: 62px;
+  min-height: 0;
+  margin: 0;
+  padding: 2px;
+  border-radius: 12px;
+  border: 1px solid #ffffff22;
+  background: var(--panel);
+}
+.wardrobe button[aria-pressed='true'] {
+  border: 2px solid var(--gold);
+}
+.wardrobe img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.wardrobe button.locked img {
+  filter: brightness(0.28) saturate(0.4);
+}
+.wardrobe p {
+  grid-column: 1 / -1;
+  font-size: 12px;
+}
+/* Faltou pouco: o próximo objetivo no fim da partida. */
+.aim {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  max-width: 360px;
+  padding: 10px 14px;
+  border: 1px solid #e0c07855;
+  border-radius: 14px;
+  background: var(--panel);
+  text-align: left;
+}
+.aim small {
+  color: var(--mist);
+  font-size: 12px;
+}
+.aim b {
+  color: var(--gold);
+  font:
+    400 18px Marcellus,
+    serif;
+}
+.aim span,
+.aim em {
+  font-size: 13px;
+}
+.aim em {
+  font-style: normal;
+  color: var(--gold);
+}
+.aim .bar {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: #ffffff1f;
+  overflow: hidden;
+}
+.aim .bar i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+/* O momento do combo. Não recebe toque: a partida segue por baixo. */
+#combo {
+  position: fixed;
+  inset: 12vh 0 auto;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  text-align: center;
+  color: var(--cream);
+  text-shadow:
+    0 2px 8px #000,
+    0 0 2px #000;
+  animation: combo 2.6s both;
+}
+#combo .rays {
+  position: absolute;
+  top: -70px;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#ffd25755 0 8deg, #ffd25700 8deg 20deg);
+  mask-image: radial-gradient(closest-side, #000 20%, transparent);
+  animation: spin 6s linear infinite;
+  z-index: -1;
+}
+#combo .pair {
+  display: flex;
+}
+#combo img {
+  width: 64px;
+  border: 2px solid var(--gold);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px #0009;
+  transform: rotate(-9deg) translateX(6px);
+}
+#combo img.c1 {
+  transform: rotate(9deg) translateX(-6px);
+}
+#combo small {
+  margin-top: 8px;
+  font-size: 13px;
+}
+#combo b {
+  color: #ffe38a;
+  font:
+    400 34px/1.1 Marcellus,
+    serif;
+  padding: 0 16px;
+}
+#combo span {
+  font-size: 13px;
+}
+@keyframes combo {
+  0% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+  9% {
+    opacity: 1;
+    transform: scale(0.96);
+  }
+  14% {
+    transform: scale(1);
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #combo,
+  #combo .rays {
+    animation: none;
+  }
+}
