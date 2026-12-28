@@ -12,6 +12,8 @@ import {
   geo,
   glowMat,
   renderer,
+  shadowGeo,
+  shadowMat,
   resize,
   scene,
   view,
@@ -73,6 +75,7 @@ import { SHOTS, shotGeo } from './shots.js';
 import { createHero, createShow } from './puppet.js';
 import { createBoss, RIGGED } from './rigs.js';
 import { glow, setOutline } from './looks.js';
+import { createHerd } from './herd.js';
 import { guia, pix } from './pixels.js';
 import { coins, head, tile, toggle } from './ui.js';
 import { icon } from './herbart.js';
@@ -837,17 +840,20 @@ function spawn(type, pos, elite) {
   // No modo aracnofobia as aranhas voltam a ser bolas roxas, sem patas, que só seguem.
   const simple = type === 'aranha' && save.calm;
   if (simple) d = { ...d, move: undefined };
-  const m = actor(geo(type, d.g), x, z, vmat, d.r * 1.6);
+  // Chefes e bichos articulados são desenhados um a um; o resto vai no lote da horda.
+  const boned = (d.boss && RIGGED.includes(type)) || (BUGS.includes(type) && !simple);
+  const m = actor(geo(type, d.g), x, z, vmat, d.r * 1.6, !boned);
   const size = d.size || 1;
   m.scale.setScalar(size * (elite ? 1.45 : 1));
   if (d.boss && RIGGED.includes(type)) dress(m, createBoss(type, vmat, glowMat));
   else if (BUGS.includes(type) && !simple) dress(m, createBug(type, vmat, glowMat));
-  setOutline(m.body, looks.outline);
+  if (boned) setOutline(m.body, looks.outline);
   const omenHp = d.boss ? 1 : G.omen.foeHp;
   const hp =
     d.hp * (d.tough || 1) * scale * night * crush.hp * omenHp * (elite ? 5 : 1) * (1 + 0.15 * envy);
   const e = {
     m,
+    herd: !boned,
     type,
     d,
     hp,
@@ -968,6 +974,7 @@ const canSpark = throttle(60);
 // Enquanto apanha, o espírito acende por um instante.
 const flashMat = vmat.clone();
 flashMat.emissive.set('#8a8a8a');
+const drawHerd = createHerd(scene, { flash: flashMat, shadowGeo, shadowMat });
 function flashBody(body, on) {
   if (body.material === vmat || body.material === flashMat) body.material = on ? flashMat : vmat;
 }
@@ -1867,6 +1874,7 @@ function draw(dt) {
       menuHero.body.rotation.y = Math.sin(t * 0.7) * 0.4 + menuHero.body.spin;
     }
   }
+  drawHerd(enemies, looks.outline);
   renderer.render(scene, camera);
   beginMarks();
   if (state !== 'end' && state !== 'menu') drawMarks(dt);

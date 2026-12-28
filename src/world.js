@@ -244,14 +244,15 @@ export function setBiome(index) {
   return biome;
 }
 setBiome(0);
-const shadowGeo = new THREE.CircleGeometry(0.6, 12).rotateX(-Math.PI / 2);
-const shadowMat = new THREE.MeshBasicMaterial({
+export const shadowGeo = new THREE.CircleGeometry(0.6, 12).rotateX(-Math.PI / 2);
+export const shadowMat = new THREE.MeshBasicMaterial({
   color: 0,
   transparent: true,
   opacity: 0.32,
   depthWrite: false,
 });
-export function actor(g, x, z, m = vmat, sh = 1) {
+// Solto (`loose`) fica fora da cena: quem o desenha é a horda, em lote.
+export function actor(g, x, z, m = vmat, sh = 1, loose = false) {
   const root = new THREE.Group(),
     body = M(g, m),
     s = M(shadowGeo, shadowMat);
@@ -260,7 +261,8 @@ export function actor(g, x, z, m = vmat, sh = 1) {
   root.add(body, s);
   root.position.set(x, 0, z);
   root.body = body;
-  scene.add(root);
+  root.shadow = s;
+  if (!loose) scene.add(root);
   return root;
 }
 

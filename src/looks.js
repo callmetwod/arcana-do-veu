@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 
 const inflated = new WeakMap();
-const ink = new THREE.MeshBasicMaterial({ color: '#100a1c', side: THREE.BackSide });
+export const ink = new THREE.MeshBasicMaterial({ color: '#100a1c', side: THREE.BackSide });
 
 // Traço recuado na profundidade: entre pedaços encostados some, só o contorno de fora fica.
 const softInk = ink.clone();
@@ -10,7 +10,7 @@ softInk.polygonOffset = true;
 softInk.polygonOffsetUnits = 9000;
 
 // Uma cópia um pouco maior do modelo, vista por dentro, vira o traço em volta.
-function shell(source) {
+export function shell(source) {
   if (inflated.has(source)) return inflated.get(source);
   const g = source.clone();
   const pos = g.getAttribute('position');
