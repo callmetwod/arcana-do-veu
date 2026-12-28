@@ -23,6 +23,12 @@
   - Personagem nova: Luzia, a Devota, com a oração que faz a luz descer
   - Impacto nos golpes: parada de um instante, tremor, vibração, faíscas e sons (com liga e desliga)
 
+## Próxima atualização: replay
+
+- [ ] Conquistas no Grimório, com prêmio
+- [ ] Tiragem do dia: desafio igual para todos, com ranking próprio
+- [ ] Alguns arcanos menores, para abrir mais combos
+
 ## Próxima leva
 
 - [ ] Publicar em portais de jogos sem exclusividade, com divisão da receita de anúncios
@@ -42,9 +48,7 @@
 
 ## Sem data
 
-- [ ] Arcanos menores (o tarô tem 78 cartas), mantendo o limite por partida
-- [ ] Desafio diário
-- [ ] Conquistas
+- [ ] O resto dos arcanos menores (o tarô tem 78 cartas), mantendo o limite por partida
 - [ ] Mais banhos
 - [ ] Skins pagas (R$ 1 a 3). Antes é preciso um servidor que confirme o pagamento e guarde as
       compras, porque o progresso salvo no aparelho pode ser editado
