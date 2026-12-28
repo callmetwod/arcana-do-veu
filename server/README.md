@@ -7,7 +7,7 @@ Ele também guarda o resumo das últimas 500 partidas em `/runs` (nome de jogo,
 build, tempo, curva de nível e onde terminou), para equilibrar o jogo. As
 partidas do endereço de teste entram marcadas como teste.
 
-A tiragem do dia tem ranking próprio em `/daily`, guardado por 7 dias.
+O desafio do dia tem ranking próprio em `/daily`, guardado por 7 dias.
 
 ## Publicar
 

@@ -26,7 +26,7 @@
 ## Próxima atualização: replay
 
 - [x] Metas no Grimório, com prêmio em moedas
-- [x] Tiragem do dia: desafio igual para todos, com ranking próprio
+- [x] Desafio do dia: desafio igual para todos, com ranking próprio
 - [x] Os quatro Ases, primeiros arcanos menores, com 8 combos novos
 
 ## Próxima leva

@@ -40,6 +40,7 @@ import { PET_PORTRAIT, PORTRAIT } from './portraits.js';
 import { $, pickOne, rand } from './utils.js';
 import { beginMarks, endMarks, mark } from './overlay.js';
 import { createArsenal } from './weapons.js';
+import { deal } from './deal.js';
 import { INFINITE, addScore, boardOf, boardOfMap, champions, cleanName } from './ranking.js';
 import {
   ALTAR_EVERY,
@@ -277,7 +278,7 @@ const baseStats = () =>
   rules.computeStats({
     char: G.ch,
     entity: G.ent,
-    // Na tiragem do dia o Altar fica de fora: todo mundo começa igual.
+    // No desafio do dia o Altar fica de fora: todo mundo começa igual.
     altar: G.daily ? {} : save.altar,
     cards: G.cards,
     combos: G.combos,
@@ -614,7 +615,7 @@ function startRun(daily = null) {
   setNight(looks.night);
   player = makePlayer(ch, ent);
   refresh();
-  // Mascote também fica de fora da tiragem.
+  // Mascote também fica de fora do desafio.
   if (daily) {
     if (pet) scene.remove(pet.m);
     pet = null;
@@ -625,7 +626,7 @@ function startRun(daily = null) {
   $('hud').hidden = false;
   $('bosswrap').hidden = true;
   toast(G.random ? `Sua herança se revelou: ${ent.n}` : `Filiação: ${ent.n}`, 2600);
-  if (daily) toast(`Tiragem do dia: ${daily.omens.map((o) => CARDS[o.card].n).join(', ')}`, 3600);
+  if (daily) toast(`Desafio do dia: ${daily.omens.map((o) => CARDS[o.card].n).join(', ')}`, 3600);
   playTrack('partida');
   showCoach();
   count('start');
@@ -1999,7 +2000,7 @@ function menu() {
     </div>
     <header class="title"><h1>Arcana <span>do Véu</span></h1></header><div class="spacer"></div>
     <button class="main" data-a="play">Atravessar o Véu</button>
-    <button class="daily" data-a="daily">Tiragem do dia${save.daily.day === dayOf() ? '' : '<i></i>'}</button>
+    <button class="daily" data-a="daily">Desafio do dia${save.daily.day === dayOf() ? '' : '<i></i>'}</button>
     <button class="quiet" data-a="name">${save.name ? `Jogando como <b>${save.name}</b> · trocar` : 'Escrever meu nome'}</button>
     ${TESTING ? '<button class="quiet" data-a="arena">Arena de testes</button>' : ''}
     <nav>${[
@@ -2041,7 +2042,7 @@ const dailyRows = (rows) =>
             `<li class="place${i + 1}"><b>${i + 1}º</b><span>${s.name}<small>${s.won ? 'venceu' : 'caiu'} · ${s.kills} espíritos</small></span><em>${clock(s.time)}</em></li>`,
         )
         .join('')}</ol>`
-    : '<p>Ninguém jogou a tiragem de hoje ainda.</p>';
+    : '<p>Ninguém jogou o desafio de hoje ainda.</p>';
 function dailyScreen() {
   const daily = dailyFor(),
     ch = CHARS.find((c) => c.id === daily.char),
@@ -2054,17 +2055,29 @@ function dailyScreen() {
     )
     .join('');
   screen(
-    `${head('Tiragem do dia')}
-    <p>A mesma tiragem para todo mundo, até a meia-noite. Altar e mascotes ficam de fora.</p>
+    `${head('Desafio do dia')}
+    <p>O mesmo desafio para todo mundo, até a meia-noite. Altar e mascotes ficam de fora.</p>
     <ul class="omens">${omens}</ul>
     <div class="pick reading-of-day"><img src="${PORTRAIT[ch.id]}" alt=""><span><b>${ch.n} · ${ch.role}</b><small>${ent.n} · ${MAPS[daily.map - 1].name}</small></span></div>
-    <button class="main" data-a="go">Aceitar a tiragem</button>
+    <button class="main" data-a="go">Aceitar o desafio</button>
     <p>${best ? `Seu melhor hoje: ${clock(best.time)}, ${best.won ? 'venceu' : 'caiu'}` : 'Jogue quantas vezes quiser: vale o melhor resultado.'}</p>
     <h3>Ranking de hoje</h3>
     <p id="scope">${apiUrl() ? 'Buscando o ranking geral…' : 'Só deste aparelho.'}</p>
     <div id="rows" data-shown="daily">${dailyRows(best && save.name ? [{ name: save.name, ...best }] : [])}</div>`,
     'daily',
   );
+  if (save.daily.shown !== daily.day) {
+    save.daily.shown = daily.day;
+    persist();
+    deal([
+      ...daily.omens.map((o, i) => ({
+        label: OMEN_NAMES[i],
+        name: CARDS[o.card].n,
+        img: cardArt(o.card),
+      })),
+      { label: 'Cartomante', name: ch.n, img: PORTRAIT[ch.id], hero: true },
+    ]);
+  }
   on('[data-a]', () => playDaily());
   on('[data-back]', menu);
   if (!apiUrl()) return;
@@ -2478,7 +2491,7 @@ function takeCard(id) {
 }
 function openLevel() {
   const soulPick = G.soulPicks > 0;
-  // Na tiragem do dia o sorteio segue a data: mesmas escolhas, mesmas cartas.
+  // No desafio do dia o sorteio segue a data: mesmas escolhas, mesmas cartas.
   const random = G.daily ? seeded(`${G.daily.day}:${G.draws++}`) : Math.random;
   const choices = rules.drawArcana(G.cards, random, soulPick, G.slots);
   const done = () => {
@@ -2706,7 +2719,7 @@ function showEnd(won) {
       ? `${save.name}: ${result.place}º lugar no ranking ${G.inf ? 'infinito' : `do mapa ${MAPS[G.map - 1].name}`}`
       : `Ainda não foi dessa vez que entrou no ranking.`;
   };
-  // A tiragem tem quadro próprio e não entra no ranking dos mapas.
+  // O desafio tem quadro próprio e não entra no ranking dos mapas.
   const recordDaily = () => {
     const run = { won, time: entry.time, kills: entry.kills };
     const today = save.daily.day === daily.day;
@@ -2718,7 +2731,7 @@ function showEnd(won) {
       let text = 'Não deu para enviar ao ranking geral.';
       try {
         const place = await sendDaily({ name: save.name, day: daily.day, ...run });
-        text = place ? `${place}º lugar na tiragem de hoje!` : 'Ainda fora do top 10 de hoje.';
+        text = place ? `${place}º lugar no desafio de hoje!` : 'Ainda fora do top 10 de hoje.';
       } catch {
         // Sem internet o resultado continua salvo no aparelho.
       }
@@ -2726,7 +2739,7 @@ function showEnd(won) {
     };
     if (apiUrl() && save.name) send();
     return improved
-      ? 'Seu melhor resultado na tiragem de hoje.'
+      ? 'Seu melhor resultado no desafio de hoje.'
       : 'Seu melhor de hoje continua valendo.';
   };
   const submit = daily ? recordDaily : record;

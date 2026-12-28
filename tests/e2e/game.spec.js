@@ -387,7 +387,7 @@ test('a fase só acaba depois de purificar o local', async ({ page }) => {
     game.update(1 / 30);
     run.boss.hp = 1;
     let left = 0;
-    for (let step = 0; step < 30 * 90 && game.state !== 'end'; step++) {
+    for (let step = 0; step < 30 * 240 && game.state !== 'end'; step++) {
       if (game.state === 'level') game.resume();
       run.pending = 0;
       run.hp = run.s.hp;
@@ -800,13 +800,21 @@ test('a bandeirinha abre a escolha de idioma', async ({ page }) => {
   await expect(sheet).toHaveCount(0);
 });
 
-test('a tiragem do dia mostra três cartas e começa a partida com elas', async ({ page }) => {
-  await page.getByRole('button', { name: 'Tiragem do dia' }).tap();
+test('o desafio do dia mostra três cartas e começa a partida com elas', async ({ page }) => {
+  await page.getByRole('button', { name: 'Desafio do dia' }).tap();
+  // As cartas são tiradas só na primeira visita do dia: um toque mostra, outro fecha.
+  await expect(page.locator('.deal li')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Pular' }).tap();
+  await page.getByRole('button', { name: 'Continuar' }).tap();
+  await expect(page.locator('.deal')).toHaveCount(0);
   await expect(page.locator('.omens li')).toHaveCount(3);
-  await page.getByRole('button', { name: 'Aceitar a tiragem' }).tap();
+  await page.getByRole('button', { name: 'Voltar' }).tap();
+  await page.getByRole('button', { name: 'Desafio do dia' }).tap();
+  await expect(page.locator('.deal')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Aceitar o desafio' }).tap();
   await expect.poll(() => page.evaluate(() => window.arcana.state)).toBe('play');
   await page.evaluate(() => window.arcana.endRun(false));
-  await expect(page.locator('#screen')).toContainText('Seu melhor resultado na tiragem de hoje.');
+  await expect(page.locator('#screen')).toContainText('Seu melhor resultado no desafio de hoje.');
 });
 
 test('uma meta cumprida é recebida no Grimório uma vez só', async ({ page }) => {

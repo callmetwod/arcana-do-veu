@@ -1,8 +1,8 @@
-// Tiragem do dia: a mesma data dá a mesma personagem, o mesmo mapa e as mesmas três cartas.
+// Desafio do dia: a mesma data dá a mesma personagem, o mesmo mapa e as mesmas três cartas.
 import { CARDS, CHARS, ENTITIES } from './data.js';
 import { cleanName } from './ranking.js';
 
-// O dia vira à meia-noite de Brasília, para todo mundo jogar a mesma tiragem.
+// O dia vira à meia-noite de Brasília, para todo mundo jogar a mesmo desafio.
 export const dayOf = (now = Date.now()) =>
   new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 

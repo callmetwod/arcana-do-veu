@@ -1944,7 +1944,7 @@ input#name {
   white-space: nowrap;
 }
 
-/* ---------- tiragem do dia e metas ---------- */
+/* ---------- desafio do dia e metas ---------- */
 #screen button.daily {
   position: relative;
   flex: none;
@@ -2058,4 +2058,137 @@ nav button.tile {
 }
 #screen.daily > p {
   margin: 0;
+}
+
+/* ---------- as cartas do desafio sendo tiradas ---------- */
+.deal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 16px;
+  text-align: center;
+  color: var(--parch);
+  background: #0d0f2b;
+}
+.deal p {
+  margin: 0;
+  font-family: Marcellus, serif;
+  font-size: 1.2rem;
+}
+.deal ul {
+  --w: min(38vw, 24vh, 160px);
+  --h: calc(var(--w) * 1.6);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, var(--w));
+  gap: 12px;
+  perspective: 900px;
+}
+.deal li {
+  height: var(--h);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  /* de onde a carta sai: o monte, no meio da mesa */
+  --dx: calc((0.5 - mod(var(--i), 2)) * (var(--w) + 12px));
+  --dy: calc((0.5 - round(down, var(--i) / 2)) * (var(--h) + 12px));
+  animation:
+    shuffle 0.36s ease-in-out calc(var(--i) * 0.09s) 2 both,
+    dealt 0.4s ease-out calc(0.95s + var(--i) * 0.45s) forwards;
+}
+@keyframes shuffle {
+  0%,
+  100% {
+    transform: translate(var(--dx), var(--dy));
+  }
+  50% {
+    transform: translate(calc(var(--dx) + (mod(var(--i), 2) - 0.5) * 90px), var(--dy))
+      rotate(calc((var(--i) - 1.5) * 7deg));
+  }
+}
+@keyframes dealt {
+  from {
+    transform: translate(var(--dx), var(--dy));
+  }
+  to {
+    transform: none;
+  }
+}
+.deal .flip {
+  position: relative;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: flip 0.45s ease-in-out calc(1.25s + var(--i) * 0.45s) forwards;
+}
+@keyframes flip {
+  to {
+    transform: rotateY(180deg);
+  }
+}
+.deal .back,
+.deal .face {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.deal .back {
+  background:
+    radial-gradient(circle, var(--gold) 0 9%, transparent 10%),
+    repeating-linear-gradient(45deg, #ffffff10 0 6px, transparent 6px 12px), var(--panel);
+  box-shadow:
+    inset 0 0 0 5px var(--panel),
+    inset 0 0 0 7px var(--gold);
+}
+.deal .face {
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px;
+  background: var(--parch);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 3px var(--parch),
+    inset 0 0 0 4px var(--bronze);
+}
+.deal small {
+  color: var(--wine);
+}
+.deal img {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: contain;
+}
+.deal .hero img {
+  image-rendering: pixelated;
+}
+.deal b {
+  font-family: Marcellus, serif;
+  font-size: 0.9rem;
+  line-height: 1.15;
+}
+.deal button {
+  width: auto;
+  min-width: 160px;
+  min-height: 46px;
+}
+.deal.done li,
+.deal.done .flip {
+  animation: none;
+}
+.deal.done .flip {
+  transform: rotateY(180deg);
 }

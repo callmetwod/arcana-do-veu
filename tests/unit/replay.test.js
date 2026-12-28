@@ -8,7 +8,7 @@ import { freshSave, sanitize } from '../../src/save.js';
 import { drawArcana } from '../../src/rules.js';
 import { mergeDaily, validateDaily } from '../../server/worker.js';
 
-test('a tiragem é a mesma no mesmo dia, com três cartas que existem', () => {
+test('o desafio é o mesmo no mesmo dia, com três cartas que existem', () => {
   assert.deepEqual(dailyFor('2026-12-28'), dailyFor('2026-12-28'));
   const days = new Set();
   for (let d = 1; d <= 28; d++) {

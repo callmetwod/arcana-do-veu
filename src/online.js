@@ -14,7 +14,7 @@ export function historyUrl() {
 // O teste não entra no ranking de verdade, só no histórico (marcado como teste).
 export const apiUrl = () => (TESTING ? '' : historyUrl());
 
-// Pontos (mapas e tiragem) só saem do site de verdade.
+// Pontos (mapas e desafio) só saem do site de verdade.
 const RANKED = /^(scores|daily)/;
 
 async function call(options, path = 'scores') {

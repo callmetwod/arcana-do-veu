@@ -55,7 +55,7 @@ export const freshSave = () => ({
   combos: [],
   goals: [],
   heroes: [],
-  daily: { day: '', best: null, days: 0, wins: 0 },
+  daily: { day: '', best: null, days: 0, wins: 0, shown: '' },
   char: 'celeste',
   ent: 'mare',
 });
@@ -113,6 +113,7 @@ export function sanitize(input) {
     save.daily.best = sanitizeDailyRows([{ ...daily.best, name: 'eu' }])[0] ?? null;
     if (!daily.best) save.daily.best = null;
   }
+  if (daily && validDay(daily.shown)) save.daily.shown = daily.shown;
   save.daily.days = count(daily?.days, 1e5);
   save.daily.wins = count(daily?.wins, 1e5);
   if (CHARS.some((c) => c.id === input.char)) save.char = input.char;

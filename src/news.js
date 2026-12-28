@@ -2,9 +2,9 @@
 export const NEWS = [
   {
     version: '1.9',
-    title: 'Tiragem do dia, metas e os quatro Ases',
+    title: 'Desafio do dia, metas e os quatro Ases',
     items: [
-      'Tiragem do dia: três cartas mudam as regras, iguais para todos, com ranking próprio',
+      'Desafio do dia: três cartas mudam as regras, iguais para todos, com ranking próprio',
       'Metas no Grimório, com prêmio em moedas',
       'Chegaram os quatro Ases, os primeiros arcanos menores, com 8 combos novos',
     ],
