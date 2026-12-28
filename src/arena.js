@@ -11,6 +11,7 @@ export function arenaPanel({ boss, horde, immortal, char, ent, cards }) {
   const bosses = MAPS.map(
     (map) =>
       `<small>${map.name}</small><div class="chips">${map.bosses
+        .filter((id) => MAPS.find((m) => m.bosses.includes(id)) === map)
         .map((id) => chip('boss', id, TYPES[id].short, boss === id))
         .join('')}</div>`,
   ).join('');

@@ -832,7 +832,7 @@ function spawn(type, pos, elite) {
     [x, z] = pos || spawnPoint();
   let d = base.boss ? { ...base, ...BOSS_SLOTS[slot % BOSS_SLOTS.length] } : base;
   const envy = d.envies ? Object.keys(G.cards).length : 0;
-  const night = 1 + 0.18 * (G.map - 1),
+  const night = 1 + 0.18 * (Math.min(G.map, 6) - 1),
     // A vida dos espíritos para de crescer em 3x, senão viram muralha no fim.
     // No infinito o teto sobe a cada chefe, e os chefes voltam mais fortes.
     // Depois do 2º chefe o teto volta a subir: a build já está forte.
@@ -1117,7 +1117,7 @@ function hurt(amt) {
       amt *
       rules.swarmDamage(touching) *
       (1 - G.s.armor) *
-      (1 + 0.08 * (G.map - 1)) *
+      (1 + 0.08 * (Math.min(G.map, 6) - 1)) *
       (mapOfArea(G.area).horde?.bite || 1) *
       G.omen.hurt *
       pressure().damage;
@@ -2882,7 +2882,7 @@ function showEnd(won) {
   const head = won
     ? `<div class="sparks" aria-hidden="true">${sparks}</div>
       <div class="trophy"><img src="${cardArt('carro')}" alt=""></div>
-      <h1>Vitória!</h1><p class="lead">Você purificou ${MAPS[G.map - 1].name}.</p>`
+      <h1>Vitória!</h1><p class="lead">${G.map === MAPS.length ? 'O Mundo se endireitou. A jornada está completa.' : `Você purificou ${MAPS[G.map - 1].name}.`}</p>`
     : G.inf
       ? `<h2>Fim da jornada</h2><p class="lead">Você resistiu ${clock(G.t)} no modo infinito.</p>`
       : `<h2>Você caiu</h2><p class="lead">Sua leitura terminou antes do Véu se fechar.</p>`;

@@ -93,6 +93,14 @@ export const TYPES = {
     size: 1.15,
     tough: 1.25,
   },
+  mundo: {
+    boss: 'O Mundo Invertido',
+    short: 'Mundo Invertido',
+    sp: 1.15,
+    g: MODEL.mundo,
+    size: 1.25,
+    tough: 2.2,
+  },
   imperador: {
     boss: 'O Imperador Invertido',
     short: 'Imperador Invertido',
@@ -499,6 +507,55 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pu
         color: '#ff5a1f',
       });
       return e.hp < e.max / 2 ? 1.8 : 2.6;
+    },
+    // O Mundo joga os quatro naipes, um de cada vez; ferido, joga dois juntos.
+    mundo(e, aim) {
+      const q = e.m.position;
+      const p = player();
+      const suits = [
+        // Paus: rodas de fogo que se abrem.
+        () =>
+          [2.8, 5.4, 8].forEach((radius, wave) => {
+            const n = Math.round(radius * 3);
+            for (let i = 0; i < n; i++)
+              hazard({
+                x: q.x + Math.sin((i / n) * 6.283 + wave) * radius,
+                z: q.z + Math.cos((i / n) * 6.283 + wave) * radius,
+                r: 0.8,
+                warn: 0.9 + wave * 0.45,
+                dmg: 19,
+                color: '#ff7a1f',
+              });
+          }),
+        // Copas: a água sobe em poças que seguram.
+        () => traps(6, 4.5, { r: 1.7, warn: 1.1, dmg: 10, slow: 2, linger: 6, color: '#4ab8ff' }),
+        // Espadas: cortes em cruz por onde você está.
+        () => {
+          const turn = rand(0, 1.57);
+          for (let arm = 0; arm < 4; arm++)
+            for (let i = 0; i < 6; i++)
+              hazard({
+                x: p.x + Math.sin(turn + arm * 1.571) * i * 1.15,
+                z: p.z + Math.cos(turn + arm * 1.571) * i * 1.15,
+                r: 0.7,
+                warn: 1 + i * 0.05,
+                dmg: 20,
+                spikes: '#c9d4ff',
+                color: '#e8f4ff',
+              });
+          fan(e, aim, 5, 4.6, 13);
+        },
+        // Ouros: moedas do alto.
+        () => traps(10, 5, { r: 1.3, warn: 1.1, dmg: 20, fall: 'ouro', color: '#ffd23f' }),
+      ];
+      if (e.n % 5 === 0) {
+        charge(e, '#e0b23c', 0.8, 0.8);
+        around(q, 'escaravelho', 5, 3);
+        return 2.4;
+      }
+      suits[e.n % 4]();
+      if (e.hp < e.max / 2) suits[(e.n + 2) % 4]();
+      return 3.1;
     },
     // A Roda atropela: investidas longas, uma atrás da outra.
     roda(e) {

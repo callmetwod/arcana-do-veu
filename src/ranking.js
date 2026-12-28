@@ -5,7 +5,7 @@ export const INFINITE = 0;
 export const BOARD_SIZE = 10;
 // Os quadros 1 a 5 são das antigas Noites; os mapas usam do 6 em diante.
 export const boardOfMap = (map) => 5 + map;
-export const MAX_BOARD = 11;
+export const MAX_BOARD = 12;
 // Pontuações enviadas antes de a versão ser gravada contam como 1.4.
 const UNTAGGED = '1.4';
 export const versionOf = (score) => score.v ?? UNTAGGED;

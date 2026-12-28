@@ -1,6 +1,14 @@
 // O que mudou em cada versão, da mais nova para a mais antiga.
 export const NEWS = [
   {
+    version: '1.13',
+    title: 'O fim da jornada',
+    items: [
+      'O Mundo Invertido, o último chefe, com os quatro naipes',
+      'O Fim da Jornada: a Lua e o Diabo voltam antes dele',
+    ],
+  },
+  {
     version: '1.12',
     title: 'O Deserto do Meio-Dia',
     items: [

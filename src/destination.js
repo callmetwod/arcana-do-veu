@@ -2,7 +2,7 @@
 import { MAPS } from './maps.js';
 import { infiniteOpen, openMaps } from './save.js';
 
-const BEFORE = ['a Mata', 'o Cemitério', 'o Acampamento', 'as Ruínas', 'o Salão'];
+const BEFORE = ['a Mata', 'o Cemitério', 'o Acampamento', 'as Ruínas', 'o Salão', 'o Deserto'];
 const PURIFIED = [
   'Purificada ✓',
   'Purificado ✓',
@@ -10,6 +10,7 @@ const PURIFIED = [
   'Purificadas ✓',
   'Purificado ✓',
   'Purificado ✓',
+  'Jornada completa ✓',
 ];
 
 export const openedNote = (save) => {

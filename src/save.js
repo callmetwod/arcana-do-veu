@@ -8,7 +8,7 @@ import { cleanName, sanitizeScores } from './ranking.js';
 
 export const SAVE_KEY = 'arcana-veu-v1';
 const PREFIX = 'AV1';
-const MAX_MAP = 6;
+const MAX_MAP = 7;
 // O Infinito abre com os três primeiros mapas; os novos não o fecham de volta.
 const INFINITE_AT = 3;
 // Economia 2 (v1.8): Altar mais caro e mascotes. Saves de antes são convertidos uma vez.

@@ -975,6 +975,23 @@ export const MODEL = {
       .c(2, 23, 3, 2, '#ff7a1f');
     return v.geo(0.14);
   },
+  mundo() {
+    const v = Vox();
+    for (let i = 0; i < 36; i++) {
+      const a = (i / 36) * 6.283;
+      v.box(
+        Math.round(Math.cos(a) * 10),
+        12 + Math.round(Math.sin(a) * 11),
+        -1,
+        2,
+        2,
+        2,
+        '#3f7a4a',
+      );
+    }
+    v.c(6, 6, 8, 4, '#6a2f8a').c(6, 14, 5, 4, '#efe6d8').pair(1, 16, 2, 1, 1, 1, '#ff3d6e');
+    return v.geo(0.15);
+  },
   candle() {
     return Vox()
       .c(5, 0, 1, 5, '#3a3048')

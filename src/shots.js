@@ -124,6 +124,10 @@ export const SHOTS = {
     draw: (v) => v.c(3, -1, 3, 3, '#14060e').c(5, 0, 1, 1, '#ff7a1f').c(1, -2, 5, 1, '#ffb13d'),
     turn: (m, t, dt) => (m.rotation.z += dt * 8),
   },
+  mundo: {
+    draw: (v) => v.c(3, -1, 3, 3, '#e0b23c').c(5, 0, 1, 1, '#3f7a4a').c(1, -2, 5, 1, '#3f7a4a'),
+    turn: (m, t, dt) => (m.rotation.y += dt * 9),
+  },
   // Blocos de pedra do Imperador.
   imperador: {
     draw: (v) => v.c(5, -1, 4, 5, '#948da0').c(3, 3, 1, 3, '#d9a83c'),

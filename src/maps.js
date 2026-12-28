@@ -286,6 +286,55 @@ export const MAPS = [
       },
     ],
   },
+  {
+    // O fim da jornada: a Lua e o Diabo voltam, e depois vem o Mundo.
+    name: 'O Fim da Jornada',
+    bosses: ['lua', 'diabo', 'mundo'],
+    horde: { crowd: 1.9, hp: 0.6, pace: 1.5, bite: 0.68 },
+    mobs: [
+      ['brute', 170, 0.05],
+      ['mascara', 120, 0.08],
+      ['escombro', 90, 0.08],
+      ['escaravelho', 30, 0.16],
+      ['centelha', 50, 0.1],
+      ['caco', 40, 0.1],
+    ],
+    phases: [
+      {
+        name: 'Caminho das Cartas',
+        sky: '#0e0a24',
+        light: '#e2d4ff',
+        ground: ['#2a2450', '#302958', '#252048', '#362e62'],
+        path: ['#b8924a', '#c29c54'],
+        outside: ['#141030', '#19143a'],
+        onPath: road,
+        border: ['pillar', 'mirror'],
+        scattered: ['offering', 'glass', 'rubble'],
+      },
+      {
+        name: 'Quatro Cantos',
+        sky: '#0a1420',
+        light: '#d4fff0',
+        ground: ['#1f3a44', '#24414c', '#1b343c', '#2a4a56'],
+        path: ['#d0a85a', '#dab264'],
+        outside: ['#0e2028', '#12262e'],
+        onPath: cross,
+        border: ['obelisk', 'pillar'],
+        scattered: ['offering', 'brazier', 'bones'],
+      },
+      {
+        name: 'A Coroa',
+        sky: '#05030f',
+        light: '#fff0d8',
+        ground: ['#1a1430', '#201938', '#161028', '#261e42'],
+        path: ['#e0b23c', '#eabc46'],
+        outside: ['#0a0718', '#0e0a1e'],
+        onPath: ring,
+        border: ['obelisk', 'chandelier'],
+        scattered: ['offering', 'chandelier', 'glass'],
+      },
+    ],
+  },
 ];
 
 export const PHASES = MAPS.flatMap((map) => map.phases);
@@ -303,7 +352,7 @@ export const mapOfArea = (area) => MAPS[Math.floor(area / 3) % MAPS.length];
 
 // No modo infinito os chefes dos três mapas se revezam.
 export const bossFor = (map, count, infinite) => {
-  const list = infinite ? MAPS.flatMap((m) => m.bosses) : MAPS[map - 1].bosses;
+  const list = infinite ? [...new Set(MAPS.flatMap((m) => m.bosses))] : MAPS[map - 1].bosses;
   return list[count % list.length];
 };
 

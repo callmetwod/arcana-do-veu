@@ -44,7 +44,7 @@ celular fraco.
 - [x] Fase 4, Ruínas da Torre (1.10): 3 níveis, inimigos que explodem e se partem, 3 chefes
 - [x] Fase 5, Salão dos Espelhos (1.11)
 - [x] Fase 6, Deserto do Meio-Dia (1.12)
-- [ ] Chefão final, O Mundo Invertido (1.13)
+- [x] Chefão final, O Mundo Invertido (1.13)
 - [ ] Skins para as personagens
 
 ## Depois da fase 6

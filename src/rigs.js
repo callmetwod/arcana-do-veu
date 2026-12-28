@@ -857,6 +857,68 @@ const BOSSES = {
     return root;
   },
 
+  // O Mundo de ponta-cabeça: a coroa de louros gira, a dançarina pende ao contrário
+  // e as quatro figuras dos cantos (anjo, águia, leão e touro) rondam em volta.
+  mundo(mat, glow) {
+    const wreath = group(
+      ...Array.from({ length: 20 }, (_, i) => {
+        const leaf = part(
+          'mun-leaf',
+          0.14,
+          (v) => v.c(3, -1, 3, 3, '#3f7a4a').c(1, 2, 1, 3, '#6aa85a'),
+          mat,
+        );
+        const a = (i / 20) * 6.283;
+        leaf.position.set(Math.sin(a) * 1.75, Math.cos(a) * 2.05, 0);
+        leaf.rotation.z = -a + 0.5;
+        return leaf;
+      }),
+    );
+    const dancer = group(
+      part('mun-body', 0.14, (v) => v.c(6, 0, 9, 4, '#6a2f8a').c(8, 3, 2, 5, '#e0b23c'), mat),
+      at(
+        part('mun-legs', 0.14, (v) => v.pair(1, 0, -1, 2, 7, 2, '#efe6d8'), mat),
+        0,
+        1.27,
+      ),
+    );
+    const head = group(part('mun-head', 0.14, (v) => v.c(8, 0, 6, 6, '#efe6d8'), mat));
+    const gaze = eyes('mun', 0.14, '#ff3d6e', 0.3, 2, 2, glow);
+    head.add(at(gaze, 0, 0.4, 0.46));
+    dancer.add(at(head, 0, -0.86));
+    const colors = [
+      ['#efe6d8', '#ffd23f'],
+      ['#8a6a4a', '#ffd23f'],
+      ['#d9a83c', '#a8501f'],
+      ['#59536a', '#e6ddc8'],
+    ];
+    const four = orbit(4, (i) => {
+      const [skin, trim] = colors[i];
+      const figure = part(
+        `mun-four-${i}`,
+        0.11,
+        (v) =>
+          v.c(6, 0, 5, 5, skin).pair(2, 5, -1, 1, 2, 2, trim).pair(1, 2, 3, 1, 1, 1, '#1a1030'),
+        mat,
+      );
+      return figure;
+    });
+    const stand = group(at(wreath, 0, 2.5), at(dancer, 0, 2.25));
+    const root = group(stand, four);
+    let turn = 0;
+    root.tick = (dt, time, { angry }) => {
+      turn += dt * (angry ? 2.6 : 0.5);
+      wreath.rotation.z = turn;
+      // a coroa fica sempre de frente: de lado ela some
+      stand.rotation.y = -root.rotation.y;
+      dancer.rotation.z = sin(time * 1.4) * (angry ? 0.3 : 0.14);
+      dancer.position.y = 2.25 + sin(time * 2) * 0.1;
+      four.spin(time, angry ? 3 : 0.8, angry ? 2.9 : 2.4, 2, 0.6);
+      gaze.look(time, angry, 3.5);
+    };
+    return root;
+  },
+
   // A Roda gira, pisca, segue você com o olhar e se enfurece antes de investir.
   roda(mat, glow) {
     const hub = new THREE.Group();

@@ -458,6 +458,36 @@ const SCENES = {
       });
     };
   },
+  // Uma luz de cada canto; as quatro se encontram e o Mundo se abre.
+  mundo({ body, add, fx, dark, x, z }) {
+    const lights = ['#ff7a1f', '#4ab8ff', '#e8f4ff', '#ffd23f'].map((color, i) => {
+      const light = add(cube(color, 0.6));
+      light.userData.a = (i / 4) * 6.283 + 0.785;
+      return light;
+    });
+    const when = once();
+    return (k, t) => {
+      dark(Math.min(ease(span(k, 0, 0.2)), 1 - ease(span(k, 0.7, 0.95))) * 0.85);
+      const close = ease(span(k, 0.08, 0.66));
+      lights.forEach((light) => {
+        const a = light.userData.a + close * 5,
+          r = 8 * (1 - close);
+        light.position.set(x + Math.cos(a) * r, 2.4, z + Math.sin(a) * r);
+        light.rotation.set(t * 4, t * 3, 0);
+        light.visible = k < 0.67;
+      });
+      body.visible = k >= 0.66;
+      body.scale.setScalar(Math.max(0.1, pop(span(k, 0.66, 0.92))));
+      when('open', k >= 0.66, () => {
+        ['#ff7a1f', '#4ab8ff', '#e8f4ff', '#ffd23f'].forEach((color, i) => {
+          fx.ring(color, x, z, 0.4, 4 + i * 1.6, 0.5 + i * 0.12);
+          fx.burst(x, 2.4, z, color, 18, 8);
+        });
+        fx.shatter(x, z, 2.4);
+        fx.shake(0.9);
+      });
+    };
+  },
   // Blocos caem do alto e o trono se monta.
   imperador({ body, add, fx, x, z }) {
     const blocks = many(18, (i) => {
