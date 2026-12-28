@@ -64,7 +64,7 @@ import { coins, head, tile, toggle } from './ui.js';
 import { icon } from './herbart.js';
 import { impact, throttle } from './impact.js';
 import { sfx } from './sfx.js';
-import { bathScreen, toggleHerb } from './bathview.js';
+import { addHerb, bathScreen } from './bathview.js';
 import { apiUrl, count, fetchScores, historyUrl, sendRun, sendScore } from './online.js';
 import { createMonitor, decideLite, perf } from './perf.js';
 import { attempt, report, watchErrors } from './report.js';
@@ -2450,18 +2450,25 @@ function bathPreview(bath) {
 function openBath() {
   state = 'bath';
   hideCtx();
-  let sel = [];
+  let sel = [],
+    short = null;
   const render = () => {
     const at = $('screen').scrollTop;
     const preview = sel.length === 2 ? bathPreview(rules.bathFor(...sel)) : '';
-    screen(bathScreen(G.herbs, sel, preview), 'bath');
+    screen(bathScreen(G.herbs, sel, preview, short), 'bath');
     $('screen').scrollTop = at;
     const change = (next) => {
       sel = next;
+      short = null;
       render();
     };
-    on('[data-h]', (b) => change(toggleHerb(sel, b.dataset.h)));
-    on('[data-more]', (b) => change([...sel, b.dataset.more]));
+    on('[data-h]', (b) => {
+      const herb = b.dataset.h,
+        next = addHerb(sel, herb, G.herbs[herb]);
+      if (next !== sel) return change(next);
+      short = herb;
+      render();
+    });
     on('[data-out]', (b) => change(sel.filter((_, i) => i !== Number(b.dataset.out))));
     on('[data-go]', () => {
       if (sel.length === 2) {

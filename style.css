@@ -963,6 +963,25 @@ li i {
   padding: 0;
   border-radius: 10px;
 }
+#screen button.slot {
+  position: relative;
+}
+#screen button.slot::after {
+  content: '×';
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--parch);
+  color: #241640;
+  font:
+    600 17px/1 Jost,
+    sans-serif;
+}
 span.slot {
   border: 2px dashed #5d5080;
 }
@@ -976,16 +995,12 @@ span.slot {
   gap: 10px;
   flex: none;
 }
-.herbcard {
-  position: relative;
-  width: calc((100% - 20px) / 3);
-  display: flex;
-}
 #screen button.herb {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 100%;
+  width: calc((100% - 20px) / 3);
   padding: 8px 4px;
   line-height: 1.2;
 }
@@ -1012,18 +1027,6 @@ span.slot {
     inset 0 0 0 3px var(--parch),
     inset 0 0 0 5px var(--bronze),
     0 4px 0 var(--bronze);
-}
-#screen button.more {
-  position: absolute;
-  top: -8px;
-  right: -6px;
-  width: 44px;
-  height: 36px;
-  min-height: 36px;
-  padding: 0;
-  background: var(--parch);
-  color: var(--ink);
-  box-shadow: 0 3px 0 var(--bronze);
 }
 .effect {
   flex: 1 0 auto;
