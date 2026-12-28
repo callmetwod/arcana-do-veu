@@ -321,6 +321,7 @@ const CRYSTAL_SHAPES = {
 // `y` é o topo da cabeça.
 export const veil = (v, cloth, gold, y) =>
   v
+    .box(-4, y + 1, -5, 8, 1, 8, cloth)
     .box(-5, y, -5, 10, 1, 8, cloth)
     .box(-5, y, 3, 10, 1, 1, gold)
     .box(-6, y - 6, -5, 1, 7, 7, cloth)
