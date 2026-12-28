@@ -1,6 +1,15 @@
 // O que mudou em cada versão, da mais nova para a mais antiga.
 export const NEWS = [
   {
+    version: '1.9',
+    title: 'Tiragem do dia, metas e os quatro Ases',
+    items: [
+      'Tiragem do dia: três cartas mudam as regras, iguais para todos, com ranking próprio',
+      'Metas no Grimório, com prêmio em moedas',
+      'Chegaram os quatro Ases, os primeiros arcanos menores, com 8 combos novos',
+    ],
+  },
+  {
     version: '1.8',
     title: 'Luzia, mascotes e o caldeirão',
     items: [

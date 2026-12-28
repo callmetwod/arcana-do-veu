@@ -1176,6 +1176,15 @@ input#name {
   min-height: 44px;
   padding: 6px 12px;
 }
+/* O Grimório tem cinco abas: cabem numa linha só. */
+#screen .tabs:has(button:nth-child(5)) {
+  gap: 5px;
+}
+#screen .tabs:has(button:nth-child(5)) button {
+  padding: 6px 7px;
+  font-size: 0.85rem;
+  min-width: 0;
+}
 #screen .tabs button[aria-pressed='true'] {
   background: var(--parch);
   color: var(--ink);
@@ -1933,4 +1942,120 @@ input#name {
 
 .coins {
   white-space: nowrap;
+}
+
+/* ---------- tiragem do dia e metas ---------- */
+#screen button.daily {
+  position: relative;
+  flex: none;
+}
+#screen button.daily i,
+nav button.tile i.dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: #ff6b8a;
+}
+nav button.tile {
+  position: relative;
+}
+.omens {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 420px;
+  display: grid;
+  gap: 10px;
+  flex: none;
+}
+.omens li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--parch);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 3px var(--parch),
+    inset 0 0 0 4px var(--bronze);
+}
+.omens img {
+  width: 48px;
+  border-radius: 4px;
+  flex: none;
+}
+.omens span {
+  display: grid;
+  line-height: 1.35;
+}
+.omens small {
+  color: var(--wine);
+}
+.omens b {
+  font-family: Marcellus, serif;
+  font-size: 1.15rem;
+}
+.reading-of-day {
+  flex: none;
+}
+.goal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 420px;
+  flex: none;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid #e0c07844;
+}
+.goal > div {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+.goal small {
+  color: var(--mist);
+}
+.goal .bar {
+  height: 6px;
+  border-radius: 3px;
+  background: #ffffff1c;
+  overflow: hidden;
+}
+.goal .bar i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+.goal em {
+  font-style: normal;
+  color: var(--gold);
+  white-space: nowrap;
+}
+.goal.g2 {
+  opacity: 0.6;
+}
+#screen .goal button.claim {
+  width: auto;
+  min-height: 44px;
+  flex: none;
+  padding: 6px 12px;
+}
+.goaldone {
+  color: var(--gold);
+}
+#screen.daily .omens li {
+  padding-block: 8px;
+}
+#screen.daily > p {
+  margin: 0;
 }

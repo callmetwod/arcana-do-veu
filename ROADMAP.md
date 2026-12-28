@@ -25,9 +25,9 @@
 
 ## Próxima atualização: replay
 
-- [ ] Conquistas no Grimório, com prêmio
-- [ ] Tiragem do dia: desafio igual para todos, com ranking próprio
-- [ ] Alguns arcanos menores, para abrir mais combos
+- [x] Metas no Grimório, com prêmio em moedas
+- [x] Tiragem do dia: desafio igual para todos, com ranking próprio
+- [x] Os quatro Ases, primeiros arcanos menores, com 8 combos novos
 
 ## Próxima leva
 
@@ -35,6 +35,11 @@
 - [ ] Site do jogo
 
 ## Atualização dos novos mapas
+
+Marca destas fases (pedido de 28/12, referência: Vampire Survivors): sensação de poder que cresce
+com o tempo. Muita coisa na tela, combos que derrubam vários de uma vez, mais espíritos chegando
+sem parar e chefes junto com a horda. Antes, desenhar os espíritos em lote para não travar em
+celular fraco.
 
 - [ ] Fases 4, 5 e 6, cada uma em 3 níveis, com inimigos e chefes novos
 - [ ] Skins para as personagens

@@ -184,9 +184,9 @@ test('tremor e vibração podem ser desligados', async ({ page }) => {
 
 test('o grimório lista todos os combos', async ({ page }) => {
   await page.getByRole('button', { name: 'Grimório' }).tap();
-  await expect(page.locator('.combo')).toHaveCount(16);
+  await expect(page.locator('.combo')).toHaveCount(24);
   await page.getByRole('button', { name: 'Arcanos' }).tap();
-  await expect(page.locator('.entry')).toHaveCount(22);
+  await expect(page.locator('.entry')).toHaveCount(26);
 });
 
 test('a alma só é banhada ficando dentro do círculo', async ({ page }) => {
@@ -456,8 +456,8 @@ test('com o servidor configurado, a pontuação vai para o ranking geral', async
     if (request.method() === 'POST')
       (isHit ? hits : isRun ? runs : sent).push(request.postDataJSON());
     const scores = [
-      { name: 'Duda', board: 6, won: true, time: 390, kills: 300, v: '1.8' },
-      { name: 'Ivo', board: 1, won: true, time: 290, kills: 300, v: '1.7' },
+      { name: 'Duda', board: 6, won: true, time: 390, kills: 300, v: '1.9' },
+      { name: 'Ivo', board: 1, won: true, time: 290, kills: 300, v: '1.8' },
     ];
     return route.fulfill({ headers, json: { scores, place: 2 } });
   });
@@ -797,4 +797,25 @@ test('a bandeirinha abre a escolha de idioma', async ({ page }) => {
   await expect(sheet.getByRole('button')).toHaveCount(4);
   await sheet.getByRole('button', { name: 'Fechar' }).tap();
   await expect(sheet).toHaveCount(0);
+});
+
+test('a tiragem do dia mostra três cartas e começa a partida com elas', async ({ page }) => {
+  await page.getByRole('button', { name: 'Tiragem do dia' }).tap();
+  await expect(page.locator('.omens li')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Aceitar a tiragem' }).tap();
+  await expect.poll(() => page.evaluate(() => window.arcana.state)).toBe('play');
+  await page.evaluate(() => window.arcana.endRun(false));
+  await expect(page.locator('#screen')).toContainText('Seu melhor resultado na tiragem de hoje.');
+});
+
+test('uma meta cumprida é recebida no Grimório uma vez só', async ({ page }) => {
+  await page.evaluate(() =>
+    localStorage.setItem('arcana-veu-v1', JSON.stringify({ tutorial: true, kills: 400 })),
+  );
+  await page.reload();
+  await page.getByRole('button', { name: 'Grimório' }).tap();
+  await page.getByRole('button', { name: 'Metas' }).tap();
+  await page.locator('.claim[data-goal="espiritos1"]').tap();
+  await expect(page.locator('.claim')).toHaveCount(0);
+  await expect(page.locator('#screen')).toContainText('1 de 19 metas recebidas');
 });

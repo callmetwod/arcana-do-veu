@@ -1,6 +1,8 @@
 // Progresso: localStorage + código de save para trocar de aparelho.
 import { ALTAR, CHARS, COMBOS, ENTITIES } from './data.js';
 import { PETS, PET_MAX } from './pets.js';
+import { GOALS } from './goals.js';
+import { sanitizeDailyRows, validDay } from './daily.js';
 import { cleanName, sanitizeScores } from './ranking.js';
 
 export const SAVE_KEY = 'arcana-veu-v1';
@@ -51,6 +53,9 @@ export const freshSave = () => ({
   slow: false,
   tutorial: false,
   combos: [],
+  goals: [],
+  heroes: [],
+  daily: { day: '', best: null, days: 0, wins: 0 },
   char: 'celeste',
   ent: 'mare',
 });
@@ -98,6 +103,18 @@ export function sanitize(input) {
   if (Array.isArray(input.combos)) {
     save.combos = COMBOS.map((c) => c.n).filter((name) => input.combos.includes(name));
   }
+  if (Array.isArray(input.goals))
+    save.goals = GOALS.map((g) => g.id).filter((id) => input.goals.includes(id));
+  if (Array.isArray(input.heroes))
+    save.heroes = CHARS.map((c) => c.id).filter((id) => input.heroes.includes(id));
+  const daily = input.daily;
+  if (daily && validDay(daily.day)) {
+    save.daily.day = daily.day;
+    save.daily.best = sanitizeDailyRows([{ ...daily.best, name: 'eu' }])[0] ?? null;
+    if (!daily.best) save.daily.best = null;
+  }
+  save.daily.days = count(daily?.days, 1e5);
+  save.daily.wins = count(daily?.wins, 1e5);
   if (CHARS.some((c) => c.id === input.char)) save.char = input.char;
   if (ENTITIES.some((e) => e.id === input.ent)) save.ent = input.ent;
   return save;

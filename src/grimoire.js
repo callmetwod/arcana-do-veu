@@ -10,9 +10,9 @@ export const combosOf = (id) => COMBOS.filter((combo) => combo.need.includes(id)
 export const partnerOf = (combo, id) => combo.need.find((other) => other !== id);
 
 // Linha mostrada ao escolher um arcano, com a carta que faz par.
-export function comboHint(cards, id) {
+export function comboHint(cards, id, slots = ARCANA_SLOTS) {
   // Vagas que sobram depois de aceitar esta carta.
-  const free = ARCANA_SLOTS - Object.keys(cards).length - (cards[id] ? 0 : 1);
+  const free = slots - Object.keys(cards).length - (cards[id] ? 0 : 1);
   return combosOf(id)
     .map((combo) => {
       const partner = partnerOf(combo, id);
@@ -95,6 +95,20 @@ const CHANGES = {
     ['Raio', (l) => number(2.6 + l * 0.45)],
   ],
   mundo: [['Cartas jogadas', (l) => number(l + 1)]],
+  paus: [
+    ['Dano', (l) => percent(l * 0.07)],
+    ['Velocidade de ataque', (l) => percent(l * 0.07)],
+  ],
+  copas: [['Vida por segundo', (l) => plus(l * 0.4)]],
+  espadas: [
+    ['Chance de golpe forte', (l) => percent(l * 0.06)],
+    ['Alcance', (l) => plus(l * 0.4)],
+  ],
+  ouros: [
+    ['Moedas', (l) => percent(l * 0.15)],
+    ['Experiência', (l) => percent(l * 0.06)],
+    ['Dano recebido', (l) => percent(-l * 0.03)],
+  ],
 };
 
 // O Louco, O Mago e O Mundo mudam coisas diferentes em cada ataque.

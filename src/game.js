@@ -65,7 +65,16 @@ import { icon } from './herbart.js';
 import { impact, throttle } from './impact.js';
 import { sfx } from './sfx.js';
 import { addHerb, bathScreen } from './bathview.js';
-import { apiUrl, count, fetchScores, historyUrl, sendRun, sendScore } from './online.js';
+import {
+  apiUrl,
+  count,
+  fetchDaily,
+  fetchScores,
+  historyUrl,
+  sendDaily,
+  sendRun,
+  sendScore,
+} from './online.js';
 import { createMonitor, decideLite, perf } from './perf.js';
 import { attempt, report, watchErrors } from './report.js';
 import { BUILD, PREVIOUS, VERSION } from './version.js';
@@ -75,6 +84,8 @@ import { createFollower } from './follow.js';
 import { PETS, createPetModel, petById, petPower, petPrice } from './pets.js';
 import { TESTING } from './env.js';
 import { destinationList, openedNote } from './destination.js';
+import { betterDaily, dailyFor, dayOf, giftCards, omenRules, seeded } from './daily.js';
+import { claim, goalList, readyGoals } from './goals.js';
 import { TYPES, createFoes } from './foes.js';
 import {
   BOSS_SLOTS,
@@ -262,17 +273,24 @@ function applyLooks() {
   for (const e of enemies) setOutline(e.m.body, looks.outline);
 }
 
-const stats = () =>
+const baseStats = () =>
   rules.computeStats({
     char: G.ch,
     entity: G.ent,
-    altar: save.altar,
+    // Na tiragem do dia o Altar fica de fora: todo mundo começa igual.
+    altar: G.daily ? {} : save.altar,
     cards: G.cards,
     combos: G.combos,
     crystals: G.crystals,
     bath: G.bath,
     blessing: G.blessing,
   });
+function stats() {
+  const s = baseStats();
+  for (const [key, value] of Object.entries(G.omen.fx)) s[key] += value;
+  s.hp = Math.max(30, s.hp + G.omen.hp);
+  return s;
+}
 function refresh() {
   const old = G.s ? G.s.hp : null;
   G.s = stats();
@@ -513,17 +531,23 @@ function openArena() {
 }
 $('arena').onclick = () => openArena();
 
-function startRun() {
+function startRun(daily = null) {
   clearRun();
-  const ch = CHARS.find((c) => c.id === save.char),
-    ent = ENTITIES.find((e) => e.id === G_pick.ent);
+  const ch = CHARS.find((c) => c.id === (daily?.char ?? save.char)),
+    ent = ENTITIES.find((e) => e.id === (daily?.ent ?? G_pick.ent));
+  const omen = omenRules(daily?.omens),
+    map = daily?.map ?? save.map,
+    inf = !daily && save.infinite;
   G = {
     ch,
     ent,
-    random: G_pick.random,
+    random: !daily && G_pick.random,
+    daily,
+    omen,
+    slots: omen.slots ?? rules.ARCANA_SLOTS,
     // O infinito é sempre na dificuldade base, para o ranking ser justo.
-    map: save.infinite ? 1 : save.map,
-    inf: save.infinite,
+    map: inf ? 1 : map,
+    inf,
     cycle: 0,
     nextBoss: 0,
     locked: [...CHARS, ...ENTITIES].filter((x) => !unlocked(x)),
@@ -565,14 +589,15 @@ function startRun() {
     purify: false,
     bossAge: 0,
     bossN: 0,
-    area: save.infinite ? 0 : (save.map - 1) * 3,
+    area: inf ? 0 : (map - 1) * 3,
     hazards: [],
     pools: [],
     pull: null,
     slowT: 0,
     slowF: 1,
     pending: 0,
-    rerolls: (ch.reroll || 0) + (save.altar.sorte || 0),
+    rerolls: (ch.reroll || 0) + omen.rerolls + (daily ? 0 : save.altar.sorte || 0),
+    draws: 0,
     shake: 0,
     moved: 0,
     tut: save.tutorial ? null : 0,
@@ -580,19 +605,27 @@ function startRun() {
   };
   for (const k in HERBS) G.herbs[k] = 0;
   for (let i = 0; i < (ch.herbs || 0); i++) G.herbs[pickOne(Object.keys(HERBS))]++;
+  for (let i = 0; i < omen.herbs; i++) for (const k in HERBS) G.herbs[k]++;
+  if (omen.gifts) for (const id of giftCards(daily.day, omen.gifts, G.cards)) G.cards[id] = 1;
+  G.combos = rules.newCombos(G.cards, []);
   G.s = stats();
   G.hp = G.s.hp;
   G.ward = G.s.ward;
   setNight(looks.night);
   player = makePlayer(ch, ent);
   refresh();
-  setPet();
+  // Mascote também fica de fora da tiragem.
+  if (daily) {
+    if (pet) scene.remove(pet.m);
+    pet = null;
+  } else setPet();
   pet?.m.position.set(player.position.x - 1.3, 0, player.position.z + 0.5);
   state = 'play';
   $('screen').hidden = true;
   $('hud').hidden = false;
   $('bosswrap').hidden = true;
   toast(G.random ? `Sua herança se revelou: ${ent.n}` : `Filiação: ${ent.n}`, 2600);
+  if (daily) toast(`Tiragem do dia: ${daily.omens.map((o) => CARDS[o.card].n).join(', ')}`, 3600);
   playTrack('partida');
   showCoach();
   count('start');
@@ -791,7 +824,9 @@ function spawn(type, pos, elite) {
   if (d.boss && RIGGED.includes(type)) dress(m, createBoss(type, vmat, glowMat));
   else if (BUGS.includes(type) && !simple) dress(m, createBug(type, vmat, glowMat));
   setOutline(m.body, looks.outline);
-  const hp = d.hp * (d.tough || 1) * scale * night * crush.hp * (elite ? 5 : 1) * (1 + 0.15 * envy);
+  const omenHp = d.boss ? 1 : G.omen.foeHp;
+  const hp =
+    d.hp * (d.tough || 1) * scale * night * crush.hp * omenHp * (elite ? 5 : 1) * (1 + 0.15 * envy);
   const e = {
     m,
     type,
@@ -799,7 +834,7 @@ function spawn(type, pos, elite) {
     hp,
     max: hp,
     r: d.r * (elite ? 1.4 : 1),
-    haste: crush.speed * (1 + 0.03 * envy),
+    haste: crush.speed * G.omen.foeSpeed * (1 + 0.03 * envy),
     elite,
     cool: rand(1.5, 3),
     flash: 0,
@@ -1027,7 +1062,7 @@ function kill(e) {
 const CALM = rules.infinitePressure(0);
 const pressure = () => (G.inf ? rules.infinitePressure(G.t) : CALM);
 const heal = (v) => {
-  G.hp = Math.min(G.s.hp, G.hp + v * pressure().healing);
+  G.hp = Math.min(G.s.hp, G.hp + v * G.omen.heal * pressure().healing);
 };
 function hurt(amt) {
   if (G.inv > 0) return;
@@ -1054,6 +1089,7 @@ function hurt(amt) {
       rules.swarmDamage(touching) *
       (1 - G.s.armor) *
       (1 + 0.08 * (G.map - 1)) *
+      G.omen.hurt *
       pressure().damage;
   G.inv = 0.55;
   G.hurt = 0.2;
@@ -1506,13 +1542,16 @@ function update(dt) {
     G.shake = 0.5;
     toast('O Véu se rasga! Aguente até o último chefe', 3000);
   }
-  const crowd = G.boss ? BOSS_CROWD : (perf.lite ? 45 : 70) + (surge ? 15 : 0);
+  const crowd = G.boss
+    ? BOSS_CROWD
+    : Math.round(((perf.lite ? 45 : 70) + (surge ? 15 : 0)) * Math.min(1.2, G.omen.crowd));
   G.spawn -= dt;
   if (G.spawn <= 0 && !G.purify && (!G.arena || G.arena.horde)) {
     const n = 1 + ((G.t / 55) | 0);
     G.spawn =
       (1.15 * Math.max(0.75, 1.7 - G.t / 300) * (G.boss ? 2.4 : surge ? 0.6 : 1)) /
-      (1 + 0.05 * (G.map - 1));
+      (1 + 0.05 * (G.map - 1)) /
+      G.omen.crowd;
     for (let i = 0; i < n && enemies.length < crowd; i++) {
       const mob = pickMob(mapOfArea(G.area).mobs, G.t, Math.random());
       spawn(mob, surge ? spawnPoint(FAR, FAR + 3) : null);
@@ -1976,6 +2015,7 @@ function menu() {
     </div>
     <header class="title"><h1>Arcana <span>do Véu</span></h1></header><div class="spacer"></div>
     <button class="main" data-a="play">Atravessar o Véu</button>
+    <button class="daily" data-a="daily">Tiragem do dia${save.daily.day === dayOf() ? '' : '<i></i>'}</button>
     <button class="quiet" data-a="name">${save.name ? `Jogando como <b>${save.name}</b> · trocar` : 'Escrever meu nome'}</button>
     ${TESTING ? '<button class="quiet" data-a="arena">Arena de testes</button>' : ''}
     <nav>${[
@@ -1989,9 +2029,14 @@ function menu() {
       .join('')}</nav>`,
     'menu',
   );
+  if (readyGoals(save).length)
+    $('screen')
+      .querySelector('[data-a="book"]')
+      .insertAdjacentHTML('beforeend', '<i class="dot"></i>');
   on('[data-a]', (b) => {
     const a = b.dataset.a;
     if (a === 'play') chooseDestination();
+    if (a === 'daily') dailyScreen();
     if (a === 'arena') startArena();
     if (a === 'altar') altar();
     if (a === 'pets') petShop();
@@ -2002,6 +2047,71 @@ function menu() {
     if (a === 'book') book();
     if (a === 'gear') settings();
   });
+}
+const OMEN_NAMES = ['A favor', 'Contra', 'A virada'];
+const dailyRows = (rows) =>
+  rows.length
+    ? `<ol class="board">${rows
+        .map(
+          (s, i) =>
+            `<li class="place${i + 1}"><b>${i + 1}º</b><span>${s.name}<small>${s.won ? 'venceu' : 'caiu'} · ${s.kills} espíritos</small></span><em>${clock(s.time)}</em></li>`,
+        )
+        .join('')}</ol>`
+    : '<p>Ninguém jogou a tiragem de hoje ainda.</p>';
+function dailyScreen() {
+  const daily = dailyFor(),
+    ch = CHARS.find((c) => c.id === daily.char),
+    ent = ENTITIES.find((e) => e.id === daily.ent),
+    best = save.daily.day === daily.day ? save.daily.best : null;
+  const omens = daily.omens
+    .map(
+      (o, i) =>
+        `<li class="omen${i}"><img src="${cardArt(o.card)}" alt=""><span><small>${OMEN_NAMES[i]}</small><b>${CARDS[o.card].n}</b>${o.d}</span></li>`,
+    )
+    .join('');
+  screen(
+    `${head('Tiragem do dia')}
+    <p>A mesma tiragem para todo mundo, até a meia-noite. Altar e mascotes ficam de fora.</p>
+    <ul class="omens">${omens}</ul>
+    <div class="pick reading-of-day"><img src="${PORTRAIT[ch.id]}" alt=""><span><b>${ch.n} · ${ch.role}</b><small>${ent.n} · ${MAPS[daily.map - 1].name}</small></span></div>
+    <button class="main" data-a="go">Aceitar a tiragem</button>
+    <p>${best ? `Seu melhor hoje: ${clock(best.time)}, ${best.won ? 'venceu' : 'caiu'}` : 'Jogue quantas vezes quiser: vale o melhor resultado.'}</p>
+    <h3>Ranking de hoje</h3>
+    <p id="scope">${apiUrl() ? 'Buscando o ranking geral…' : 'Só deste aparelho.'}</p>
+    <div id="rows" data-shown="daily">${dailyRows(best && save.name ? [{ name: save.name, ...best }] : [])}</div>`,
+    'daily',
+  );
+  on('[data-a]', () => playDaily());
+  on('[data-back]', menu);
+  if (!apiUrl()) return;
+  const stillHere = () => $('rows')?.dataset.shown === 'daily';
+  fetchDaily(daily.day).then(
+    (rows) => {
+      if (!stillHere()) return;
+      $('scope').textContent = 'Ranking geral.';
+      $('rows').innerHTML = dailyRows(rows);
+    },
+    () => {
+      if (stillHere()) $('scope').textContent = 'Sem conexão: mostrando só este aparelho.';
+    },
+  );
+}
+// Uma linha só, mesmo com várias metas prontas.
+function goalNote(ready) {
+  if (!ready.length) return '';
+  const what =
+    ready.length === 1
+      ? `Meta cumprida: <b>${ready[0].n}</b>. Receba no Grimório.`
+      : `${ready.length} metas cumpridas. Receba no Grimório.`;
+  return `<p class="goaldone">${what}</p>`;
+}
+function playDaily() {
+  const daily = dailyFor();
+  if (save.daily.day !== daily.day) {
+    save.daily = { ...save.daily, day: daily.day, best: null, days: save.daily.days + 1 };
+    persist();
+  }
+  startRun(daily);
 }
 // Janela por cima do menu, com os três idiomas.
 function pickLanguage() {
@@ -2326,14 +2436,23 @@ function petShop(id = save.pet || PETS[0].id) {
     menu();
   });
 }
-function book(tab = 'combos') {
-  const tabs = Object.entries(PAGES)
+function book(tab = readyGoals(save).length ? 'metas' : 'combos') {
+  const pages = { ...PAGES, metas: ['Metas', () => goalList(save)] };
+  const tabs = Object.entries(pages)
     .map(
       ([id, [label]]) => `<button data-tab="${id}" aria-pressed="${id === tab}">${label}</button>`,
     )
     .join('');
-  screen(`${head('Grimório')}<div class="tabs">${tabs}</div>${PAGES[tab][1](save.combos)}`);
+  screen(`${head('Grimório')}<div class="tabs">${tabs}</div>${pages[tab][1](save.combos)}`);
   on('[data-tab]', (b) => book(b.dataset.tab));
+  on('[data-goal]', (b) => {
+    const at = $('screen').scrollTop;
+    if (!claim(save, b.dataset.goal)) return;
+    persist();
+    chord([659, 880, 1047]);
+    book('metas');
+    $('screen').scrollTop = at;
+  });
   on('[data-back]', menu);
 }
 function askSpiders(then) {
@@ -2375,7 +2494,9 @@ function takeCard(id) {
 }
 function openLevel() {
   const soulPick = G.soulPicks > 0;
-  const choices = rules.drawArcana(G.cards, Math.random, soulPick);
+  // Na tiragem do dia o sorteio segue a data: mesmas escolhas, mesmas cartas.
+  const random = G.daily ? seeded(`${G.daily.day}:${G.draws++}`) : Math.random;
+  const choices = rules.drawArcana(G.cards, random, soulPick, G.slots);
   const done = () => {
     if (soulPick) G.soulPicks--;
     G.pending--;
@@ -2396,7 +2517,7 @@ function openLevel() {
   hideCtx();
   chord([440, 554, 659], 0.2);
   screen(
-    `<h2>${soulPick ? 'Carta da alma' : 'Escolha um arcano'}</h2><p>Nível ${G.lvl} · arcanos ${Object.keys(G.cards).length}/${rules.ARCANA_SLOTS} · toque numa carta para ler</p>
+    `<h2>${soulPick ? 'Carta da alma' : 'Escolha um arcano'}</h2><p>Nível ${G.lvl} · arcanos ${Object.keys(G.cards).length}/${G.slots} · toque numa carta para ler</p>
     <div class="fan">${choices
       .map(
         (id) =>
@@ -2419,7 +2540,7 @@ function openLevel() {
       `<h3>${c.n}</h3><small class="meaning">No tarô: ${c.tarot}</small><em>${l ? (l >= c.max ? `nível bônus da alma: ${l} → ${l + 1}` : `nível ${l} → ${l + 1} (máximo ${c.max})`) : 'arcano novo'}</em><p>${cardText(id, G.ch.weapon)}</p>
       <ul>${levelChanges(id, l, G.ch.weapon)
         .map((x) => `<li>${x.label}<b>${x.from ? `${x.from} → ` : ''}${x.to}</b></li>`)
-        .join('')}</ul>${comboHint(G.cards, id)}`;
+        .join('')}</ul>${comboHint(G.cards, id, G.slots)}`;
   };
   select(choices[Math.min(1, choices.length - 1)]);
   // Evita escolher sem querer com o dedo que ainda estava andando.
@@ -2563,11 +2684,13 @@ function showEnd(won) {
   save.best = Math.max(save.best, G.t);
   if (historyUrl() && G.tut === null) sendRun(summary(won));
   count('end', { won });
+  const daily = G.daily;
   if (won) {
     save.wins++;
+    if (!daily && !save.heroes.includes(G.ch.id)) save.heroes.push(G.ch.id);
   }
   // Primeira vitória no mapa: abre o próximo (ou o Infinito) e já o seleciona.
-  const opened = won && G.map > save.cleared;
+  const opened = !daily && won && G.map > save.cleared;
   if (opened) {
     save.cleared = G.map;
     save.map = openMaps(save);
@@ -2599,7 +2722,31 @@ function showEnd(won) {
       ? `${save.name}: ${result.place}º lugar no ranking ${G.inf ? 'infinito' : `do mapa ${MAPS[G.map - 1].name}`}`
       : `Ainda não foi dessa vez que entrou no ranking.`;
   };
-  const placed = save.name ? attempt(record, 'O ranking falhou desta vez.') : '';
+  // A tiragem tem quadro próprio e não entra no ranking dos mapas.
+  const recordDaily = () => {
+    const run = { won, time: entry.time, kills: entry.kills };
+    const today = save.daily.day === daily.day;
+    if (today && won && !save.daily.best?.won) save.daily.wins++;
+    const improved = today && betterDaily(run, save.daily.best);
+    if (improved) save.daily.best = run;
+    persist();
+    const send = async () => {
+      let text = 'Não deu para enviar ao ranking geral.';
+      try {
+        const place = await sendDaily({ name: save.name, day: daily.day, ...run });
+        text = place ? `${place}º lugar na tiragem de hoje!` : 'Ainda fora do top 10 de hoje.';
+      } catch {
+        // Sem internet o resultado continua salvo no aparelho.
+      }
+      $('placed')?.insertAdjacentHTML('beforeend', `<p>${text}</p>`);
+    };
+    if (apiUrl() && save.name) send();
+    return improved
+      ? 'Seu melhor resultado na tiragem de hoje.'
+      : 'Seu melhor de hoje continua valendo.';
+  };
+  const submit = daily ? recordDaily : record;
+  const placed = save.name || daily ? attempt(submit, 'O ranking falhou desta vez.') : '';
   persist();
   // Tudo o que estava trancado no começo da partida e agora abriu.
   const news = attempt(() => G.locked.filter(unlocked), []);
@@ -2629,6 +2776,7 @@ function showEnd(won) {
     <ul class="stats">${stat(clock(G.t), 'tempo')}${stat(G.lvl, 'nível')}${stat(G.kills, 'espíritos')}${stat(G.baths, 'banhos')}${stat(G.helped, 'almas')}${stat('+' + earned, 'moedas')}</ul>
     <div id="placed">${placed ? `<p class="lead">${placed}</p>` : `${nameField()}<button data-a="rank">Entrar no ranking</button>`}</div>
     ${news.map(unlockCard).join('')}
+    ${goalNote(readyGoals(save))}
     ${opened ? `<p>${openedNote(save)}</p>` : ''}
     <div class="spacer"></div>
     <div class="actions"><button class="main" data-a="again">Jogar de novo</button><button data-a="menu">Menu</button></div>`,
@@ -2636,10 +2784,11 @@ function showEnd(won) {
   );
   on('[data-a]', (b) => {
     if (b.dataset.a === 'rank') {
-      if (saveName()) $('placed').innerHTML = `<p class="lead">${record()}</p>`;
+      if (saveName()) $('placed').innerHTML = `<p class="lead">${submit()}</p>`;
       return;
     }
-    b.dataset.a === 'again' ? chooseEnt() : menu();
+    if (b.dataset.a !== 'again') return menu();
+    daily ? playDaily() : chooseEnt();
   });
 }
 
