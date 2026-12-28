@@ -2366,6 +2366,7 @@ function chooseEnt() {
     G_pick.random = r;
     G_pick.ent = r ? pickOne(ENTITIES.filter(unlocked)).id : b.dataset.id;
     startRun();
+    window.arcanaAd?.('start', 'start-game');
   });
   on('[data-back]', chooseChar);
 }
@@ -2854,7 +2855,9 @@ function showEnd(won) {
       return;
     }
     if (b.dataset.a !== 'again') return menu();
+    // Nos portais, o intervalo entre partidas é onde cabe anúncio.
     daily ? playDaily() : chooseEnt();
+    window.arcanaAd?.('next', 'run-end');
   });
 }
 

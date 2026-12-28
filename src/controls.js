@@ -63,5 +63,8 @@ export function initControls({ canPlay, onPause }) {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) onPause();
   });
+  addEventListener('arcana:hold', (e) => {
+    if (e.detail) onPause();
+  });
   $('pause').onclick = onPause;
 }

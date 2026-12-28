@@ -2356,3 +2356,7 @@ nav button.tile {
     animation: none;
   }
 }
+.aim {
+  align-self: center;
+  margin-inline: auto;
+}

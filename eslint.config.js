@@ -2,10 +2,19 @@ import js from '@eslint/js';
 import globals from 'globals';
 
 export default [
-  { ignores: ['dist/', 'dist-portal/', 'node_modules/', 'test-results/', 'playwright-report/'] },
+  {
+    ignores: [
+      'dist/',
+      'dist-portal/',
+      'dist-y8/',
+      'node_modules/',
+      'test-results/',
+      'playwright-report/',
+    ],
+  },
   js.configs.recommended,
   {
-    files: ['src/**/*.js', 'lab/**/*.js'],
+    files: ['src/**/*.js', 'lab/**/*.js', 'portal/**/*.js'],
     languageOptions: { globals: globals.browser },
   },
   {
