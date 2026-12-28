@@ -2304,50 +2304,57 @@ function saveCode() {
   });
   on('[data-back]', () => settings());
 }
-function chooseChar() {
+// Um palco só: a cartomante escolhida em destaque, as outras em quadradinhos, os visuais dela
+// e um botão para seguir. `look` é uma skin trancada que a pessoa está só espiando.
+function chooseChar(picked = save.char, look = null) {
+  const c = CHARS.find((x) => x.id === picked) ?? CHARS[0],
+    ok = unlocked(c),
+    skins = [{ id: '', n: 'Original' }, ...SKINS],
+    shown = look ?? worn(c.id),
+    skin = SKINS.find((s) => s.id === shown),
+    shut = (s) => s.id && !TESTING && !skinOpen(s, save, c.id);
+  const roster = CHARS.map(
+    (x) =>
+      `<button data-id="${x.id}" class="${unlocked(x) ? '' : 'locked'}" aria-pressed="${x === c}" aria-label="${x.n}"><img src="${portrait(x.id)}" alt=""></button>`,
+  ).join('');
+  const looks = skins
+    .map(
+      (s) =>
+        `<button data-skin="${s.id}" class="${shut(s) ? 'locked' : ''}" aria-pressed="${s.id === shown}" aria-label="${s.n}"><img src="${PORTRAIT[skinKey(c.id, s.id)]}" alt=""></button>`,
+    )
+    .join('');
+  const note =
+    skin && shut(skin)
+      ? `<b>${skin.n}</b> ${skinTask(skin, c.n)} (${skinProgress(skin, save, c.id)}/${skin.target})`
+      : `<b>${skin?.n ?? 'Original'}</b>`;
+  const about = ok
+    ? `<p><b>${WEAPONS[c.weapon].n}</b> ${WEAPONS[c.weapon].d} ${c.d}</p>`
+    : `<p class="shut">Bloqueada: ${c.need[2]} (${Math.min(save[c.need[0]], c.need[1])}/${c.need[1]})</p>`;
+  const top = $('screen').classList.contains('cast') ? $('screen').scrollTop : 0;
   screen(
-    head('Quem vai ler as cartas?') +
-      CHARS.map((c) => {
-        const ok = unlocked(c);
-        return `<button class="pick" data-id="${c.id}" ${ok ? '' : 'disabled'}><img src="${portrait(c.id)}" alt="" style="${ok ? '' : 'filter:brightness(0)'}"><span><b>${c.n} · ${c.role}</b><small><b class="weapon">${WEAPONS[c.weapon].n}</b>${ok ? `${WEAPONS[c.weapon].d} ${c.d}` : `Bloqueada: ${c.need[2]} (${Math.min(save[c.need[0]], c.need[1])}/${c.need[1]})`}</small></span></button>${ok ? wardrobe(c) : ''}`;
-      }).join(''),
+    `${head('Quem vai ler as cartas?')}
+    <div class="stage ${ok ? '' : 'locked'}"><img src="${PORTRAIT[skinKey(c.id, ok ? shown : '')]}" alt=""><h3>${c.n} · ${c.role}</h3>${about}</div>
+    <div class="roster">${roster}</div>
+    ${ok ? `<div class="wardrobe">${looks}<p>${note}</p></div>` : ''}
+    <button class="main" data-a="go" ${ok ? '' : 'disabled'}>Jogar</button>`,
+    'cast',
   );
-  on('[data-skin]', (b) => pickSkin(b.dataset.char, b.dataset.skin));
-  on('[data-id]', (b) => {
-    save.char = b.dataset.id;
+  $('screen').scrollTop = top;
+  on('[data-id]', (b) => chooseChar(b.dataset.id));
+  on('[data-skin]', (b) => {
+    const id = b.dataset.skin,
+      next = SKINS.find((s) => s.id === id);
+    if (next && shut(next)) return chooseChar(c.id, id);
+    save.skin[c.id] = id;
+    persist();
+    chooseChar(c.id);
+  });
+  on('[data-a]', () => {
+    save.char = c.id;
     persist();
     chooseEnt();
   });
   on('[data-back]', chooseDestination);
-}
-// Os visuais de uma cartomante, em quadradinhos logo abaixo dela.
-function wardrobe(c) {
-  const looks = [{ id: '', n: 'Original' }, ...SKINS];
-  const items = looks
-    .map((s) => {
-      const open = !s.id || TESTING || skinOpen(s, save, c.id);
-      return `<button data-char="${c.id}" data-skin="${s.id}" class="${open ? '' : 'locked'}" aria-pressed="${s.id === worn(c.id)}" aria-label="${s.n}"><img src="${PORTRAIT[skinKey(c.id, s.id)]}" alt=""></button>`;
-    })
-    .join('');
-  const name = SKINS.find((s) => s.id === worn(c.id))?.n ?? 'Original';
-  return `<div class="wardrobe" data-row="${c.id}">${items}<p>${name}</p></div>`;
-}
-function pickSkin(char, id) {
-  const row = $('screen').querySelector(`[data-row="${char}"]`),
-    skin = SKINS.find((s) => s.id === id),
-    note = row.querySelector('p');
-  // Trancada: diz o que falta, sem mudar o que está vestido.
-  if (skin && !TESTING && !skinOpen(skin, save, char)) {
-    const ch = CHARS.find((c) => c.id === char);
-    note.innerHTML = `<b>${skin.n}</b>: ${skinTask(skin, ch.n)} (${skinProgress(skin, save, char)}/${skin.target})`;
-    return;
-  }
-  save.skin[char] = id;
-  persist();
-  note.textContent = skin?.n ?? 'Original';
-  for (const b of row.querySelectorAll('button'))
-    b.setAttribute('aria-pressed', b.dataset.skin === id);
-  $('screen').querySelector(`[data-id="${char}"] img`).src = portrait(char);
 }
 function chooseEnt() {
   screen(
@@ -2368,7 +2375,7 @@ function chooseEnt() {
     startRun();
     window.arcanaAd?.('start', 'start-game');
   });
-  on('[data-back]', chooseChar);
+  on('[data-back]', () => chooseChar());
 }
 const ALTAR_ICON = { vigor: 'heart', poder: 'eye', sorte: 'dice', ima: 'magnet' };
 function altar() {

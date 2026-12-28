@@ -30,6 +30,7 @@ async function play(page, map = '1') {
 async function startRun(page, map) {
   await play(page, map);
   await page.locator('[data-id=celeste]').tap();
+  await page.locator('[data-a=go]').tap();
   await page.locator('[data-id=mare]').tap();
   await expect(page.locator('#screen')).toBeHidden();
   await page.getByRole('button', { name: 'Pular tutorial' }).tap();
@@ -127,6 +128,7 @@ test('sem WebGL, mostra um aviso em vez de tela preta', async ({ page }) => {
 test('o tutorial avança conforme o jogador aprende', async ({ page }) => {
   await play(page);
   await page.locator('[data-id=celeste]').tap();
+  await page.locator('[data-a=go]').tap();
   await page.locator('[data-id=mare]').tap();
   const coach = page.locator('#coach');
   await expect(coach).toContainText('Ande');
@@ -273,6 +275,7 @@ test('a música começa no primeiro toque', async ({ page }) => {
 test('bênçãos começam trancadas e a vitória libera uma', async ({ page }) => {
   await play(page);
   await page.locator('[data-id=celeste]').tap();
+  await page.locator('[data-a=go]').tap();
   await expect(page.locator('[data-id=trovao]')).toBeDisabled();
   await page.locator('[data-id=mare]').tap();
   await page.evaluate(() => window.arcana.endRun(true));
@@ -290,6 +293,7 @@ test('cada personagem ataca de um jeito e causa dano', async ({ page }) => {
     await page.reload();
     await play(page);
     await page.locator(`[data-id=${id}]`).tap();
+    await page.locator('[data-a=go]').tap();
     await page.locator('[data-id=mare]').tap();
     const kills = await page.evaluate(() => {
       const game = window.arcana;
@@ -500,6 +504,7 @@ test('no celular, a tela de morte sempre mostra como sair da partida', async ({ 
   await page.locator('[data-a=play]').tap();
   await page.locator('[data-map="1"]').tap();
   await page.locator('[data-id=celeste]').tap();
+  await page.locator('[data-a=go]').tap();
   await page.locator('[data-id=mare]').tap();
   await page.evaluate(() => {
     const game = window.arcana;
@@ -527,6 +532,7 @@ test('se algo falhar ao encerrar, a partida termina e o erro aparece', async ({ 
   await page.locator('[data-a=play]').click();
   await page.locator('[data-map="1"]').click();
   await page.locator('[data-id=celeste]').click();
+  await page.locator('[data-a=go]').click();
   await page.locator('[data-id=mare]').click();
   await page.evaluate(() => {
     // ranking corrompido de propósito
@@ -547,6 +553,7 @@ test('dois dados do Nico ainda acertam o alvo', async ({ page }) => {
   await page.locator('[data-a=play]').click();
   await page.locator('[data-map="1"]').click();
   await page.locator('[data-id=nico]').click();
+  await page.locator('[data-a=go]').click();
   await page.locator('[data-id=mare]').click();
   const damaged = await page.evaluate(() => {
     const game = window.arcana;

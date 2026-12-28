@@ -11,7 +11,7 @@ export const PORTRAIT = {};
 export const PET_PORTRAIT = {};
 {
   const r = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-  r.setSize(160, 190);
+  r.setSize(320, 380);
   const sc = new THREE.Scene();
   sc.add(new THREE.HemisphereLight('#fff', '#4a3a70', 2.4));
   const d = new THREE.DirectionalLight('#fff', 1.2);
