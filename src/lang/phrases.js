@@ -207,11 +207,11 @@ export default [
     'Órbita más amplia y golpes más rápidos',
   ],
   ['+1 carta girando', '+1 orbiting card', '+1 carta girando'],
-  ['Clara, mascotes e o caldeirão', 'Clara, pets and the cauldron', 'Clara, mascotas y el caldero'],
+  ['Luzia, mascotes e o caldeirão', 'Luzia, pets and the cauldron', 'Luzia, mascotas y el caldero'],
   [
-    'Personagem nova: Clara, a Devota, que reza e faz a luz descer sobre os espíritos',
-    'New character: Clara, the Devotee, who prays and brings light down on the spirits',
-    'Personaje nueva: Clara, la Devota, que reza y hace bajar la luz sobre los espíritus',
+    'Personagem nova: Luzia, a Devota, que reza e faz a luz descer sobre os espíritos',
+    'New character: Luzia, the Devotee, who prays and brings light down on the spirits',
+    'Personaje nueva: Luzia, la Devota, que reza y hace bajar la luz sobre los espíritus',
   ],
   [
     'Golpes com mais peso: tremor, vibração, faíscas e o chão rachando com som',
@@ -228,7 +228,7 @@ export default [
     'A new look for screens and buttons',
     'Pantallas y botones con aspecto nuevo',
   ],
-  ['Clara', 'Clara', 'Clara'],
+  ['Luzia', 'Luzia', 'Luzia'],
   ['A Devota', 'The Devotee', 'La Devota'],
   [
     'A fé sustenta: recupera vida devagar.',

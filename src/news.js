@@ -2,9 +2,9 @@
 export const NEWS = [
   {
     version: '1.8',
-    title: 'Clara, mascotes e o caldeirão',
+    title: 'Luzia, mascotes e o caldeirão',
     items: [
-      'Personagem nova: Clara, a Devota, que reza e faz a luz descer sobre os espíritos',
+      'Personagem nova: Luzia, a Devota, que reza e faz a luz descer sobre os espíritos',
       'Golpes com mais peso: tremor, vibração, faíscas e o chão rachando com som',
       'O banho agora é no caldeirão, e cada erva e cristal tem o seu desenho',
       'Telas e botões com visual novo',

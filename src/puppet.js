@@ -381,7 +381,7 @@ const SHOWS = {
     };
   },
 
-  // Clara reza: junta as mãos, ergue ao céu e a luz desce em volta dela.
+  // Luzia reza: junta as mãos, ergue ao céu e a luz desce em volta dela.
   prece(hero, stage) {
     const lights = Array.from({ length: 14 }, () =>
       piece('mote', 0.05, stage.material, (v) => v.box(-1, -1, -1, 2, 2, 2, '#fff0b8')),

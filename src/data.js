@@ -151,9 +151,9 @@ export const CHARS = [
     need: ['helped', 10, 'Ajude 10 almas'],
   },
   {
-    id: 'clara',
+    id: 'luzia',
     weapon: 'prece',
-    n: 'Clara',
+    n: 'Luzia',
     role: 'A Devota',
     d: 'A fé sustenta: recupera vida devagar.',
     hat: '#f6f1e6',

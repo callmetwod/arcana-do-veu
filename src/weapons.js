@@ -193,7 +193,7 @@ export function createArsenal(game) {
     return true;
   }
 
-  // Clara: a oração chama a luz sobre os espíritos, o chefe primeiro.
+  // Luzia: a oração chama a luz sobre os espíritos, o chefe primeiro.
   function pray(spec, p) {
     const near = game
       .enemies()
