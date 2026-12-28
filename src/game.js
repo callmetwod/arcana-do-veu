@@ -2327,15 +2327,16 @@ function chooseChar(picked = save.char, look = null) {
     skin && shut(skin)
       ? `<b>${skin.n}</b> ${skinTask(skin, c.n)} (${skinProgress(skin, save, c.id)}/${skin.target})`
       : `<b>${skin?.n ?? 'Original'}</b>`;
+  // A arma num bloco, o jeito da cartomante em outro: um assunto de cada vez.
   const about = ok
-    ? `<p><b>${WEAPONS[c.weapon].n}</b> ${WEAPONS[c.weapon].d} ${c.d}</p>`
+    ? `<p class="weapon-info"><b>${WEAPONS[c.weapon].n}</b><span>${WEAPONS[c.weapon].d}</span></p><p class="trait">${c.d}</p>`
     : `<p class="shut">Bloqueada: ${c.need[2]} (${Math.min(save[c.need[0]], c.need[1])}/${c.need[1]})</p>`;
   const top = $('screen').classList.contains('cast') ? $('screen').scrollTop : 0;
   screen(
     `${head('Quem vai ler as cartas?')}
     <div class="stage ${ok ? '' : 'locked'}"><img src="${PORTRAIT[skinKey(c.id, ok ? shown : '')]}" alt=""><h3>${c.n} · ${c.role}</h3>${about}</div>
-    <div class="roster">${roster}</div>
-    ${ok ? `<div class="wardrobe">${looks}<p>${note}</p></div>` : ''}
+    <div class="roster"><h4>Cartomantes</h4>${roster}</div>
+    ${ok ? `<div class="wardrobe"><h4>Visuais</h4>${looks}<p>${note}</p></div>` : ''}
     <button class="main" data-a="go" ${ok ? '' : 'disabled'}>Jogar</button>`,
     'cast',
   );

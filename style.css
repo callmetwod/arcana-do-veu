@@ -2300,6 +2300,93 @@ nav button.tile {
 #screen.cast > .main:disabled {
   opacity: 0.45;
 }
+/* Respiro: cada bloco separado do outro. */
+#screen.cast {
+  gap: 0;
+}
+#screen.cast .stage {
+  gap: 0;
+  margin-top: 14px;
+}
+.stage > img {
+  height: clamp(100px, 18vh, 200px);
+  margin-bottom: 10px;
+}
+.stage p {
+  min-height: 0;
+  line-height: 1.5;
+}
+.stage .weapon-info {
+  margin-top: 14px;
+}
+.stage .weapon-info b {
+  margin-bottom: 2px;
+}
+.stage .weapon-info span {
+  display: block;
+}
+.stage .trait,
+.stage .shut {
+  margin-top: 10px;
+}
+.roster h4,
+.wardrobe h4 {
+  grid-column: 1 / -1;
+  margin: 0 0 6px;
+  color: var(--mist);
+  font:
+    400 14px Jost,
+    sans-serif;
+  text-align: center;
+}
+#screen.cast .roster {
+  margin-top: 24px;
+}
+#screen.cast .wardrobe {
+  margin-top: 18px;
+  padding-top: 16px;
+}
+#screen.cast .wardrobe p {
+  margin-top: 6px;
+  margin-bottom: 14px;
+  min-height: 2.9em;
+}
+#screen.cast > .main {
+  margin-top: auto;
+}
+@media (max-height: 700px) {
+  .stage > img {
+    height: 76px;
+    margin-bottom: 4px;
+  }
+  .roster h4,
+  .wardrobe h4 {
+    display: none;
+  }
+  .stage p {
+    line-height: 1.3;
+  }
+  #screen.cast .stage .weapon-info,
+  #screen.cast .stage .trait {
+    margin-top: 8px;
+  }
+  .roster button {
+    height: 52px;
+  }
+  .wardrobe button {
+    height: 58px;
+  }
+  #screen.cast .stage {
+    margin-top: 4px;
+  }
+  #screen.cast .roster {
+    margin-top: 18px;
+  }
+  #screen.cast .wardrobe {
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+}
 /* Tela baixa (deitado): o palco encolhe para o botão caber. */
 @media (max-height: 520px) {
   .stage > img {

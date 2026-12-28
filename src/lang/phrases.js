@@ -1683,4 +1683,6 @@ export default [
     'Spirits no longer vanish when the boss arrives',
     'Los espíritus ya no desaparecen cuando llega el jefe',
   ],
+  ['Cartomantes', 'Card readers', 'Cartomantes'],
+  ['Visuais', 'Looks', 'Aspectos'],
 ];

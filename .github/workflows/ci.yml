@@ -24,6 +24,8 @@ jobs:
       - run: npm test
       - run: npm run test:e2e
       - run: npm run build
+      # Pacote do Y8 num endereço fixo, sempre igual ao jogo publicado.
+      - run: npm run build:y8 && mkdir -p dist/downloads && cp arcana-y8.zip dist/downloads/
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
