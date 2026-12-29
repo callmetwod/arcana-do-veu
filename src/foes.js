@@ -153,6 +153,7 @@ export const TYPES = {
     sp: 1.1,
     g: MODEL.imperador,
     size: 1.4,
+    tough: 1.15,
   },
   eremita: {
     boss: 'O Eremita Perdido',
@@ -160,6 +161,7 @@ export const TYPES = {
     sp: 1.3,
     g: MODEL.eremita,
     size: 1.45,
+    tough: 1.1,
   },
   torre: {
     boss: 'A Torre em Ruína',
@@ -323,6 +325,7 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pu
         const angle = (Math.floor(rand(0, 4)) * Math.PI) / 2;
         cast('march', { x: p.x, z: p.z, angle });
         cast('march', { x: p.x, z: p.z, angle: angle + Math.PI / 2, warn: low ? 2 : 2.8 });
+        if (low) cast('march', { x: p.x, z: p.z, angle: angle + Math.PI, warn: 3.4 });
         return 4.6;
       }
       charge(e, '#d9b98a');
@@ -334,11 +337,12 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pu
       const p = player();
       const low = e.hp < e.max / 2;
       if (e.n % 3 === 0) {
-        cast('lantern', { speed: low ? 1.5 : 1.15 });
-        return 5.6;
+        cast('lantern', { speed: low ? 1.8 : 1.45, half: 0.5, dmg: 19 });
+        around(q, 'brasa', low ? 4 : 2);
+        return 5.2;
       }
       if (e.n % 3 === 1) {
-        cast('refuge', { x: p.x, z: p.z, lights: low ? 2 : 3, warn: low ? 2 : 2.4 });
+        cast('refuge', { x: p.x, z: p.z, lights: low ? 2 : 3, warn: low ? 2 : 2.4, dmg: 30 });
         return 3.6;
       }
       const a = rand(0, 6.283);
@@ -355,16 +359,17 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pu
       const low = e.hp < e.max / 2;
       if (e.n % 3 === 0) {
         for (let i = 0; i < (low ? 3 : 1); i++)
-          cast('slab', { angle: aim + (low ? (i - 1) * 1.1 : 0), warn: 1.3 });
-        return 3.6;
+          cast('slab', { angle: aim + (low ? (i - 1) * 1.1 : 0), warn: 1.1 });
+        cast('wave', { warn: 2, speed: 4.6 });
+        return 3.4;
       }
       if (e.n % 3 === 1) {
-        cast('wave', {});
-        cast('wave', { warn: low ? 1.6 : 2 });
-        return 4.4;
+        cast('wave', { speed: 5 });
+        cast('wave', { warn: low ? 1.4 : 1.7, speed: 5 });
+        return 3.6;
       }
-      cast('beams', { count: low ? 5 : 4, speed: 0.55, time: 3.2, color: '#ff5a1f' });
-      return 5;
+      cast('beams', { count: low ? 5 : 4, speed: 0.7, time: 3.4, color: '#ff5a1f' });
+      return 4.6;
     },
     // A Vaidade se multiplica: o que cai em você cai também no reflexo, do outro lado dela.
     vaidade(e) {

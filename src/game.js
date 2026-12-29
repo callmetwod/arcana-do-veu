@@ -205,6 +205,7 @@ const finals = createFinals({
   ring,
   quake: (...args) => quake(...args),
   dark: setDark,
+  say: (text, ms) => toast(text, ms),
 });
 const think = createFoes({
   cast: (...args) => finals.cast(...args),

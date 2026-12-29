@@ -5,7 +5,18 @@ import * as THREE from 'three';
 const TURN = Math.PI * 2;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-export function createFinals({ scene, geos, material, player, hurt, boss, ring, quake, dark }) {
+export function createFinals({
+  scene,
+  geos,
+  material,
+  player,
+  hurt,
+  boss,
+  ring,
+  quake,
+  dark,
+  say,
+}) {
   let list = [];
   let night = 0;
   const flat = (color, opacity) =>
@@ -22,6 +33,7 @@ export function createFinals({ scene, geos, material, player, hurt, boss, ring, 
     return m;
   };
   const disc = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
+  const column = new THREE.CylinderGeometry(1, 1, 1, 20, 1, true).translate(0, 0.5, 0);
   const push = (act) => {
     list.push(act);
     return act;
@@ -215,7 +227,7 @@ export function createFinals({ scene, geos, material, player, hurt, boss, ring, 
 
   Object.assign(make, {
     // Quatro muralhas sobem e apertam: quem está dentro fica dentro.
-    walls({ x, z, from = 6.5, to = 3.2, warn = 1, time = 4.6, dmg = 12 }) {
+    walls({ x, z, from = 6.5, to = 3.4, warn = 1, time = 4.6, dmg = 7 }) {
       const owner = boss();
       const n = 11;
       const meshes = Array.from({ length: n * 4 }, () => cube('stone', 1));
@@ -332,16 +344,24 @@ export function createFinals({ scene, geos, material, player, hurt, boss, ring, 
         m.position.set(x + Math.sin(a) * 3.4, 0.2, z + Math.cos(a) * 3.4);
         return m;
       });
+      // Uma coluna de luz em cada abrigo, para se ver de longe para onde correr.
+      const pillars = spots.map((s) => {
+        const m = add(new THREE.Mesh(column, flat('#fff3c4', 0.22)));
+        m.position.copy(s.position);
+        return m;
+      });
+      say('O breu vai cair: corra para uma luz!', warn * 1000);
       let age = 0;
       let struck = false;
       const act = {
-        meshes: spots,
+        meshes: [...spots, ...pillars],
         dark: 0,
         update(dt) {
           age += dt;
           act.dark = 0.9 * Math.min(1, age / 0.5, Math.max(0, warn + 0.6 - age) / 0.4);
           const k = Math.min(1, age / warn);
           spots.forEach((m) => m.scale.setScalar(r * (1.25 - k * 0.25)));
+          pillars.forEach((m) => m.scale.set(r * 0.8, 5 + Math.sin(age * 12) * 0.4, r * 0.8));
           if (!struck && age >= warn) {
             struck = true;
             const p = player();

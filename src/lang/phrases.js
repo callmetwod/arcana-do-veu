@@ -1113,6 +1113,11 @@ export default [
   ['Chefe em {0}', 'Boss in {0}', 'Jefe en {0}'],
   ['{0} em {1}', '{0} in {1}', '{0} en {1}'],
   [
+    'O breu vai cair: corra para uma luz!',
+    'Darkness is falling: run to a light!',
+    '¡Cae la oscuridad: corre hacia una luz!',
+  ],
+  [
     'As sombras estão te puxando!',
     'The shadows are pulling you!',
     '¡Las sombras te están arrastrando!',

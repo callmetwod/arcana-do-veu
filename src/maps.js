@@ -154,7 +154,7 @@ export const MAPS = [
   },
   {
     name: 'Ruínas da Torre',
-    bosses: ['imperador', 'eremita', 'torre'],
+    bosses: ['torre', 'eremita', 'imperador'],
     // Horda maior e mais frágil: é aqui que o poder aparece.
     horde: { crowd: 2.3, swarm: 1.8, hp: 0.45, pace: 1.45, bite: 0.6 },
     base: 'guarda',
