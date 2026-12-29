@@ -1148,6 +1148,16 @@ export default [
     'Los Celos te ataron: ¡no te alejes!',
   ],
   [
+    'Nem demais, nem de menos: troque de lado!',
+    'Neither too much nor too little: switch sides!',
+    'Ni demasiado ni muy poco: ¡cambia de lado!',
+  ],
+  [
+    'Cada gole pesa: no terceiro, você estoura!',
+    'Every sip weighs: the third one bursts you!',
+    'Cada trago pesa: ¡con el tercero estallas!',
+  ],
+  [
     'Vai transbordar: suba nas ilhas!',
     'It is about to overflow: get on the islands!',
     '¡Va a desbordar: súbete a las islas!',

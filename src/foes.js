@@ -418,12 +418,11 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pu
         return 8.4;
       }
       if (e.n % 3 === 1) {
-        cast('wave', { key: 'drop', speed: 4.6 });
-        cast('wave', { key: 'drop', warn: low ? 1.5 : 1.9, speed: 4.6 });
-        return 4;
+        cast('measure', { x: p.x, z: p.z, limit: low ? 1.6 : 1.9 });
+        return 9.4;
       }
-      cast('beams', { count: low ? 3 : 2, width: 1.4, speed: 0.75, time: 3.4, color: '#c04bd9' });
-      return 5;
+      cast('feast', { x: p.x, z: p.z, count: low ? 18 : 14, chase: low ? 1.55 : 1.25 });
+      return 7.2;
     },
     // A Miragem some, reaparece e deixa falsas imagens estourando.
     miragem(e) {

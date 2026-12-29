@@ -461,11 +461,11 @@ export function createFinals({
       };
     },
     // O tremor da queda se abre em roda: passe pela brecha.
-    wave({ warn = 0.7, speed = 4.2, max = 11, dmg = 18, gaps = 2, key = 'rubble' }) {
+    wave({ warn = 0.7, speed = 4.2, max = 11, dmg = 18, gaps = 2 }) {
       const owner = boss();
       const q = { x: owner.m.position.x, z: owner.m.position.z };
       const n = 44;
-      const meshes = Array.from({ length: n }, () => cube(key, 1));
+      const meshes = Array.from({ length: n }, () => cube('rubble', 1));
       const turn = Math.random() * TURN;
       const open = (a) =>
         Array.from({ length: gaps }, (_, i) => turn + (i / gaps) * TURN).some(
@@ -680,6 +680,130 @@ export function createFinals({
           }
           if (live && !safe && Math.abs(p.x - x) < half && Math.abs(p.z - z) < half) hurt(dmg);
           return age < warn + time && owner.hp > 0;
+        },
+      };
+    },
+  });
+
+  Object.assign(make, {
+    // Nem demais, nem de menos: o chão se divide em dois vinhos e a divisa anda. Quem fica demais
+    // de um lado enche a medida e transborda.
+    measure({ x, z, half = 9, warn = 1.4, time = 7.5, limit = 1.9, sway = 3, dmg = 14 }) {
+      const owner = boss();
+      const tints = ['#c02a5a', '#2a9ec0'];
+      const sides = tints.map((c) => add(new THREE.Mesh(tile, flat(c, 0.1))));
+      const seam = add(new THREE.Mesh(tile, flat('#fff3c4', 0.8)));
+      const cup = add(new THREE.Mesh(disc, flat(tints[0], 0.75)));
+      const rim = add(
+        new THREE.Mesh(
+          new THREE.RingGeometry(0.93, 1, 40).rotateX(-Math.PI / 2),
+          flat('#fff3c4', 0.9),
+        ),
+      );
+      say('Nem demais, nem de menos: troque de lado!', 2600);
+      let age = 0;
+      let level = 0;
+      return {
+        meshes: [...sides, seam, cup, rim],
+        update(dt) {
+          age += dt;
+          const live = age > warn;
+          const cut = x + (live ? Math.sin((age - warn) * 1.1) * sway : 0);
+          const width = [cut - (x - half), x + half - cut];
+          sides.forEach((m, i) => {
+            m.position.set(i ? cut + width[1] / 2 : cut - width[0] / 2, 0.1 + i * 0.005, z);
+            m.scale.set(width[i], 1, half * 2);
+            m.material.opacity = live ? 0.46 : 0.18 + Math.sin(age * 14) * 0.08;
+          });
+          seam.position.set(cut, 0.16, z);
+          seam.scale.set(0.16, 1, half * 2);
+          const p = player();
+          const side = p.x < cut ? -1 : 1;
+          if (live) level = Math.max(-1, Math.min(1, level + (side * dt) / limit));
+          const full = Math.abs(level);
+          cup.position.set(p.x, 0.24, p.z);
+          rim.position.set(p.x, 0.26, p.z);
+          rim.scale.setScalar(1.5);
+          cup.scale.setScalar(Math.max(0.01, full * 1.4));
+          cup.material.color.set(tints[level < 0 ? 0 : 1]);
+          cup.material.opacity = full > 0.75 && Math.sin(age * 30) > 0 ? 1 : 0.7;
+          if (live && full >= 1 && side === Math.sign(level)) hurt(dmg);
+          return age < warn + time && owner.hp > 0;
+        },
+      };
+    },
+    // O banquete: taças que vão atrás de você. No terceiro gole, estoura; o que sobrar derrama.
+    feast({ x, z, count = 14, time = 5.5, chase = 1.25, sip = 32, spill = 18 }) {
+      const owner = boss();
+      const goblets = Array.from({ length: count }, (_, i) => {
+        const m = cube('goblet', 1.15);
+        const a = (i / count) * TURN + Math.random() * 0.4;
+        const d = 2.8 + (i % 3) * 1.6;
+        m.position.set(x + Math.sin(a) * d, 0, z + Math.cos(a) * d);
+        return m;
+      });
+      const puddles = goblets.map(() => {
+        const m = add(new THREE.Mesh(disc, flat('#c04bd9', 0.3)));
+        m.visible = false;
+        return m;
+      });
+      const sips = Array.from({ length: 3 }, () => cube('drop', 0.9));
+      say('Cada gole pesa: no terceiro, você estoura!', 2600);
+      let age = 0;
+      let drunk = 0;
+      let spilled = false;
+      return {
+        meshes: [...goblets, ...puddles, ...sips],
+        update(dt) {
+          age += dt;
+          const p = player();
+          for (const m of goblets) {
+            if (!m.userData.gone && age < time) {
+              const dx = p.x - m.position.x,
+                dz = p.z - m.position.z;
+              const d = Math.hypot(dx, dz) || 1;
+              if (age > 0.9) {
+                m.position.x += (dx / d) * chase * dt;
+                m.position.z += (dz / d) * chase * dt;
+              }
+              m.position.y = Math.abs(Math.sin(age * 5 + d)) * 0.3;
+              m.rotation.y += dt * 2;
+              if (age > 0.9 && d < 0.65) {
+                m.userData.gone = true;
+                m.visible = false;
+                ring('#f0b0ff', p.x, p.z, 0.4, 1.6, 0.35);
+                if (++drunk === 3) {
+                  drunk = 0;
+                  quake('excesso', p.x, p.z, 2.5);
+                  hurt(sip);
+                }
+              }
+            }
+          }
+          sips.forEach((m, i) => {
+            const a = age * 3 + (i / 3) * TURN;
+            m.visible = i < drunk;
+            m.position.set(p.x + Math.sin(a) * 0.9, 1.5, p.z + Math.cos(a) * 0.9);
+          });
+          // As que sobraram tombam: cada uma vira uma poça que estoura.
+          if (age >= time) {
+            goblets.forEach((m, i) => {
+              if (m.userData.gone) return;
+              m.rotation.z = Math.min(1.5, (age - time) * 4);
+              puddles[i].visible = true;
+              puddles[i].position.set(m.position.x, 0.14, m.position.z);
+              puddles[i].scale.setScalar(1.35);
+              puddles[i].material.opacity = age < time + 0.8 ? 0.35 : 0.85;
+              if (age >= time + 0.8 && Math.hypot(p.x - m.position.x, p.z - m.position.z) < 1.35)
+                hurt(spill);
+            });
+            if (!spilled && age >= time + 0.8) {
+              spilled = true;
+              for (const m of goblets)
+                if (!m.userData.gone) quake('excesso', m.position.x, m.position.z, 0.9);
+            }
+          }
+          return age < time + 1.2 && owner.hp > 0;
         },
       };
     },
