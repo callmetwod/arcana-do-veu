@@ -1257,7 +1257,18 @@ const BOSSES = {
       ),
     );
     const lid = part('sol-lid', 0.14, (v) => v.c(11, 0, 3, 1, '#14060e'), mat);
-    disc.add(at(eye, 0, 1.15, 0.6), at(lid, 0, 1.9, 0.74), gaze);
+    // O olho fechado: a linha da pálpebra e os cílios.
+    const closed = part(
+      'sol-closed',
+      0.14,
+      (v) => {
+        v.c(9, 0, 1, 1, '#ffb13d');
+        for (const x of [-3, -1, 1, 3]) v.c(1, -2, 2, 1, '#ffb13d', x);
+      },
+      glow,
+    );
+    closed.visible = false;
+    disc.add(at(eye, 0, 1.15, 0.6), at(closed, 0, 1.4, 0.6), at(lid, 0, 1.9, 0.74), gaze);
     const ring = (key, n, r, color, size) =>
       group(
         ...Array.from({ length: n }, (_, i) => {
@@ -1288,7 +1299,12 @@ const BOSSES = {
       outer.rotation.z = -turn * 0.7;
       outer.scale.setScalar(angry ? 1.15 + sin(time * 16) * 0.05 : 1);
       lid.position.y = angry ? 2.1 : 1.85 + (sin(time * 0.9) > 0.96 ? -0.6 : 0);
-      eye.scale.setScalar(angry ? 1.2 : 1);
+      // Durante o golpe do olhar, quem manda no olho é o golpe (root.shut).
+      const shut = root.shut === true;
+      closed.visible = shut;
+      eye.visible = !shut;
+      lid.visible = root.shut === undefined;
+      eye.scale.setScalar(root.shut === false ? 1.45 : angry ? 1.2 : 1);
       embers.spin(time, angry ? 3 : 0.8, angry ? 2.8 : 2.3, 0.6, 0.5);
       gaze.look(time, angry, 4.4);
     };

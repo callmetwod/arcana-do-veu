@@ -4,7 +4,7 @@ export const NEWS = [
     version: '1.18',
     title: 'O deserto de verdade',
     items: [
-      'A Miragem abre areia movediça e some, deixando pegadas',
+      'A Miragem abre areia movediça e some, deixando um rastro',
       'A Balança entorta o chão, solta os pratos e a espada',
       'O Sol Negro queima fora das sombras e vigia quem se mexe',
       'O Excesso estoura muito maior',

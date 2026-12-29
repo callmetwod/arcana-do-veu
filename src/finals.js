@@ -861,27 +861,27 @@ export function createFinals({
         },
       };
     },
-    // Ela some. Só as pegadas mostram por onde vem, até o bote.
+    // Ela some. Só o rastro mostra por onde vem, até o bote.
     stalk({ time = 2.8, speed = 3.2, pounce = 0.8, r = 2.3, dmg = 26 }) {
       const owner = boss();
       const at = { x: owner.m.position.x, z: owner.m.position.z };
-      const prints = Array.from({ length: 14 }, () => {
-        // Acesas na cor dos olhos dela, para se verem na areia.
-        const m = add(new THREE.Mesh(disc, flat('#35e0ff', 0.85)));
-        m.scale.set(0.28, 1, 0.45);
+      // Um risco aceso na areia, na cor dos olhos dela, que afina para trás.
+      const paint = flat('#35e0ff', 0.9);
+      const trail = Array.from({ length: 48 }, () => {
+        const m = add(new THREE.Mesh(disc, paint));
         m.visible = false;
         return m;
       });
       const mark = add(new THREE.Mesh(disc, flat('#ff7a3d', 0.4)));
       mark.visible = false;
-      say('A Miragem sumiu: siga as pegadas!', 2200);
+      say('A Miragem sumiu: siga o rastro!', 2200);
       let age = 0;
       let next = 0;
       let step = 0;
       let spot = null;
       let done = false;
       return {
-        meshes: [...prints, mark],
+        meshes: [...trail, mark],
         update(dt) {
           age += dt;
           const p = player();
@@ -892,16 +892,10 @@ export function createFinals({
             at.x += ((p.x - at.x) / d) * go;
             at.z += ((p.z - at.z) / d) * go;
             if (age >= next) {
-              next = age + 0.22;
-              const m = prints[step % prints.length];
-              const side = step++ % 2 ? 0.35 : -0.35;
+              next = age + 0.06;
+              const m = trail[step++ % trail.length];
               m.visible = true;
-              m.position.set(
-                at.x + ((p.z - at.z) / d) * side,
-                0.17,
-                at.z - ((p.x - at.x) / d) * side,
-              );
-              m.rotation.y = Math.atan2(p.x - at.x, p.z - at.z);
+              m.position.set(at.x, 0.17, at.z);
             }
           } else if (!done) {
             owner.m.visible = false;
@@ -921,6 +915,10 @@ export function createFinals({
               if (Math.hypot(p.x - spot.x, p.z - spot.z) < r) hurt(dmg);
             }
           }
+          trail.forEach((m, i) => {
+            const old = (step - 1 - i + trail.length * 2) % trail.length;
+            m.scale.setScalar(0.34 * (1 - (old / trail.length) * 0.75));
+          });
           return age < time + pounce + 0.3 && owner.hp > 0;
         },
       };
@@ -1060,13 +1058,12 @@ export function createFinals({
       const floor = add(new THREE.Mesh(tile, flat('#ffd23f', 0.1)));
       floor.position.set(x, 0.1, z);
       floor.scale.setScalar(half * 2);
-      const eye = cube('eye', 2.4);
       say('Quando o olho abrir, PARE!', warn * 1000 + 600);
       const cycle = warn + watch + 0.7;
       let age = 0;
       let last = null;
       return {
-        meshes: [floor, eye],
+        meshes: [floor],
         update(dt) {
           age += dt;
           const t = age % cycle;
@@ -1074,15 +1071,16 @@ export function createFinals({
           const blink = t < warn && Math.sin(t * t * 22) > 0;
           floor.material.color.set(open ? '#d81f3a' : '#ffd23f');
           floor.material.opacity = open ? 0.55 : blink ? 0.3 : 0.06;
-          const q = owner.m.position;
-          eye.position.set(q.x, 5.2, q.z);
-          eye.scale.set(2.4, 2.4 * (open ? 1 : 0.15 + Math.min(0.4, t / warn / 2)), 2.4);
+          // O olho do próprio Sol: fechado no aviso e no descanso, escancarado no golpe.
+          owner.m.body.shut = !open;
           const p = player();
           // Um instante de tolerância para soltar o controle.
           if (open && t > warn + 0.2 && last && Math.hypot(p.x - last.x, p.z - last.z) > 0.8 * dt)
             hurt(dmg);
           last = { x: p.x, z: p.z };
-          return age < cycle * times && owner.hp > 0;
+          const going = age < cycle * times && owner.hp > 0;
+          if (!going) delete owner.m.body.shut;
+          return going;
         },
       };
     },

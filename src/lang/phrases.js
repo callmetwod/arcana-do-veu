@@ -173,9 +173,9 @@ export default [
   ],
   ['O deserto de verdade', 'The true desert', 'El desierto de verdad'],
   [
-    'A Miragem abre areia movediça e some, deixando pegadas',
-    'The Mirage opens quicksand and vanishes, leaving footprints',
-    'El Espejismo abre arenas movedizas y desaparece dejando huellas',
+    'A Miragem abre areia movediça e some, deixando um rastro',
+    'The Mirage opens quicksand and vanishes, leaving a trail',
+    'El Espejismo abre arenas movedizas y desaparece dejando un rastro',
   ],
   [
     'A Balança entorta o chão, solta os pratos e a espada',
@@ -1184,9 +1184,9 @@ export default [
     'Arenas movedizas: ¡camina en contra!',
   ],
   [
-    'A Miragem sumiu: siga as pegadas!',
-    'The Mirage is gone: follow the footprints!',
-    'El Espejismo desapareció: ¡sigue las huellas!',
+    'A Miragem sumiu: siga o rastro!',
+    'The Mirage is gone: follow the trail!',
+    'El Espejismo desapareció: ¡sigue el rastro!',
   ],
   [
     'O chão entortou: não escorregue!',
