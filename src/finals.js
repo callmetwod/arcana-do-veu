@@ -335,7 +335,7 @@ export function createFinals({
       return act;
     },
     // No breu, só quem está numa luz acesa escapa.
-    refuge({ x, z, lights = 3, r = 1.5, warn = 2.4, dmg = 24 }) {
+    refuge({ x, z, lights = 3, r = 1.5, warn = 2.4, dmg = 24, half = 8, side = 1.6 }) {
       const owner = boss();
       const turn = Math.random() * TURN;
       const spots = Array.from({ length: lights }, (_, i) => {
@@ -350,11 +350,35 @@ export function createFinals({
         m.position.copy(s.position);
         return m;
       });
+      // O quadrado em volta das luzes: é nele que o céu desaba.
+      const red = flat('#ff5a3d', 0.1);
+      const lit = (px, pz, slack = 0) =>
+        spots.some((m) => Math.hypot(px - m.position.x, pz - m.position.z) < r + slack);
+      const tiles = [];
+      const n = Math.floor(half / side);
+      for (let i = -n; i <= n; i++)
+        for (let j = -n; j <= n; j++) {
+          const tx = x + i * side,
+            tz = z + j * side;
+          if (lit(tx, tz, 0.3)) continue;
+          const m = add(new THREE.Mesh(tile, red));
+          m.position.set(tx, 0.12, tz);
+          m.scale.setScalar(side * 0.94);
+          tiles.push(m);
+        }
+      const rocks = tiles
+        .filter((_, i) => i % 3 === 0)
+        .map((t) => {
+          const m = cube('rubble', 1.5);
+          m.visible = false;
+          m.userData = { at: t.position, late: Math.random() * 0.25 };
+          return m;
+        });
       say('O breu vai cair: corra para uma luz!', warn * 1000);
       let age = 0;
       let struck = false;
       const act = {
-        meshes: [...spots, ...pillars],
+        meshes: [...spots, ...pillars, ...tiles, ...rocks],
         dark: 0,
         update(dt) {
           age += dt;
@@ -362,10 +386,16 @@ export function createFinals({
           const k = Math.min(1, age / warn);
           spots.forEach((m) => m.scale.setScalar(r * (1.25 - k * 0.25)));
           pillars.forEach((m) => m.scale.set(r * 0.8, 5 + Math.sin(age * 12) * 0.4, r * 0.8));
+          red.opacity = age < warn ? 0.12 + k * 0.3 + Math.sin(age * (8 + k * 16)) * 0.05 : 0.8;
+          for (const m of rocks) {
+            const down = Math.min(1, (age - warn * 0.65 - m.userData.late) / (warn * 0.35 - 0.25));
+            m.visible = down > 0;
+            m.position.set(m.userData.at.x, 9 * (1 - down * down), m.userData.at.z);
+          }
           if (!struck && age >= warn) {
             struck = true;
             const p = player();
-            const safe = spots.some((m) => Math.hypot(p.x - m.position.x, p.z - m.position.z) < r);
+            const safe = lit(p.x, p.z) || Math.abs(p.x - x) > half || Math.abs(p.z - z) > half;
             for (let i = 0; i < 14; i++)
               quake('eremita', x + (Math.random() - 0.5) * 12, z + (Math.random() - 0.5) * 12, 0.8);
             if (!safe) hurt(dmg);

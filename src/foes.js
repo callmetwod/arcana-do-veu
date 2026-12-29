@@ -342,7 +342,7 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pu
         return 5.2;
       }
       if (e.n % 3 === 1) {
-        cast('refuge', { x: p.x, z: p.z, lights: low ? 2 : 3, warn: low ? 2 : 2.4, dmg: 30 });
+        cast('refuge', { x: p.x, z: p.z, lights: low ? 2 : 3, warn: low ? 2 : 2.4, dmg: 45 });
         return 3.6;
       }
       const a = rand(0, 6.283);

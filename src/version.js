@@ -2,4 +2,4 @@
 export const VERSION = '1.16';
 // Versão publicada antes desta: o ranking ainda mostra os campeões dela. Trocar a cada publicação.
 export const PREVIOUS = '1.15';
-export const BUILD = '29/12 03h07';
+export const BUILD = '29/12 03h19';
