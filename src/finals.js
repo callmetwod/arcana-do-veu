@@ -686,49 +686,55 @@ export function createFinals({
   });
 
   Object.assign(make, {
-    // Nem demais, nem de menos: o chão se divide em dois vinhos e a divisa anda. Quem fica demais
-    // de um lado enche a medida e transborda.
-    measure({ x, z, half = 9, warn = 1.4, time = 7.5, limit = 1.9, sway = 3, dmg = 14 }) {
+    // Bebeu além da conta: incha, vem atrás e estoura. É só sair de perto.
+    gorge({ reach = 5, warn = 2.6, chase = 1.2, dmg = 40 }) {
       const owner = boss();
-      const tints = ['#c02a5a', '#2a9ec0'];
-      const sides = tints.map((c) => add(new THREE.Mesh(tile, flat(c, 0.1))));
-      const seam = add(new THREE.Mesh(tile, flat('#fff3c4', 0.8)));
-      const cup = add(new THREE.Mesh(disc, flat(tints[0], 0.75)));
+      const base = owner.m.scale.x;
+      const area = add(new THREE.Mesh(disc, flat('#e0409a', 0.2)));
+      const fill = add(new THREE.Mesh(disc, flat('#ff4f86', 0.4)));
       const rim = add(
         new THREE.Mesh(
-          new THREE.RingGeometry(0.93, 1, 40).rotateX(-Math.PI / 2),
+          new THREE.RingGeometry(0.95, 1, 64).rotateX(-Math.PI / 2),
           flat('#fff3c4', 0.9),
         ),
       );
-      say('Nem demais, nem de menos: troque de lado!', 2600);
+      say('Ele bebeu demais e vai estourar: corra para longe!', warn * 1000);
       let age = 0;
-      let level = 0;
+      let burst = false;
       return {
-        meshes: [...sides, seam, cup, rim],
+        meshes: [area, fill, rim],
         update(dt) {
           age += dt;
-          const live = age > warn;
-          const cut = x + (live ? Math.sin((age - warn) * 1.1) * sway : 0);
-          const width = [cut - (x - half), x + half - cut];
-          sides.forEach((m, i) => {
-            m.position.set(i ? cut + width[1] / 2 : cut - width[0] / 2, 0.1 + i * 0.005, z);
-            m.scale.set(width[i], 1, half * 2);
-            m.material.opacity = live ? 0.46 : 0.18 + Math.sin(age * 14) * 0.08;
-          });
-          seam.position.set(cut, 0.16, z);
-          seam.scale.set(0.16, 1, half * 2);
+          const k = Math.min(1, age / warn);
+          const q = owner.m.position;
           const p = player();
-          const side = p.x < cut ? -1 : 1;
-          if (live) level = Math.max(-1, Math.min(1, level + (side * dt) / limit));
-          const full = Math.abs(level);
-          cup.position.set(p.x, 0.24, p.z);
-          rim.position.set(p.x, 0.26, p.z);
-          rim.scale.setScalar(1.5);
-          cup.scale.setScalar(Math.max(0.01, full * 1.4));
-          cup.material.color.set(tints[level < 0 ? 0 : 1]);
-          cup.material.opacity = full > 0.75 && Math.sin(age * 30) > 0 ? 1 : 0.7;
-          if (live && full >= 1 && side === Math.sign(level)) hurt(dmg);
-          return age < warn + time && owner.hp > 0;
+          if (!burst) {
+            const d = Math.hypot(p.x - q.x, p.z - q.z) || 1;
+            q.x += ((p.x - q.x) / d) * chase * dt;
+            q.z += ((p.z - q.z) / d) * chase * dt;
+            owner.m.scale.setScalar(
+              base * (1 + k * 0.55 + Math.sin(age * (10 + k * 25)) * 0.04 * k),
+            );
+          }
+          for (const m of [area, fill, rim]) m.position.set(q.x, 0.14, q.z);
+          fill.position.y = 0.16;
+          rim.position.y = 0.18;
+          area.scale.setScalar(reach);
+          rim.scale.setScalar(reach);
+          fill.scale.setScalar(Math.max(0.01, reach * k));
+          if (!burst && age >= warn) {
+            burst = true;
+            owner.m.scale.setScalar(base);
+            fill.material.opacity = 0.9;
+            quake('excesso', q.x, q.z, reach);
+            for (let i = 0; i < 12; i++) {
+              const a = (i / 12) * TURN;
+              quake('excesso', q.x + Math.sin(a) * reach * 0.7, q.z + Math.cos(a) * reach * 0.7, 1);
+            }
+            ring('#f0b0ff', q.x, q.z, 1, reach, 0.4);
+            if (Math.hypot(p.x - q.x, p.z - q.z) < reach) hurt(dmg);
+          }
+          return age < warn + 0.35 && owner.hp > 0;
         },
       };
     },

@@ -418,8 +418,8 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pu
         return 8.4;
       }
       if (e.n % 3 === 1) {
-        cast('measure', { x: p.x, z: p.z, limit: low ? 1.6 : 1.9 });
-        return 9.4;
+        cast('gorge', { warn: low ? 2.2 : 2.6, chase: low ? 1.6 : 1.2 });
+        return low ? 3.6 : 4.2;
       }
       cast('feast', { x: p.x, z: p.z, count: low ? 18 : 14, chase: low ? 1.55 : 1.25 });
       return 7.2;

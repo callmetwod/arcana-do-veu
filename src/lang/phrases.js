@@ -1148,9 +1148,9 @@ export default [
     'Los Celos te ataron: ¡no te alejes!',
   ],
   [
-    'Nem demais, nem de menos: troque de lado!',
-    'Neither too much nor too little: switch sides!',
-    'Ni demasiado ni muy poco: ¡cambia de lado!',
+    'Ele bebeu demais e vai estourar: corra para longe!',
+    'It drank too much and will burst: run away!',
+    'Bebió de más y va a estallar: ¡aléjate!',
   ],
   [
     'Cada gole pesa: no terceiro, você estoura!',
