@@ -11,6 +11,18 @@ export const GROUNDS = {
   praga: { shape: 'pools', line: '#5e8a3a', chip: '#b6f07a' },
   ouro: { shape: 'rays', line: '#ffd23f', chip: '#ffe487' },
   roda: { shape: 'wheel', line: '#3a1a40', chip: '#e8a83c' },
+  vaidade: { shape: 'craters', line: '#c9d4ff', chip: '#e8f4ff' },
+  ciume: { shape: 'roots', line: '#5a0f2c', chip: '#ff4f86' },
+  excesso: { shape: 'pools', line: '#6a1f7a', chip: '#e07af0' },
+  miragem: { shape: 'pools', line: '#e8a870', chip: '#ffe4c0' },
+  balanca: { shape: 'rays', line: '#d9a83c', chip: '#ffe45c' },
+  solNegro: { shape: 'craters', line: '#ff7a1f', chip: '#14060e' },
+  mundo: { shape: 'wheel', line: '#e0b23c', chip: '#3f7a4a' },
+  guirlanda: { shape: 'roots', line: '#2f5a32', chip: '#6aa85a' },
+  dancarina: { shape: 'rays', line: '#c04bd9', chip: '#f0b0ff' },
+  imperador: { shape: 'rays', line: '#2c2734', chip: '#d9b98a' },
+  eremita: { shape: 'rays', line: '#ffe9a0', chip: '#3c3f5c' },
+  torre: { shape: 'craters', line: '#ff7a3d', chip: '#857c90' },
 };
 const PLAIN = { shape: 'rays', line: '#0b0710' };
 const LIFE = 6;

@@ -10,9 +10,55 @@ export const TYPES = {
   crier: { hp: 35, sp: 1.4, dmg: 8, r: 0.55, xp: 2, g: MODEL.crier, shoot: 3.2 },
   olho: { hp: 26, sp: 1.3, dmg: 7, r: 0.5, xp: 2, g: MODEL.olho, shoot: 2.6, range: 8 },
   encosto: { hp: 45, sp: 2, dmg: 6, r: 0.55, xp: 2, g: MODEL.encosto, clings: true },
-  demanda: { hp: 40, sp: 1.6, dmg: 14, r: 0.65, xp: 3, g: MODEL.demanda, brain: 'demanda' },
+  demanda: { hp: 36, sp: 1.6, dmg: 12, r: 0.65, xp: 3, g: MODEL.demanda, brain: 'demanda' },
   inveja: { hp: 40, sp: 1.8, dmg: 11, r: 0.6, xp: 3, g: MODEL.inveja, envies: true },
   reflexo: { hp: 30, sp: 2.2, dmg: 9, r: 0.6, xp: 1, g: MODEL.lua, size: 0.45 },
+
+  // Ruínas: a brasa explode nos vizinhos e o escombro se parte em dois.
+  brasa: { hp: 12, sp: 2.5, dmg: 8, r: 0.42, xp: 1, g: MODEL.brasa, explodes: 1.9 },
+  escombro: { hp: 60, sp: 1.2, dmg: 14, r: 0.7, xp: 3, g: MODEL.escombro, splits: 'pedrisco' },
+  pedrisco: { hp: 9, sp: 2.7, dmg: 5, r: 0.35, xp: 1, g: MODEL.pedrisco },
+
+  // Espelhos: o caco estoura e congela quem está perto; a máscara vira dois cacos.
+  caco: { hp: 11, sp: 2.8, dmg: 7, r: 0.4, xp: 1, g: MODEL.caco, explodes: 1.6, chills: 0.7 },
+  mascara: { hp: 55, sp: 1.5, dmg: 12, r: 0.6, xp: 3, g: MODEL.mascara, splits: 'caco' },
+  espelhinho: { hp: 30, sp: 1.3, dmg: 7, r: 0.5, xp: 2, g: MODEL.espelhinho, shoot: 2.8, range: 8 },
+
+  // Deserto: enxame de escaravelhos, cactos que atiram e centelhas que estouram.
+  escaravelho: { hp: 10, sp: 3, dmg: 6, r: 0.35, xp: 1, g: MODEL.escaravelho },
+  centelha: { hp: 13, sp: 2.4, dmg: 8, r: 0.42, xp: 1, g: MODEL.centelha, explodes: 2.2 },
+  cacto: { hp: 60, sp: 0.9, dmg: 14, r: 0.65, xp: 3, g: MODEL.cacto, shoot: 3, range: 9 },
+
+  // Mata
+  toco: { hp: 85, sp: 1.1, dmg: 18, r: 0.8, xp: 4, g: MODEL.toco },
+  cogumelo: { hp: 22, sp: 1.5, dmg: 8, r: 0.45, xp: 2, g: MODEL.cogumelo, explodes: 1.5 },
+  // Cemitério
+  caveira: { hp: 20, sp: 1.7, dmg: 9, r: 0.55, xp: 1, g: MODEL.caveira },
+  morcego: { hp: 12, sp: 3, dmg: 7, r: 0.4, xp: 1, g: MODEL.morcego },
+  vela: { hp: 28, sp: 1.2, dmg: 7, r: 0.5, xp: 2, g: MODEL.vela, shoot: 2.8, range: 8 },
+  lapide: { hp: 100, sp: 0.95, dmg: 18, r: 0.8, xp: 4, g: MODEL.lapide },
+  // Acampamento
+  no: { hp: 18, sp: 1.7, dmg: 8, r: 0.5, xp: 1, g: MODEL.no },
+  moeda: { hp: 11, sp: 2.9, dmg: 7, r: 0.4, xp: 1, g: MODEL.moeda },
+  bau: { hp: 95, sp: 1.15, dmg: 18, r: 0.8, xp: 5, g: MODEL.bau },
+  // Ruínas
+  guarda: { hp: 24, sp: 1.6, dmg: 10, r: 0.55, xp: 1, g: MODEL.guarda },
+  gargula: { hp: 14, sp: 3, dmg: 8, r: 0.45, xp: 1, g: MODEL.gargula },
+  sino: { hp: 100, sp: 1, dmg: 18, r: 0.85, xp: 4, g: MODEL.sino },
+  // Espelhos
+  vulto: { hp: 20, sp: 1.9, dmg: 9, r: 0.5, xp: 1, g: MODEL.vulto },
+  lustre: { hp: 90, sp: 1.15, dmg: 17, r: 0.75, xp: 4, g: MODEL.lustre },
+  // Deserto
+  ossada: { hp: 20, sp: 1.8, dmg: 9, r: 0.5, xp: 1, g: MODEL.ossada },
+  escorpiao: { hp: 30, sp: 2.1, dmg: 11, r: 0.55, xp: 2, g: MODEL.escorpiao },
+  carcaca: { hp: 100, sp: 1.2, dmg: 19, r: 0.85, xp: 4, g: MODEL.carcaca },
+  // Fim da jornada: a carta e os naipes
+  carta: { hp: 22, sp: 1.8, dmg: 10, r: 0.5, xp: 1, g: MODEL.carta },
+  bastao: { hp: 14, sp: 2.7, dmg: 9, r: 0.4, xp: 1, g: MODEL.bastao, explodes: 1.8 },
+  espada: { hp: 12, sp: 2.8, dmg: 8, r: 0.35, xp: 1, g: MODEL.espada },
+  taca: { hp: 45, sp: 1.4, dmg: 9, r: 0.55, xp: 3, g: MODEL.taca, shoot: 2.8, range: 8 },
+  naipe: { hp: 55, sp: 1.6, dmg: 13, r: 0.6, xp: 3, g: MODEL.naipe, splits: 'espada' },
+  valete: { hp: 110, sp: 1.15, dmg: 20, r: 0.85, xp: 5, g: MODEL.valete },
 
   // Os bichos que a Viúva e a Praga criam.
   aranha: {
@@ -65,9 +111,69 @@ export const TYPES = {
   },
   ouro: { boss: 'O Ouro Amaldiçoado', short: 'Ouro Amaldiçoado', sp: 1.4, g: MODEL.ouro },
   roda: { boss: 'A Roda Invertida', short: 'Roda Invertida', sp: 1.5, g: MODEL.roda },
+  vaidade: { boss: 'A Vaidade', short: 'Vaidade', sp: 1.25, g: MODEL.vaidade, size: 1.35 },
+  ciume: { boss: 'O Ciúme', short: 'Ciúme', sp: 1.45, g: MODEL.ciume, size: 1.35 },
+  excesso: { boss: 'O Excesso', short: 'Excesso', sp: 1, g: MODEL.excesso, size: 1.45, tough: 1.2 },
+  miragem: { boss: 'A Miragem', short: 'Miragem', sp: 1.35, g: MODEL.miragem, size: 1.35 },
+  balanca: { boss: 'A Balança Torta', short: 'Balança', sp: 1.15, g: MODEL.balanca, size: 1.4 },
+  solNegro: {
+    boss: 'O Sol Negro',
+    short: 'Sol Negro',
+    sp: 1.1,
+    g: MODEL.solNegro,
+    size: 1.45,
+    tough: 1.25,
+  },
+  guirlanda: {
+    boss: 'A Guirlanda',
+    short: 'Guirlanda',
+    sp: 1.9,
+    g: MODEL.guirlanda,
+    size: 1.2,
+    move: 'slither',
+  },
+  dancarina: {
+    boss: 'A Dançarina',
+    short: 'Dançarina',
+    sp: 1.3,
+    g: MODEL.dancarina,
+    size: 1.25,
+  },
+  mundo: {
+    boss: 'O Mundo Invertido',
+    short: 'Mundo Invertido',
+    sp: 0.9,
+    g: MODEL.mundo,
+    size: 1.6,
+    tough: 4.4,
+  },
+  imperador: {
+    boss: 'O Imperador Invertido',
+    short: 'Imperador Invertido',
+    sp: 1.1,
+    g: MODEL.imperador,
+    size: 1.4,
+    tough: 1.15,
+  },
+  eremita: {
+    boss: 'O Eremita Perdido',
+    short: 'Eremita Perdido',
+    sp: 1.3,
+    g: MODEL.eremita,
+    size: 1.45,
+    tough: 1.1,
+  },
+  torre: {
+    boss: 'A Torre em Ruína',
+    short: 'Torre',
+    sp: 0.95,
+    g: MODEL.torre,
+    size: 1.4,
+    tough: 1.2,
+  },
 };
 
-export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pull }) {
+export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pull, cast }) {
   const circle = (e, n, turn, speed, dmg) => {
     const q = e.m.position;
     for (let i = 0; i < n; i++) shot(q.x, q.z, (i / n) * 6.283 + turn, speed, dmg, e.type);
@@ -206,6 +312,258 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pu
       charge(e, '#ffd23f');
       return 2.3;
     },
+    // O Imperador manda: um muro de pedras fecha em volta, com uma saída só.
+    imperador(e) {
+      const p = player();
+      const low = e.hp < e.max / 2;
+      if (e.n % 3 === 0) {
+        cast('walls', { x: p.x, z: p.z, color: '#d9a83c' });
+        cast('march', { x: p.x, z: p.z, angle: rand(0, 6.283), warn: 2.2, speed: 3.4, span: 13 });
+        return low ? 5 : 6;
+      }
+      if (e.n % 3 === 1) {
+        const angle = (Math.floor(rand(0, 4)) * Math.PI) / 2;
+        cast('march', { x: p.x, z: p.z, angle });
+        cast('march', { x: p.x, z: p.z, angle: angle + Math.PI / 2, warn: low ? 2 : 2.8 });
+        if (low) cast('march', { x: p.x, z: p.z, angle: angle + Math.PI, warn: 3.4 });
+        return 4.6;
+      }
+      charge(e, '#d9b98a');
+      return 2.4;
+    },
+    // O Eremita varre o chão com a lanterna e some no escuro.
+    eremita(e) {
+      const q = e.m.position;
+      const p = player();
+      const low = e.hp < e.max / 2;
+      if (e.n % 3 === 0) {
+        cast('lantern', { speed: low ? 1.8 : 1.45, half: 0.5, dmg: 19 });
+        around(q, 'brasa', low ? 4 : 2);
+        return 5.2;
+      }
+      if (e.n % 3 === 1) {
+        cast('refuge', { x: p.x, z: p.z, lights: low ? 2 : 3, warn: low ? 2 : 2.4, dmg: 45 });
+        return 3.6;
+      }
+      const a = rand(0, 6.283);
+      e.blink = { t: 0.9, x: p.x + Math.sin(a) * 5, z: p.z + Math.cos(a) * 5 };
+      ring('#ffe9a0', q.x, q.z, 2.5, 0.3, 0.4);
+      ring('#ffe9a0', e.blink.x, e.blink.z, 4, 0.5, 0.9);
+      e.m.visible = false;
+      around(q, 'brasa', 4);
+      beep(520, 0.5, 'sine', 0.05, 180);
+      return 2.4;
+    },
+    // A Torre desaba: ondas que se abrem, tijolos do alto e pedaços que andam.
+    torre(e, aim) {
+      const low = e.hp < e.max / 2;
+      if (e.n % 3 === 0) {
+        for (let i = 0; i < (low ? 3 : 1); i++)
+          cast('slab', { angle: aim + (low ? (i - 1) * 1.1 : 0), warn: 1.1 });
+        cast('wave', { warn: 2, speed: 4.6 });
+        return 3.4;
+      }
+      if (e.n % 3 === 1) {
+        cast('wave', { speed: 5 });
+        cast('wave', { warn: low ? 1.4 : 1.7, speed: 5 });
+        return 3.6;
+      }
+      cast('beams', { count: low ? 5 : 4, speed: 0.7, time: 3.4, color: '#ff5a1f' });
+      return 4.6;
+    },
+    // A Vaidade se multiplica: o que cai em você cai também no reflexo, do outro lado dela.
+    vaidade(e) {
+      const p = player();
+      const low = e.hp < e.max / 2;
+      if (e.n % 3 === 0) {
+        cast('mirrors', { x: p.x, z: p.z, warn: low ? 1 : 1.2, color: '#bcd8ff' });
+        return 2.6;
+      }
+      if (e.n % 3 === 1) {
+        cast('echo', { delay: low ? 1.2 : 1.5 });
+        return 4;
+      }
+      charge(e, '#c9d4ff');
+      return 2.4;
+    },
+    // O Ciúme puxa, abre espinhos até você e avança.
+    ciume(e) {
+      const p = player();
+      const low = e.hp < e.max / 2;
+      if (e.n % 3 === 0) {
+        cast('thread', { x: p.x, z: p.z, spin: low ? 1.05 : 0.75 });
+        return 6.8;
+      }
+      if (e.n % 3 === 1) {
+        cast('leash', { reach: low ? 4.5 : 5.5 });
+        traps(low ? 9 : 6, 4.5, {
+          r: 1,
+          warn: 1.8,
+          dmg: 15,
+          spikes: '#8a1f4a',
+          color: '#ff4f86',
+        });
+        return 6;
+      }
+      charge(e, '#ff4f86', 0.75, 0.8);
+      return 2.2;
+    },
+    // O Excesso transborda: poças que seguram e ondas que se abrem.
+    // As duas taças da Temperança, sem medida: enchente, onda e jorro.
+    excesso(e) {
+      const p = player();
+      const low = e.hp < e.max / 2;
+      if (e.n % 3 === 0) {
+        cast('flood', { x: p.x, z: p.z, every: low ? 1.35 : 1.7, color: '#c04bd9' });
+        return 8.4;
+      }
+      if (e.n % 3 === 1) {
+        cast('gorge', { warn: low ? 3.4 : 3.8, chase: low ? 1.2 : 1 });
+        return low ? 5 : 5.6;
+      }
+      cast('feast', { x: p.x, z: p.z, count: low ? 18 : 14, chase: low ? 1.55 : 1.25 });
+      return 7.2;
+    },
+    // A Miragem some, reaparece e deixa falsas imagens estourando.
+    miragem(e) {
+      const p = player();
+      const low = e.hp < e.max / 2;
+      if (e.n % 3 === 0) {
+        const a = rand(0, 6.283);
+        cast('sink', {
+          x: p.x + Math.sin(a) * 2.5,
+          z: p.z + Math.cos(a) * 2.5,
+          pull: low ? 3 : 2.5,
+        });
+        return 6.4;
+      }
+      if (e.n % 3 === 1) {
+        cast('stalk', { speed: low ? 4 : 3.2, time: low ? 2.3 : 2.8 });
+        return 5;
+      }
+      charge(e, '#ffd9a0');
+      return 2.4;
+    },
+    // A Balança pesa um lado e depois o outro: metade do chão de cada vez.
+    balanca(e, aim) {
+      const p = player();
+      const low = e.hp < e.max / 2;
+      if (e.n % 3 === 0) {
+        cast('tilt', { x: p.x, z: p.z, force: low ? 2.9 : 2.4 });
+        return 7.6;
+      }
+      if (e.n % 3 === 1) {
+        cast('pans', { count: low ? 6 : 4, every: low ? 0.7 : 0.9 });
+        return 5.6;
+      }
+      // A espada da Justiça: três cortes abertos em leque.
+      for (let i = -1; i <= 1; i++)
+        cast('slab', {
+          angle: aim + i * 0.75,
+          warn: 1.2,
+          stay: 1.9,
+          key: 'blade',
+          tint: '#ffe45c',
+        });
+      return 3.2;
+    },
+    // O Sol Negro solta raios que giram e chama o enxame.
+    solNegro(e) {
+      const p = player();
+      const low = e.hp < e.max / 2;
+      if (e.n % 3 === 0) {
+        cast('shadows', { x: p.x, z: p.z, warn: low ? 2.3 : 2.8 });
+        return 4.4;
+      }
+      if (e.n % 3 === 1) {
+        cast('stare', { x: p.x, z: p.z, times: low ? 3 : 2 });
+        return low ? 11.4 : 8;
+      }
+      cast('beams', { count: low ? 3 : 2, width: 1.5, speed: 0.8, time: 3.6, color: '#ffb13d' });
+      return 5.4;
+    },
+    // A Guirlanda serpenteia arrastando o corpo, e fecha anéis de louro em você.
+    guirlanda(e, aim) {
+      const p = player();
+      if (!e.tail) e.tail = cast('tail', {});
+      if (e.n % 3 === 0) charge(e, '#6aa85a', 0.7, 0.8);
+      else if (e.n % 3 === 1) {
+        cast('noose', { x: p.x, z: p.z, color: '#6aa85a' });
+        return e.hp < e.max / 2 ? 3.2 : 4.4;
+      } else fan(e, aim, 5, 4.4, 12);
+      return e.hp < e.max / 2 ? 1.8 : 2.6;
+    },
+    // A Dançarina gira as varinhas e marca o compasso no chão.
+    dancarina(e) {
+      const p = player();
+      const hurtful = e.hp < e.max / 2;
+      if (e.n % 3 === 1) {
+        cast('beams', { count: hurtful ? 4 : 2, speed: e.n % 2 ? 0.8 : -0.8, color: '#e07af0' });
+        return 5;
+      }
+      if (e.n % 3 === 2) {
+        cast('floor', { x: p.x, z: p.z, beats: hurtful ? 5 : 4 });
+        return 5.2;
+      }
+      charge(e, '#e07af0', 0.6, 0.6);
+      return 1.6;
+    },
+    // O Mundo junta as duas metades e soma as quatro feras dos cantos da carta.
+    mundo(e, aim) {
+      const q = e.m.position;
+      const p = player();
+      const hurtful = e.hp < e.max / 2;
+      // Leão e touro atravessam a arena.
+      const stampede = (key, color, across) => {
+        for (let i = -1; i <= 1; i += hurtful ? 1 : 2) {
+          const side = Math.random() < 0.5 ? 1 : -1;
+          cast('beast', {
+            key,
+            color,
+            x: across ? p.x : p.x + i * 3.2,
+            z: across ? p.z + i * 3.2 : p.z,
+            angle: across ? side * 1.5708 : side > 0 ? 0 : 3.1416,
+            warn: 1.1 + (i + 1) * 0.3,
+          });
+        }
+      };
+      const moves = [
+        () => stampede('lion', '#ff7a1f', true),
+        // A armadilha: enquanto dura, o Mundo não faz mais nada.
+        () =>
+          cast('cage', {
+            x: p.x,
+            z: p.z,
+            charges: hurtful ? 9 : 6,
+            every: hurtful ? 0.75 : 1.05,
+          }),
+        () => cast('noose', { x: p.x, z: p.z, color: '#6aa85a', time: hurtful ? 2.8 : 3.4 }),
+        // A águia mergulha onde você está.
+        () => {
+          for (let i = 0; i < 6; i++)
+            hazard({
+              x: p.x + (i ? rand(-3, 3) : 0),
+              z: p.z + (i ? rand(-3, 3) : 0),
+              r: 1.3,
+              warn: 0.8 + i * 0.28,
+              dmg: 20,
+              fall: 'eagle',
+              color: '#ffd23f',
+            });
+        },
+        () => stampede('bull', '#d9364f', false),
+        () => cast('beams', { count: hurtful ? 4 : 3, speed: 0.6, time: 3.2, color: '#ffe9a0' }),
+        () => cast('floor', { x: p.x, z: p.z, beats: 4, color: '#4ab8ff' }),
+      ];
+      e.act = ((e.act ?? -1) + 1) % moves.length;
+      moves[e.act]();
+      if (e.act === 1) return 10;
+      // Ferido, o Mundo vira: chama as feras enquanto faz o resto.
+      if (hurtful && e.act % 2) stampede(e.act === 3 ? 'bull' : 'lion', '#ff3d6e', e.act !== 3);
+      ring('#e0b23c', q.x, q.z, 0.5, 5, 0.5);
+      fan(e, aim, hurtful ? 7 : 3, 4.2, 12);
+      return hurtful ? 3.4 : 4.2;
+    },
     // A Roda atropela: investidas longas, uma atrás da outra.
     roda(e) {
       if (e.n % 4 === 0) {
@@ -234,6 +592,12 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pu
       }
       e.leap = Math.max(0, (e.leap || 0) - dt);
       if (e.running) step(e, aim + e.heading, sp * (e.leap ? 2.6 : 2.1) * dt);
+    },
+    // Serpente: vai ondulando na sua direção, sem parar.
+    slither(e, dt, aim, d, sp) {
+      e.age = (e.age || 0) + dt;
+      step(e, aim + Math.sin(e.age * 2.6) * (d < 3 ? 0.5 : 1.4), sp * 1.3 * dt);
+      e.running = true;
     },
     // Mosca: voa em zigue-zague e fecha o cerco quando chega perto.
     flutter(e, dt, aim, d, sp) {
@@ -295,7 +659,7 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pu
         e.dz = dz / d;
       }
     }
-    if (e.d.move && !stunned) {
+    if (e.d.move && !stunned && !(e.dash > 0) && !(e.wind > 0)) {
       MOVES[e.d.move](e, dt, Math.atan2(dx, dz), d, sp);
       sp = 0;
     }

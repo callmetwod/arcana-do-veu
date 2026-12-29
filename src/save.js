@@ -1,11 +1,17 @@
 // Progresso: localStorage + código de save para trocar de aparelho.
 import { ALTAR, CHARS, COMBOS, ENTITIES } from './data.js';
 import { PETS, PET_MAX } from './pets.js';
+import { GOALS } from './goals.js';
+import { SKINS } from './skins.js';
+import { sanitizeDailyRows, validDay } from './daily.js';
 import { cleanName, sanitizeScores } from './ranking.js';
+import { LORE } from './lore.js';
 
 export const SAVE_KEY = 'arcana-veu-v1';
 const PREFIX = 'AV1';
-const MAX_MAP = 3;
+const MAX_MAP = 7;
+// O Infinito abre com os três primeiros mapas; os novos não o fecham de volta.
+const INFINITE_AT = 3;
 // Economia 2 (v1.8): Altar mais caro e mascotes. Saves de antes são convertidos uma vez.
 const ECONOMY = 2;
 const OLD_ALTAR = { vigor: 30, poder: 40, sorte: 60, ima: 35 };
@@ -23,7 +29,7 @@ export function convertCoins(coins, altar = {}) {
 
 // Cada mapa só abre ao vencer o anterior; o Infinito, ao vencer todos.
 export const openMaps = (save) => Math.min(save.cleared + 1, MAX_MAP);
-export const infiniteOpen = (save) => save.cleared >= MAX_MAP;
+export const infiniteOpen = (save) => save.cleared >= INFINITE_AT;
 
 export const freshSave = () => ({
   coins: 0,
@@ -50,7 +56,14 @@ export const freshSave = () => ({
   scores: [],
   slow: false,
   tutorial: false,
+  lore: [],
+  loreOff: false,
   combos: [],
+  goals: [],
+  heroes: [],
+  daily: { day: '', best: null, days: 0, wins: 0, shown: '' },
+  hero: {},
+  skin: {},
   char: 'celeste',
   ent: 'mare',
 });
@@ -85,6 +98,9 @@ export function sanitize(input) {
   save.shake = input.shake !== false;
   save.buzz = input.buzz !== false;
   save.tutorial = input.tutorial === true;
+  if (Array.isArray(input.lore))
+    save.lore = Object.keys(LORE).filter((k) => input.lore.includes(k));
+  save.loreOff = input.loreOff === true;
   if (['auto', 'alta', 'leve'].includes(input.quality)) save.quality = input.quality;
   for (const look of ['outline', 'night'])
     if (typeof input[look] === 'boolean') save[look] = input[look];
@@ -97,6 +113,29 @@ export function sanitize(input) {
   save.scores = sanitizeScores(input.scores);
   if (Array.isArray(input.combos)) {
     save.combos = COMBOS.map((c) => c.n).filter((name) => input.combos.includes(name));
+  }
+  if (Array.isArray(input.goals))
+    save.goals = GOALS.map((g) => g.id).filter((id) => input.goals.includes(id));
+  if (Array.isArray(input.heroes))
+    save.heroes = CHARS.map((c) => c.id).filter((id) => input.heroes.includes(id));
+  const daily = input.daily;
+  if (daily && validDay(daily.day)) {
+    save.daily.day = daily.day;
+    save.daily.best = sanitizeDailyRows([{ ...daily.best, name: 'eu' }])[0] ?? null;
+    if (!daily.best) save.daily.best = null;
+  }
+  if (daily && validDay(daily.shown)) save.daily.shown = daily.shown;
+  save.daily.days = count(daily?.days, 1e5);
+  save.daily.wins = count(daily?.wins, 1e5);
+  for (const { id } of CHARS) {
+    const stats = input.hero?.[id];
+    if (stats)
+      save.hero[id] = {
+        runs: count(stats.runs),
+        kills: count(stats.kills),
+        inf: count(stats.inf),
+      };
+    if (SKINS.some((s) => s.id === input.skin?.[id])) save.skin[id] = input.skin[id];
   }
   if (CHARS.some((c) => c.id === input.char)) save.char = input.char;
   if (ENTITIES.some((e) => e.id === input.ent)) save.ent = input.ent;

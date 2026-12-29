@@ -411,6 +411,44 @@ button.quiet:active:not(:disabled) {
 #screen > * {
   animation: rise 0.25s;
 }
+/* a carta do chefe */
+#screen.lore {
+  align-items: center;
+  text-align: center;
+}
+#screen.lore .card img {
+  display: block;
+  height: min(34vh, 280px);
+  border-radius: 10px;
+  box-shadow: 0 0 0 2px #e0b23c;
+}
+#screen.lore .card.reversed img {
+  animation: flip 0.9s ease-in-out 0.25s both;
+}
+@keyframes flip {
+  to {
+    transform: rotate(180deg);
+  }
+}
+#screen.lore p,
+#screen.lore ul {
+  max-width: 34ch;
+  margin: 0;
+}
+#screen.lore ul {
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#screen.lore li b {
+  display: block;
+  color: #e0b23c;
+}
+#screen.lore button.main {
+  align-self: stretch;
+}
 #screen.menu {
   background: linear-gradient(#0e1030 12%, #0e103000 40%, #0e103000 55%, #0e1030 82%);
   padding-inline: 28px;
@@ -1176,6 +1214,15 @@ input#name {
   min-height: 44px;
   padding: 6px 12px;
 }
+/* O Grimório tem cinco abas: cabem numa linha só. */
+#screen .tabs:has(button:nth-child(5)) {
+  gap: 5px;
+}
+#screen .tabs:has(button:nth-child(5)) button {
+  padding: 6px 7px;
+  font-size: 0.85rem;
+  min-width: 0;
+}
 #screen .tabs button[aria-pressed='true'] {
   background: var(--parch);
   color: var(--ink);
@@ -1933,4 +1980,1009 @@ input#name {
 
 .coins {
   white-space: nowrap;
+}
+
+/* ---------- desafio do dia e metas ---------- */
+#screen button.daily {
+  position: relative;
+  flex: none;
+}
+#screen button.daily i,
+nav button.tile i.dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: #ff6b8a;
+}
+nav button.tile {
+  position: relative;
+}
+.omens {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 420px;
+  display: grid;
+  gap: 10px;
+  flex: none;
+}
+.omens li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--parch);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 3px var(--parch),
+    inset 0 0 0 4px var(--bronze);
+}
+.omens img {
+  width: 48px;
+  border-radius: 4px;
+  flex: none;
+}
+.omens span {
+  display: grid;
+  line-height: 1.35;
+}
+.omens small {
+  color: var(--wine);
+}
+.omens b {
+  font-family: Marcellus, serif;
+  font-size: 1.15rem;
+}
+.reading-of-day {
+  flex: none;
+}
+.goal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 420px;
+  flex: none;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid #e0c07844;
+}
+.goal > div {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+.goal small {
+  color: var(--mist);
+}
+.goal .bar {
+  height: 6px;
+  border-radius: 3px;
+  background: #ffffff1c;
+  overflow: hidden;
+}
+.goal .bar i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+.goal em {
+  font-style: normal;
+  color: var(--gold);
+  white-space: nowrap;
+}
+.goal.g2 {
+  opacity: 0.6;
+}
+#screen .goal button.claim {
+  width: auto;
+  min-height: 44px;
+  flex: none;
+  padding: 6px 12px;
+}
+.goaldone {
+  color: var(--gold);
+}
+#screen.daily .omens li {
+  padding-block: 8px;
+}
+#screen.daily > p {
+  margin: 0;
+}
+
+/* ---------- as cartas do desafio sendo tiradas ---------- */
+.deal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 16px;
+  text-align: center;
+  color: var(--parch);
+  background: #0d0f2b;
+}
+.deal p {
+  margin: 0;
+  font-family: Marcellus, serif;
+  font-size: 1.2rem;
+}
+.deal ul {
+  --w: min(38vw, 24vh, 160px);
+  --h: calc(var(--w) * 1.6);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, var(--w));
+  gap: 12px;
+  perspective: 900px;
+}
+.deal li {
+  height: var(--h);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  /* de onde a carta sai: o monte, no meio da mesa */
+  --dx: calc((0.5 - mod(var(--i), 2)) * (var(--w) + 12px));
+  --dy: calc((0.5 - round(down, var(--i) / 2)) * (var(--h) + 12px));
+  animation:
+    shuffle 0.36s ease-in-out calc(var(--i) * 0.09s) 2 both,
+    dealt 0.4s ease-out calc(0.95s + var(--i) * 0.45s) forwards;
+}
+@keyframes shuffle {
+  0%,
+  100% {
+    transform: translate(var(--dx), var(--dy));
+  }
+  50% {
+    transform: translate(calc(var(--dx) + (mod(var(--i), 2) - 0.5) * 90px), var(--dy))
+      rotate(calc((var(--i) - 1.5) * 7deg));
+  }
+}
+@keyframes dealt {
+  from {
+    transform: translate(var(--dx), var(--dy));
+  }
+  to {
+    transform: none;
+  }
+}
+.deal .flip {
+  position: relative;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: flip 0.45s ease-in-out calc(1.25s + var(--i) * 0.45s) forwards;
+}
+@keyframes flip {
+  to {
+    transform: rotateY(180deg);
+  }
+}
+.deal .back,
+.deal .face {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.deal .back {
+  background:
+    radial-gradient(circle, var(--gold) 0 9%, transparent 10%),
+    repeating-linear-gradient(45deg, #ffffff10 0 6px, transparent 6px 12px), var(--panel);
+  box-shadow:
+    inset 0 0 0 5px var(--panel),
+    inset 0 0 0 7px var(--gold);
+}
+.deal .face {
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px;
+  background: var(--parch);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 3px var(--parch),
+    inset 0 0 0 4px var(--bronze);
+}
+.deal small {
+  color: var(--wine);
+}
+.deal img {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: contain;
+}
+.deal .hero img {
+  image-rendering: pixelated;
+}
+.deal b {
+  font-family: Marcellus, serif;
+  font-size: 0.9rem;
+  line-height: 1.15;
+}
+.deal button {
+  width: auto;
+  min-width: 160px;
+  min-height: 46px;
+}
+.deal.done li,
+.deal.done .flip {
+  animation: none;
+}
+.deal.done .flip {
+  transform: rotateY(180deg);
+}
+
+/* Escolha da cartomante: palco, fileira, visuais e o botão sempre à mão. */
+#screen.cast {
+  gap: 10px;
+}
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  max-width: 380px;
+  text-align: center;
+}
+.stage > img {
+  width: auto;
+  height: clamp(120px, 24vh, 210px);
+  object-fit: contain;
+  filter: drop-shadow(0 10px 14px #0008);
+}
+.stage.locked > img {
+  filter: brightness(0);
+}
+.stage h3 {
+  color: var(--gold);
+  font:
+    400 22px Marcellus,
+    serif;
+}
+.stage p {
+  min-height: 4.2em;
+  color: var(--mist);
+  font-size: 14px;
+}
+.stage p b {
+  display: block;
+  color: var(--gold);
+}
+.roster,
+.wardrobe {
+  display: grid;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+}
+.roster {
+  grid-template-columns: repeat(6, minmax(0, 52px));
+}
+.wardrobe {
+  grid-template-columns: repeat(4, 60px);
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid #e0c07833;
+}
+.roster button,
+.wardrobe button {
+  width: 100%;
+  height: 60px;
+  min-height: 0;
+  margin: 0;
+  padding: 2px;
+  border-radius: 12px;
+  border: 1px solid #ffffff22;
+  background: var(--panel);
+}
+.wardrobe button {
+  height: 66px;
+}
+.roster button[aria-pressed='true'],
+.wardrobe button[aria-pressed='true'] {
+  border: 2px solid var(--gold);
+  background: #2a2560;
+}
+.roster img,
+.wardrobe img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.roster button.locked img {
+  filter: brightness(0);
+}
+.wardrobe button.locked img {
+  filter: brightness(0.35) saturate(0.5);
+}
+.wardrobe p {
+  grid-column: 1 / -1;
+  min-height: 2.8em;
+  font-size: 13px;
+  text-align: center;
+  color: var(--mist);
+}
+.wardrobe p b {
+  color: var(--gold);
+  font-weight: 400;
+}
+#screen.cast > .main {
+  position: sticky;
+  bottom: 0;
+  flex: none;
+  width: 100%;
+  max-width: 380px;
+  margin-top: auto;
+}
+#screen.cast > .main:disabled {
+  opacity: 0.45;
+}
+/* Respiro: cada bloco separado do outro. */
+#screen.cast {
+  gap: 0;
+}
+#screen.cast .stage {
+  gap: 0;
+  margin-top: 14px;
+}
+.stage > img {
+  height: clamp(100px, 18vh, 200px);
+  margin-bottom: 10px;
+}
+.stage p {
+  min-height: 0;
+  line-height: 1.5;
+}
+.stage .weapon-info {
+  margin-top: 14px;
+}
+.stage .weapon-info b {
+  margin-bottom: 2px;
+}
+.stage .weapon-info span {
+  display: block;
+}
+.stage .trait,
+.stage .shut {
+  margin-top: 10px;
+}
+.roster h4,
+.wardrobe h4 {
+  grid-column: 1 / -1;
+  margin: 0 0 6px;
+  color: var(--mist);
+  font:
+    400 14px Jost,
+    sans-serif;
+  text-align: center;
+}
+#screen.cast .roster {
+  margin-top: 24px;
+}
+#screen.cast .wardrobe {
+  margin-top: 18px;
+  padding-top: 16px;
+}
+#screen.cast .wardrobe p {
+  margin-top: 6px;
+  margin-bottom: 14px;
+  min-height: 2.9em;
+}
+#screen.cast > .main {
+  margin-top: auto;
+}
+@media (max-height: 700px) {
+  .stage > img {
+    height: 76px;
+    margin-bottom: 4px;
+  }
+  .roster h4,
+  .wardrobe h4 {
+    display: none;
+  }
+  .stage p {
+    line-height: 1.3;
+  }
+  #screen.cast .stage .weapon-info,
+  #screen.cast .stage .trait {
+    margin-top: 8px;
+  }
+  .roster button {
+    height: 52px;
+  }
+  .wardrobe button {
+    height: 58px;
+  }
+  #screen.cast .stage {
+    margin-top: 4px;
+  }
+  #screen.cast .roster {
+    margin-top: 18px;
+  }
+  #screen.cast .wardrobe {
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+}
+/* Tela baixa (deitado): o palco encolhe para o botão caber. */
+@media (max-height: 520px) {
+  .stage > img {
+    height: 90px;
+  }
+  .stage p {
+    min-height: 0;
+  }
+}
+/* Faltou pouco: o próximo objetivo no fim da partida. */
+.aim {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  max-width: 360px;
+  padding: 10px 14px;
+  border: 1px solid #e0c07855;
+  border-radius: 14px;
+  background: var(--panel);
+  text-align: left;
+}
+.aim small {
+  color: var(--mist);
+  font-size: 12px;
+}
+.aim b {
+  color: var(--gold);
+  font:
+    400 18px Marcellus,
+    serif;
+}
+.aim span,
+.aim em {
+  font-size: 13px;
+}
+.aim em {
+  font-style: normal;
+  color: var(--gold);
+}
+.aim .bar {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: #ffffff1f;
+  overflow: hidden;
+}
+.aim .bar i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+/* O momento do combo. Não recebe toque: a partida segue por baixo. */
+#combo {
+  position: fixed;
+  inset: 12vh 0 auto;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  text-align: center;
+  color: var(--cream);
+  text-shadow:
+    0 2px 8px #000,
+    0 0 2px #000;
+  animation: combo 2.6s both;
+}
+#combo .rays {
+  position: absolute;
+  top: -70px;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#ffd25755 0 8deg, #ffd25700 8deg 20deg);
+  mask-image: radial-gradient(closest-side, #000 20%, transparent);
+  animation: spin 6s linear infinite;
+  z-index: -1;
+}
+#combo .pair {
+  display: flex;
+}
+#combo img {
+  width: 64px;
+  border: 2px solid var(--gold);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px #0009;
+  transform: rotate(-9deg) translateX(6px);
+}
+#combo img.c1 {
+  transform: rotate(9deg) translateX(-6px);
+}
+#combo small {
+  margin-top: 8px;
+  font-size: 13px;
+}
+#combo b {
+  color: #ffe38a;
+  font:
+    400 34px/1.1 Marcellus,
+    serif;
+  padding: 0 16px;
+}
+#combo span {
+  font-size: 13px;
+}
+@keyframes combo {
+  0% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+  9% {
+    opacity: 1;
+    transform: scale(0.96);
+  }
+  14% {
+    transform: scale(1);
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #combo,
+  #combo .rays {
+    animation: none;
+  }
+}
+.aim {
+  align-self: center;
+  margin-inline: auto;
+}
+.roster img,
+.wardrobe img {
+  transform: scale(1.3);
+}
+.roster button.locked img,
+.stage.locked > img {
+  filter: brightness(0) invert(0.3) sepia(0.4) hue-rotate(210deg);
+}
+#screen.cast > * {
+  flex: none;
+}
+/* Deitado: o palco vai para a esquerda, as escolhas e o botão para a direita. */
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen.cast {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: start;
+    justify-items: center;
+    column-gap: 20px;
+  }
+  #screen.cast > :first-child {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+  }
+  #screen.cast > .stage {
+    grid-area: 2 / 1 / span 3;
+  }
+  #screen.cast > .stage > img {
+    height: 130px;
+  }
+  #screen.cast > .roster,
+  #screen.cast > .wardrobe,
+  #screen.cast > .main {
+    grid-column: 2;
+  }
+}
+
+/* Os grupos dos Ajustes só viram caixas no computador; no celular seguem em fila. */
+.group {
+  display: contents;
+}
+
+/* ---------- computador: telas grandes deitadas ---------- */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 561px) {
+  /* Uma coluna larga no lugar da faixa estreita do celular. Cada tela diz a sua largura. */
+  #screen {
+    --col: 760px;
+    padding: 28px max(32px, calc(50% - var(--col) / 2)) 32px;
+    gap: 16px;
+  }
+  .head {
+    top: -28px;
+    margin-top: -28px;
+    padding-top: 24px;
+  }
+  .head h2 {
+    font-size: 32px;
+  }
+
+  /* menu: a coluna da direita com largura de botão, não de meia tela */
+  #screen.menu {
+    padding: 28px 56px 32px calc(100% - 500px);
+    gap: 12px;
+  }
+  .menu h1 {
+    font-size: 58px;
+  }
+  .menu button.main {
+    min-height: 66px;
+    font-size: 24px;
+  }
+  .menu button.daily {
+    min-height: 52px;
+    font-size: 18px;
+  }
+
+  /* escolha do arcano: cartas grandes lado a lado e a leitura ao lado delas */
+  #screen.arcana {
+    --col: 1100px;
+    grid-template-columns: minmax(0, 1.6fr) minmax(340px, 1fr);
+    /* A linha do meio fica com a sobra: os botões nunca saem da tela. */
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    align-content: stretch;
+    column-gap: 40px;
+    row-gap: 16px;
+    padding-block: 24px;
+  }
+  .arcana h2 {
+    font-size: 40px;
+  }
+  .arcana .fan {
+    grid-row: 3;
+    grid-column: 1;
+    align-self: center;
+    gap: 24px;
+    padding: 16px 0 8px;
+  }
+  .arcana .tarot {
+    width: calc((100% - 48px) / 3);
+    max-width: 210px;
+    margin: 0;
+    padding: 8px 8px 6px;
+    font-size: 21px;
+  }
+  .arcana .tarot:nth-child(n) {
+    transform: none;
+  }
+  .arcana .tarot:hover {
+    transform: translateY(-6px);
+  }
+  .arcana .tarot[aria-pressed='true'] {
+    transform: translateY(-12px);
+  }
+  .arcana .reading {
+    grid-row: 3;
+    align-self: center;
+    min-height: 0;
+    max-height: 100%;
+    overflow-y: auto;
+    padding: 14px 20px;
+    font-size: 17px;
+  }
+  .arcana .reading .hint {
+    margin-top: 6px;
+    line-height: 1.25;
+  }
+  .reading h3 {
+    font-size: 32px;
+  }
+  .arcana [data-accept] {
+    grid-column: 2;
+    grid-row: 4;
+    min-height: 56px;
+    font-size: 22px;
+  }
+  .arcana [data-reroll] {
+    grid-column: 1;
+    grid-row: 4;
+    justify-self: center;
+    align-self: center;
+    min-width: 260px;
+  }
+
+  /* mapas em duas colunas, com figura grande */
+  #screen.destinations {
+    --col: 940px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: start;
+  }
+  #screen.destinations > .head {
+    grid-column: 1 / -1;
+  }
+  #screen.destinations > .spacer {
+    display: none;
+  }
+  .destinations .dest {
+    min-height: 104px;
+    font-size: 17px;
+  }
+  .destinations .dest b {
+    font-size: 21px;
+  }
+  .destinations .dest small {
+    font-size: 15px;
+  }
+  .destinations .dest .medal {
+    width: 76px;
+    height: 76px;
+  }
+
+  /* cartomante: palco à esquerda, escolhas e botão à direita */
+  #screen.cast {
+    --col: 960px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+    align-content: start;
+    justify-items: center;
+    column-gap: 56px;
+  }
+  #screen.cast > :first-child {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+  }
+  #screen.cast > .stage {
+    grid-area: 2 / 1 / span 3;
+    align-self: center;
+    max-width: 440px;
+  }
+  #screen.cast > .stage > img {
+    height: 260px;
+  }
+  .cast .stage h3 {
+    font-size: 30px;
+  }
+  .cast .stage p {
+    font-size: 17px;
+  }
+  #screen.cast > .roster,
+  #screen.cast > .wardrobe,
+  #screen.cast > .main {
+    grid-column: 2;
+    max-width: 460px;
+  }
+  .cast .roster {
+    grid-template-columns: repeat(6, minmax(0, 68px));
+    gap: 8px;
+  }
+  .cast .roster button {
+    height: 80px;
+  }
+  .cast .wardrobe {
+    grid-template-columns: repeat(4, 84px);
+    gap: 12px;
+  }
+  .cast .wardrobe button {
+    height: 92px;
+  }
+  .cast .roster h4,
+  .cast .wardrobe h4 {
+    display: block;
+    font-size: 16px;
+  }
+  #screen.cast > .main {
+    min-height: 60px;
+    margin-top: 8px;
+    font-size: 22px;
+  }
+
+  /* orixás e altar em duas colunas */
+  #screen:has(> .pick.arc),
+  #screen:has(> .upgrade) {
+    --col: 940px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: start;
+  }
+  #screen:has(> .pick.arc) > :not(.pick),
+  #screen:has(> .upgrade) > :not(.upgrade),
+  #screen:has(> .pick.arc) > .arc {
+    grid-column: 1 / -1;
+  }
+  #screen > .pick.arc ~ .pick,
+  #screen > .pick.arc,
+  #screen > .upgrade {
+    min-height: 104px;
+    font-size: 19px;
+  }
+  .pick small {
+    font-size: 15px;
+  }
+
+  /* grimório: entradas lado a lado */
+  #screen:has(> .tabs) {
+    --col: 1040px;
+  }
+  #screen:has(> .tabs):not(:has(> #rows)) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: start;
+    gap: 14px;
+  }
+  #screen:has(> .tabs):not(:has(> #rows)) > :not(.combo, .entry, .goal) {
+    grid-column: 1 / -1;
+  }
+  #screen .tabs button {
+    font-size: 17px;
+    min-height: 46px;
+  }
+  #screen:has(> #rows) {
+    --col: 900px;
+    font-size: 18px;
+  }
+  #screen:has(> #rows) .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  #screen:has(> #rows) .tabs button {
+    font-size: 16px;
+  }
+  .goal {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+
+  /* fim da partida: tudo junto no meio da tela */
+  #screen.end {
+    --col: 820px;
+    justify-content: safe center;
+  }
+  #screen.end > .spacer {
+    display: none;
+  }
+
+  /* ajustes: som e ajuda de um lado, imagem do outro */
+  #screen:has(> .group) {
+    --col: 920px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto 1fr;
+    align-content: start;
+    column-gap: 32px;
+  }
+  #screen:has(> .group) > * {
+    grid-column: 1 / -1;
+  }
+  #screen > .group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    grid-column: 1;
+  }
+  #screen > .group h4 {
+    color: #cdb98a;
+    font:
+      600 15px Jost,
+      sans-serif;
+  }
+  #screen > .group:nth-of-type(2) {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+  }
+
+  /* novidades em duas colunas */
+  #screen:has(> .release) {
+    --col: 1040px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: start;
+    column-gap: 40px;
+  }
+  #screen:has(> .release) > .head {
+    grid-column: 1 / -1;
+  }
+
+  /* caldeirão */
+  #screen.bath {
+    --col: 960px;
+    column-gap: 40px;
+  }
+  .bath .cauldron {
+    max-width: 210px;
+  }
+
+  /* mascotes: a vitrine fica livre à esquerda */
+  #screen.pets {
+    padding: 28px 64px 32px calc(100% - 560px);
+  }
+  .pets .petrow button {
+    min-height: 112px;
+  }
+
+  /* pausa, carta do chefe e telas de texto curto */
+  #screen:has(> [data-a='quit']) {
+    --col: 480px;
+  }
+  #screen.lore .card img {
+    height: 300px;
+  }
+  #screen.lore button.main {
+    align-self: center;
+    min-width: 360px;
+  }
+
+  /* cartas do desafio do dia: as quatro numa fileira */
+  .deal ul {
+    --w: min(19vw, 36vh, 320px);
+    grid-template-columns: repeat(4, var(--w));
+    gap: 24px;
+  }
+  .deal li {
+    --dx: calc((1.5 - var(--i)) * (var(--w) + 24px));
+    --dy: 0px;
+  }
+  .deal p {
+    font-size: 1.8rem;
+  }
+  .deal small,
+  .deal b {
+    font-size: 1.15rem;
+  }
+  .deal button {
+    min-width: 260px;
+    min-height: 56px;
+    font-size: 20px;
+  }
+}
+
+/* Monitores grandes: a mesma diagramação, ampliada por inteiro. */
+@media (orientation: landscape) and (min-width: 1500px) and (min-height: 820px) {
+  #screen,
+  #hud,
+  #toast,
+  #coach,
+  #ctx {
+    zoom: 1.25;
+  }
+}
+@media (orientation: landscape) and (min-width: 1800px) and (min-height: 900px) {
+  #screen,
+  #hud,
+  #toast,
+  #coach,
+  #ctx {
+    zoom: 1.4;
+  }
+}
+@media (orientation: landscape) and (min-width: 2400px) and (min-height: 1200px) {
+  #screen,
+  #hud,
+  #toast,
+  #coach,
+  #ctx {
+    zoom: 1.75;
+  }
 }

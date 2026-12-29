@@ -17,7 +17,14 @@ function output() {
 }
 
 export function initAudio(isMuted) {
-  muted = isMuted;
+  let held = false;
+  muted = () => held || isMuted();
+  // Anúncio de portal ou janela sem foco: silêncio até voltar.
+  addEventListener('arcana:hold', (e) => {
+    held = e.detail;
+    if (held) context?.suspend();
+    else context?.resume();
+  });
   addEventListener('pointerdown', () => {
     try {
       context ||= new (window.AudioContext || window.webkitAudioContext)();

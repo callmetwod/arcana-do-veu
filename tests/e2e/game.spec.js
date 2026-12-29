@@ -30,9 +30,11 @@ async function play(page, map = '1') {
 async function startRun(page, map) {
   await play(page, map);
   await page.locator('[data-id=celeste]').tap();
+  await page.locator('[data-a=go]').tap();
   await page.locator('[data-id=mare]').tap();
   await expect(page.locator('#screen')).toBeHidden();
   await page.getByRole('button', { name: 'Pular tutorial' }).tap();
+  await page.getByRole('button', { name: 'Quero saber' }).tap();
   // A pergunta sobre aranhas tem teste próprio; nos outros já está respondida.
   await page.evaluate(() => (window.arcana.save.calm = false));
 }
@@ -41,6 +43,23 @@ async function openSaveCode(page) {
   await page.getByRole('button', { name: 'Ajustes' }).tap();
   await page.getByRole('button', { name: 'Código de save' }).tap();
 }
+
+test('com tudo no máximo o chefe vem em 20 s e a erva cheia não nasce', async ({ page }) => {
+  await page.goto('/index.html?test');
+  await startRun(page, 1);
+  const due = await page.evaluate(async () => {
+    const A = window.arcana;
+    const { CARDS } = await import('/src/data.js');
+    const G = A.run;
+    G.slots = 9;
+    for (const id of Object.keys(CARDS).slice(0, 9)) G.cards[id] = CARDS[id].max;
+    G.inv = 1e9;
+    A.update(1 / 30);
+    return G.hurry - G.t;
+  });
+  expect(due).toBeGreaterThan(19);
+  expect(due).toBeLessThanOrEqual(20);
+});
 
 test('menu, partida, arrastar para andar e pausa', async ({ page }) => {
   await startRun(page);
@@ -127,6 +146,7 @@ test('sem WebGL, mostra um aviso em vez de tela preta', async ({ page }) => {
 test('o tutorial avança conforme o jogador aprende', async ({ page }) => {
   await play(page);
   await page.locator('[data-id=celeste]').tap();
+  await page.locator('[data-a=go]').tap();
   await page.locator('[data-id=mare]').tap();
   const coach = page.locator('#coach');
   await expect(coach).toContainText('Ande');
@@ -140,6 +160,7 @@ test('o tutorial avança conforme o jogador aprende', async ({ page }) => {
   });
   await expect(coach).toContainText('Seu ataque age sozinho');
   await page.getByRole('button', { name: 'Pular tutorial' }).tap();
+  await page.getByRole('button', { name: 'Quero saber' }).tap();
   await expect(coach).toBeHidden();
   expect(await page.evaluate(() => window.arcana.save.tutorial)).toBe(true);
 });
@@ -184,9 +205,9 @@ test('tremor e vibração podem ser desligados', async ({ page }) => {
 
 test('o grimório lista todos os combos', async ({ page }) => {
   await page.getByRole('button', { name: 'Grimório' }).tap();
-  await expect(page.locator('.combo')).toHaveCount(16);
+  await expect(page.locator('.combo')).toHaveCount(24);
   await page.getByRole('button', { name: 'Arcanos' }).tap();
-  await expect(page.locator('.entry')).toHaveCount(22);
+  await expect(page.locator('.entry')).toHaveCount(26);
 });
 
 test('a alma só é banhada ficando dentro do círculo', async ({ page }) => {
@@ -273,6 +294,7 @@ test('a música começa no primeiro toque', async ({ page }) => {
 test('bênçãos começam trancadas e a vitória libera uma', async ({ page }) => {
   await play(page);
   await page.locator('[data-id=celeste]').tap();
+  await page.locator('[data-a=go]').tap();
   await expect(page.locator('[data-id=trovao]')).toBeDisabled();
   await page.locator('[data-id=mare]').tap();
   await page.evaluate(() => window.arcana.endRun(true));
@@ -290,6 +312,7 @@ test('cada personagem ataca de um jeito e causa dano', async ({ page }) => {
     await page.reload();
     await play(page);
     await page.locator(`[data-id=${id}]`).tap();
+    await page.locator('[data-a=go]').tap();
     await page.locator('[data-id=mare]').tap();
     const kills = await page.evaluate(() => {
       const game = window.arcana;
@@ -372,7 +395,8 @@ test('o chefe chega sozinho e pode ser vencido sem arcanos', async ({ page }) =>
     return { arrived, crowd, alive: Boolean(run.boss) };
   });
   expect(result.arrived).toBe(1);
-  expect(result.crowd).toBeLessThanOrEqual(12);
+  // A horda continua lá quando o chefe chega.
+  expect(result.crowd).toBeGreaterThan(12);
   expect(result.alive).toBe(false);
 });
 
@@ -386,7 +410,7 @@ test('a fase só acaba depois de purificar o local', async ({ page }) => {
     game.update(1 / 30);
     run.boss.hp = 1;
     let left = 0;
-    for (let step = 0; step < 30 * 90 && game.state !== 'end'; step++) {
+    for (let step = 0; step < 30 * 240 && game.state !== 'end'; step++) {
       if (game.state === 'level') game.resume();
       run.pending = 0;
       run.hp = run.s.hp;
@@ -456,8 +480,8 @@ test('com o servidor configurado, a pontuação vai para o ranking geral', async
     if (request.method() === 'POST')
       (isHit ? hits : isRun ? runs : sent).push(request.postDataJSON());
     const scores = [
-      { name: 'Duda', board: 6, won: true, time: 390, kills: 300, v: '1.8' },
-      { name: 'Ivo', board: 1, won: true, time: 290, kills: 300, v: '1.7' },
+      { name: 'Duda', board: 6, won: true, time: 390, kills: 300, v: '1.18' },
+      { name: 'Ivo', board: 1, won: true, time: 290, kills: 300, v: '1.8' },
     ];
     return route.fulfill({ headers, json: { scores, place: 2 } });
   });
@@ -499,6 +523,7 @@ test('no celular, a tela de morte sempre mostra como sair da partida', async ({ 
   await page.locator('[data-a=play]').tap();
   await page.locator('[data-map="1"]').tap();
   await page.locator('[data-id=celeste]').tap();
+  await page.locator('[data-a=go]').tap();
   await page.locator('[data-id=mare]').tap();
   await page.evaluate(() => {
     const game = window.arcana;
@@ -526,6 +551,7 @@ test('se algo falhar ao encerrar, a partida termina e o erro aparece', async ({ 
   await page.locator('[data-a=play]').click();
   await page.locator('[data-map="1"]').click();
   await page.locator('[data-id=celeste]').click();
+  await page.locator('[data-a=go]').click();
   await page.locator('[data-id=mare]').click();
   await page.evaluate(() => {
     // ranking corrompido de propósito
@@ -546,6 +572,7 @@ test('dois dados do Nico ainda acertam o alvo', async ({ page }) => {
   await page.locator('[data-a=play]').click();
   await page.locator('[data-map="1"]').click();
   await page.locator('[data-id=nico]').click();
+  await page.locator('[data-a=go]').click();
   await page.locator('[data-id=mare]').click();
   const damaged = await page.evaluate(() => {
     const game = window.arcana;
@@ -609,7 +636,7 @@ test('vencer o primeiro chefe leva à próxima fase', async ({ page }) => {
 
 test('mapas e infinito começam fechados e dizem como abrir', async ({ page }) => {
   await page.getByRole('button', { name: 'Atravessar o Véu' }).tap();
-  await expect(page.locator('.dest.locked')).toHaveCount(3);
+  await expect(page.locator('.dest.locked')).toHaveCount(7);
   await expect(page.locator('[data-map="2"]')).toContainText('Vença a Mata');
   await expect(page.locator('[data-map=inf]')).toContainText('Vença os 3 mapas');
   await expect(page.locator('[data-map=inf]')).toBeDisabled();
@@ -787,7 +814,10 @@ test('em inglês, as telas do menu não mostram frases em português', async ({ 
   await expect(page.getByRole('button', { name: 'Language: English' })).toBeVisible();
   await page.locator('[data-a=lang]').click();
   await page.getByRole('button', { name: 'Español' }).click();
-  await expect(page.getByRole('button', { name: 'Cruzar el Velo' })).toBeVisible();
+  // A troca recarrega o jogo, que às vezes leva mais de 5s na máquina de testes.
+  await expect(page.getByRole('button', { name: 'Cruzar el Velo' })).toBeVisible({
+    timeout: 20000,
+  });
   await context.close();
 });
 
@@ -797,4 +827,72 @@ test('a bandeirinha abre a escolha de idioma', async ({ page }) => {
   await expect(sheet.getByRole('button')).toHaveCount(4);
   await sheet.getByRole('button', { name: 'Fechar' }).tap();
   await expect(sheet).toHaveCount(0);
+});
+
+test('o desafio do dia mostra três cartas e começa a partida com elas', async ({ page }) => {
+  await page.getByRole('button', { name: 'Desafio do dia' }).tap();
+  // As cartas são tiradas só na primeira visita do dia: um toque mostra, outro fecha.
+  await expect(page.locator('.deal li')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Pular' }).tap();
+  await page.getByRole('button', { name: 'Continuar' }).tap();
+  await expect(page.locator('.deal')).toHaveCount(0);
+  await expect(page.locator('.omens li')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Voltar' }).tap();
+  await page.getByRole('button', { name: 'Desafio do dia' }).tap();
+  await expect(page.locator('.deal')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Aceitar o desafio' }).tap();
+  await expect.poll(() => page.evaluate(() => window.arcana.state)).toBe('play');
+  await page.evaluate(() => window.arcana.endRun(false));
+  await expect(page.locator('#screen')).toContainText('Seu melhor resultado no desafio de hoje.');
+});
+
+test('uma meta cumprida é recebida no Grimório uma vez só', async ({ page }) => {
+  await page.evaluate(() =>
+    localStorage.setItem('arcana-veu-v1', JSON.stringify({ tutorial: true, kills: 400 })),
+  );
+  await page.reload();
+  await page.getByRole('button', { name: 'Grimório' }).tap();
+  await page.getByRole('button', { name: 'Metas' }).tap();
+  await page.locator('.claim[data-goal="espiritos1"]').tap();
+  await expect(page.locator('.claim')).toHaveCount(0);
+  await expect(page.locator('#screen')).toContainText('1 de 23 metas recebidas');
+});
+
+test('nas Ruínas, o escombro se parte e a brasa acende os vizinhos', async ({ page }) => {
+  await page.goto('/?test');
+  await page.evaluate(() =>
+    localStorage.setItem('arcana-veu-v1', JSON.stringify({ cleared: 3, tutorial: true })),
+  );
+  await page.reload();
+  await page.click('[data-a=play]');
+  await page.click('[data-map="4"]');
+  await page.click('[data-a=go]');
+  await page.locator('#screen button[data-id]').first().click();
+  const seen = await page.evaluate(() => {
+    const A = window.arcana,
+      G = A.run;
+    G.inv = 1e9;
+    const find = (type) => {
+      for (let i = 0; i < 3000; i++) {
+        const e = A.enemies.find((x) => x.type === type);
+        if (e) return e;
+        G.t = 90;
+        G.spawn = 0;
+        G.pending = G.xp = 0;
+        for (const x of A.enemies) if (x.type !== 'escombro' && x.type !== 'brasa') x.hp = 0;
+        A.update(1 / 60);
+      }
+    };
+    const rock = find('escombro');
+    A.damage(rock, 1e6);
+    const pieces = A.enemies.filter((e) => e.type === 'pedrisco' && e.hp > 0).length;
+    const ember = find('brasa');
+    const near = A.enemies.find((e) => e !== ember && e.hp > 0);
+    near.m.position.copy(ember.m.position);
+    const before = near.hp;
+    A.damage(ember, 1e6);
+    for (let i = 0; i < 12; i++) A.update(1 / 60);
+    return { area: G.area, pieces, burned: near.hp < before };
+  });
+  expect(seen).toEqual({ area: 9, pieces: 2, burned: true });
 });

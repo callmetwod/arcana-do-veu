@@ -3,7 +3,7 @@ import { HERBS, CHARS, ENTITIES, CARDS, CRYSTALS, ALTAR, WEAPONS } from './data.
 import { MODEL } from './models.js';
 import * as rules from './rules.js';
 import { exportCode, importCode, loadSave, storeSave, openMaps } from './save.js';
-import { beep, chord, initAudio } from './audio.js';
+import { beep, chord, initAudio, noise } from './audio.js';
 import {
   ARENA,
   M,
@@ -12,6 +12,8 @@ import {
   geo,
   glowMat,
   renderer,
+  shadowGeo,
+  shadowMat,
   resize,
   scene,
   view,
@@ -37,9 +39,24 @@ import {
 } from './effects.js';
 import { endStick, initControls, keys, stick } from './controls.js';
 import { PET_PORTRAIT, PORTRAIT } from './portraits.js';
+import { comboBanner, clearCombo } from './combo.js';
+import { nextAim } from './nudge.js';
+import {
+  SKINS,
+  countRun,
+  dressed,
+  openSkins,
+  skinKey,
+  skinOpen,
+  skinProgress,
+  skinTask,
+  wornSkin,
+} from './skins.js';
 import { $, pickOne, rand } from './utils.js';
 import { beginMarks, endMarks, mark } from './overlay.js';
 import { createArsenal } from './weapons.js';
+import { deal } from './deal.js';
+import { createFinals } from './finals.js';
 import { INFINITE, addScore, boardOf, boardOfMap, champions, cleanName } from './ranking.js';
 import {
   ALTAR_EVERY,
@@ -59,13 +76,23 @@ import { SHOTS, shotGeo } from './shots.js';
 import { createHero, createShow } from './puppet.js';
 import { createBoss, RIGGED } from './rigs.js';
 import { glow, setOutline } from './looks.js';
+import { createHerd } from './herd.js';
 import { guia, pix } from './pixels.js';
 import { coins, head, tile, toggle } from './ui.js';
 import { icon } from './herbart.js';
 import { impact, throttle } from './impact.js';
 import { sfx } from './sfx.js';
 import { addHerb, bathScreen } from './bathview.js';
-import { apiUrl, count, fetchScores, historyUrl, sendRun, sendScore } from './online.js';
+import {
+  apiUrl,
+  count,
+  fetchDaily,
+  fetchScores,
+  historyUrl,
+  sendDaily,
+  sendRun,
+  sendScore,
+} from './online.js';
 import { createMonitor, decideLite, perf } from './perf.js';
 import { attempt, report, watchErrors } from './report.js';
 import { BUILD, PREVIOUS, VERSION } from './version.js';
@@ -75,6 +102,8 @@ import { createFollower } from './follow.js';
 import { PETS, createPetModel, petById, petPower, petPrice } from './pets.js';
 import { TESTING } from './env.js';
 import { destinationList, openedNote } from './destination.js';
+import { betterDaily, dailyFor, dayOf, giftCards, omenRules, seeded } from './daily.js';
+import { claim, goalList, readyGoals } from './goals.js';
 import { TYPES, createFoes } from './foes.js';
 import {
   BOSS_SLOTS,
@@ -88,6 +117,7 @@ import {
 } from './maps.js';
 import { initMusic, playTrack, refreshMusic } from './music.js';
 import { STEPS, isReading, nextStep } from './tutorial.js';
+import { LORE, wantsLore } from './lore.js';
 import { flag } from './icons.js';
 import {
   CREDITS,
@@ -166,10 +196,24 @@ function travel() {
   veil.classList.add('crossing');
   return biome.name;
 }
+const finals = createFinals({
+  scene,
+  geos: (key) => geo('fin-' + key, MODEL.finals[key]),
+  material: vmat,
+  player: () => player.position,
+  hurt: (amt) => hurt(amt),
+  boss: () => G.boss,
+  ring,
+  quake: (...args) => quake(...args),
+  dark: setDark,
+  say: (text, ms) => toast(text, ms),
+  self: () => player,
+});
 const think = createFoes({
+  cast: (...args) => finals.cast(...args),
   shot: (...args) => enemyShot(...args),
   // Invocações respeitam o limite da luta, para sobrar espaço até o chefe.
-  summon: (type, pos) => enemies.length < BOSS_CROWD && spawn(type, pos),
+  summon: (type, pos) => enemies.length < crowdCap() + BOSS_CALLS && spawn(type, pos),
   hazard: (trap) => hazard(trap),
   ring,
   beep,
@@ -236,10 +280,14 @@ function dress(root, body) {
   root.body = body;
   return root;
 }
-function heroActor(ch) {
+// A skin escolhida só muda o desenho; as regras continuam as da cartomante.
+const worn = (id) => wornSkin(save, id, TESTING);
+const portrait = (id) => PORTRAIT[skinKey(id, worn(id))];
+function heroActor(plain) {
+  const ch = dressed(plain, worn(plain.id));
   const root = dress(
     actor(
-      geo('hero-' + ch.id, () => MODEL.hero(ch)),
+      geo('hero-' + (ch.key ?? ch.id), () => MODEL.hero(ch)),
       0,
       0,
     ),
@@ -262,17 +310,24 @@ function applyLooks() {
   for (const e of enemies) setOutline(e.m.body, looks.outline);
 }
 
-const stats = () =>
+const baseStats = () =>
   rules.computeStats({
     char: G.ch,
     entity: G.ent,
-    altar: save.altar,
+    // No desafio do dia o Altar fica de fora: todo mundo começa igual.
+    altar: G.daily ? {} : save.altar,
     cards: G.cards,
     combos: G.combos,
     crystals: G.crystals,
     bath: G.bath,
     blessing: G.blessing,
   });
+function stats() {
+  const s = baseStats();
+  for (const [key, value] of Object.entries(G.omen.fx)) s[key] += value;
+  s.hp = Math.max(30, s.hp + G.omen.hp);
+  return s;
+}
 function refresh() {
   const old = G.s ? G.s.hp : null;
   G.s = stats();
@@ -415,6 +470,7 @@ function startArena() {
     siege: SIEGE_TIMES.length,
     map: 1,
     area: 0,
+    booms: [],
   });
   setBiome(0);
   $('coach').hidden = true;
@@ -513,17 +569,24 @@ function openArena() {
 }
 $('arena').onclick = () => openArena();
 
-function startRun() {
+function startRun(daily = null) {
+  clearCombo();
   clearRun();
-  const ch = CHARS.find((c) => c.id === save.char),
-    ent = ENTITIES.find((e) => e.id === G_pick.ent);
+  const ch = CHARS.find((c) => c.id === (daily?.char ?? save.char)),
+    ent = ENTITIES.find((e) => e.id === (daily?.ent ?? G_pick.ent));
+  const omen = omenRules(daily?.omens),
+    map = daily?.map ?? save.map,
+    inf = !daily && save.infinite;
   G = {
     ch,
     ent,
-    random: G_pick.random,
+    random: !daily && G_pick.random,
+    daily,
+    omen,
+    slots: omen.slots ?? rules.ARCANA_SLOTS,
     // O infinito é sempre na dificuldade base, para o ranking ser justo.
-    map: save.infinite ? 1 : save.map,
-    inf: save.infinite,
+    map: inf ? 1 : map,
+    inf,
     cycle: 0,
     nextBoss: 0,
     locked: [...CHARS, ...ENTITIES].filter((x) => !unlocked(x)),
@@ -565,14 +628,17 @@ function startRun() {
     purify: false,
     bossAge: 0,
     bossN: 0,
-    area: save.infinite ? 0 : (save.map - 1) * 3,
+    hurry: 0,
+    area: inf ? 0 : (map - 1) * 3,
+    booms: [],
     hazards: [],
     pools: [],
     pull: null,
     slowT: 0,
     slowF: 1,
     pending: 0,
-    rerolls: (ch.reroll || 0) + (save.altar.sorte || 0),
+    rerolls: (ch.reroll || 0) + omen.rerolls + (daily ? 0 : save.altar.sorte || 0),
+    draws: 0,
     shake: 0,
     moved: 0,
     tut: save.tutorial ? null : 0,
@@ -580,19 +646,27 @@ function startRun() {
   };
   for (const k in HERBS) G.herbs[k] = 0;
   for (let i = 0; i < (ch.herbs || 0); i++) G.herbs[pickOne(Object.keys(HERBS))]++;
+  for (let i = 0; i < omen.herbs; i++) for (const k in HERBS) G.herbs[k]++;
+  if (omen.gifts) for (const id of giftCards(daily.day, omen.gifts, G.cards)) G.cards[id] = 1;
+  G.combos = rules.newCombos(G.cards, []);
   G.s = stats();
   G.hp = G.s.hp;
   G.ward = G.s.ward;
   setNight(looks.night);
   player = makePlayer(ch, ent);
   refresh();
-  setPet();
+  // Mascote também fica de fora do desafio.
+  if (daily) {
+    if (pet) scene.remove(pet.m);
+    pet = null;
+  } else setPet();
   pet?.m.position.set(player.position.x - 1.3, 0, player.position.z + 0.5);
   state = 'play';
   $('screen').hidden = true;
   $('hud').hidden = false;
   $('bosswrap').hidden = true;
   toast(G.random ? `Sua herança se revelou: ${ent.n}` : `Filiação: ${ent.n}`, 2600);
+  if (daily) toast(`Desafio do dia: ${daily.omens.map((o) => CARDS[o.card].n).join(', ')}`, 3600);
   playTrack('partida');
   showCoach();
   count('start');
@@ -650,7 +724,7 @@ function hud() {
   setText('vida', `Vida ${Math.ceil(Math.max(0, G.hp))}${shield ? ` · escudo ${shield}` : ''}`);
   const boss =
     G.bossN < BOSS_TIMES.length
-      ? [TYPES[bossFor(G.map, G.bossN, G.inf)].short, BOSS_TIMES[G.bossN]]
+      ? [TYPES[bossFor(G.map, G.bossN, G.inf)].short, G.hurry || BOSS_TIMES[G.bossN]]
       : null;
   setText(
     'next',
@@ -729,7 +803,27 @@ function endTutorial() {
   save.tutorial = true;
   persist();
   showCoach();
-  toast('Agora é pra valer', 2000);
+  askLore();
+}
+// No fim do tutorial: quer conhecer a carta de cada chefe?
+function askLore() {
+  state = 'lore';
+  hideCtx();
+  screen(
+    `<div class="spacer"></div>
+    <h2>As cartas dos chefes</h2>
+    <p>Quando um chefe chegar, quer que o jogo conte qual é a carta dele e o que ela representa?</p>
+    <button class="main" data-lore="yes">Quero saber</button>
+    <button class="quiet" data-lore="no">Agora não</button>
+    <div class="spacer"></div>`,
+    'lore',
+  );
+  on('[data-lore]', (b) => {
+    save.loreOff = b.dataset.lore === 'no';
+    persist();
+    resume();
+    toast('Agora é pra valer', 2000);
+  });
 }
 function tutorialTick(dt) {
   // Aprendendo: a dificuldade não sobe e a vida não zera.
@@ -775,7 +869,7 @@ function spawn(type, pos, elite) {
     [x, z] = pos || spawnPoint();
   let d = base.boss ? { ...base, ...BOSS_SLOTS[slot % BOSS_SLOTS.length] } : base;
   const envy = d.envies ? Object.keys(G.cards).length : 0;
-  const night = 1 + 0.18 * (G.map - 1),
+  const night = 1 + 0.18 * (Math.min(G.map, 6) - 1),
     // A vida dos espíritos para de crescer em 3x, senão viram muralha no fim.
     // No infinito o teto sobe a cada chefe, e os chefes voltam mais fortes.
     // Depois do 2º chefe o teto volta a subir: a build já está forte.
@@ -785,21 +879,26 @@ function spawn(type, pos, elite) {
   // No modo aracnofobia as aranhas voltam a ser bolas roxas, sem patas, que só seguem.
   const simple = type === 'aranha' && save.calm;
   if (simple) d = { ...d, move: undefined };
-  const m = actor(geo(type, d.g), x, z, vmat, d.r * 1.6);
+  // Chefes e bichos articulados são desenhados um a um; o resto vai no lote da horda.
+  const boned = (d.boss && RIGGED.includes(type)) || (BUGS.includes(type) && !simple);
+  const m = actor(geo(type, d.g), x, z, vmat, d.r * 1.6, !boned);
   const size = d.size || 1;
   m.scale.setScalar(size * (elite ? 1.45 : 1));
   if (d.boss && RIGGED.includes(type)) dress(m, createBoss(type, vmat, glowMat));
   else if (BUGS.includes(type) && !simple) dress(m, createBug(type, vmat, glowMat));
-  setOutline(m.body, looks.outline);
-  const hp = d.hp * (d.tough || 1) * scale * night * crush.hp * (elite ? 5 : 1) * (1 + 0.15 * envy);
+  if (boned) setOutline(m.body, looks.outline);
+  const omenHp = d.boss ? 1 : G.omen.foeHp * (mapOfArea(G.area).horde?.hp || 1);
+  const hp =
+    d.hp * (d.tough || 1) * scale * night * crush.hp * omenHp * (elite ? 5 : 1) * (1 + 0.15 * envy);
   const e = {
     m,
+    herd: !boned,
     type,
     d,
     hp,
     max: hp,
     r: d.r * (elite ? 1.4 : 1),
-    haste: crush.speed * (1 + 0.03 * envy),
+    haste: crush.speed * G.omen.foeSpeed * (1 + 0.03 * envy),
     elite,
     cool: rand(1.5, 3),
     flash: 0,
@@ -813,10 +912,7 @@ function spawn(type, pos, elite) {
     kz: 0,
     ph: Math.random() * 6,
   };
-  if (d.boss) {
-    scatter();
-    G.bossAge = 0;
-  }
+  if (d.boss) G.bossAge = 0;
   enemies.push(e);
   if (d.boss) {
     G.boss = e;
@@ -877,12 +973,45 @@ function playIntro(dt) {
   cine(false);
   G.inv = Math.max(G.inv, 1);
   e.cool = Math.max(e.cool, 1.2);
+  // No endereço de teste a carta aparece sempre, para dar para rever.
+  if (wantsLore(save, e.type, TESTING)) showLore(e.type);
 }
+// A carta do chefe, em páginas curtas, com o jogo parado.
+function showLore(type, index = 0) {
+  state = 'lore';
+  hideCtx();
+  const { card, pages } = LORE[type],
+    page = pages[index],
+    last = index === pages.length - 1;
+  const body = page.parts
+    ? `<ul>${page.parts.map(([n, d]) => `<li><b>${n}</b><span>${d}</span></li>`).join('')}</ul>`
+    : `<p>${page.text}</p>`;
+  screen(
+    `<div class="spacer"></div>
+    <div class="card${page.reversed ? ' reversed' : ''}"><img src="${cardArt(card)}" alt=""></div>
+    <h2>${page.title}</h2>${page.reversed && pages.length === 1 ? '<small>Carta invertida: o sentido vira.</small>' : ''}${body}
+    <button class="main" data-next>${last ? 'Enfrentar' : 'Próximo'}</button>
+    <button class="quiet" data-off>Não explicar mais as cartas</button>
+    <div class="spacer"></div>`,
+    'lore',
+  );
+  const done = () => {
+    if (!save.lore.includes(type)) save.lore.push(type);
+    persist();
+    resume();
+  };
+  on('[data-next]', () => (last ? done() : showLore(type, index + 1)));
+  on('[data-off]', () => {
+    save.loreOff = true;
+    done();
+  });
+}
+const HURRY = 20;
 // Longe o bastante para a horda entrar andando na tela.
 const FAR = 11;
 // Uma roda de espíritos se fecha em volta, puxada por um ancestral.
 function siege() {
-  const { mobs } = mapOfArea(G.area),
+  const { mobs, base, heavy } = mapOfArea(G.area),
     p = player.position,
     size = 8 + 4 * G.siege;
   for (let i = 0; i < size; i++) {
@@ -891,26 +1020,13 @@ function siege() {
       z = p.z + Math.sin(a) * FAR * 1.3,
       inside = Math.abs(x) < ARENA && Math.abs(z) < ARENA;
     // Perto da borda do mapa, quem ficaria de fora entra por outro lado, ainda longe.
-    spawn(pickMob(mobs, G.t, Math.random()), inside ? [x, z] : spawnPoint(FAR, FAR + 2));
+    spawn(pickMob(mobs, G.t, Math.random(), base), inside ? [x, z] : spawnPoint(FAR, FAR + 2));
   }
-  spawn('brute', null, true);
+  spawn(heavy, null, true);
   toast('Cerco! Os espíritos fecham o círculo', 2600);
 }
-// Na chegada de um chefe os espíritos menores se desfazem e deixam o que carregavam.
-function scatter() {
-  const guards = enemies.filter((e) => e.guard);
-  for (const e of enemies) {
-    if (e.guard) continue;
-    const p = e.m.position;
-    crumble(e, 6);
-    dropItem('orb', p.x, p.z, e.d.xp);
-    if (e.elite) dropItem('crystal', p.x - 0.6, p.z);
-    scene.remove(e.m);
-  }
-  enemies = guards;
-}
-// Durante a luta cabem poucos espíritos, para sobrar espaço até o chefe.
-const BOSS_CROWD = 10;
+// Teste: a horda continua quando o chefe chega. Ele ainda pode chamar os dele por cima dela.
+const BOSS_CALLS = 10;
 function nearest(from, max, skip) {
   let best = null,
     b = max;
@@ -930,6 +1046,7 @@ const canSpark = throttle(60);
 // Enquanto apanha, o espírito acende por um instante.
 const flashMat = vmat.clone();
 flashMat.emissive.set('#8a8a8a');
+const drawHerd = createHerd(scene, { flash: flashMat, shadowGeo, shadowMat });
 function flashBody(body, on) {
   if (body.material === vmat || body.material === flashMat) body.material = on ? flashMat : vmat;
 }
@@ -956,7 +1073,7 @@ function startPurification(at) {
   G.purify = true;
   const missing = 16 - enemies.filter((e) => e.hp > 0).length;
   for (let i = 0; i < missing; i++)
-    spawn(i % 3 ? 'ghost' : 'wisp', [
+    spawn(i % 3 ? mapOfArea(G.area).base : mapOfArea(G.area).mobs.at(-1)[0], [
       Math.max(-ARENA, Math.min(ARENA, at.x + rand(-6, 6))),
       Math.max(-ARENA, Math.min(ARENA, at.z + rand(-6, 6))),
     ]);
@@ -979,6 +1096,17 @@ function kill(e) {
     ring('#ffe9a0', p.x, p.z, 0.4, 3, 0.35);
   }
   dropItem('orb', p.x, p.z, e.d.xp * (e.elite ? 5 : 1));
+  // A brasa estoura um instante depois: uma acende a outra em corrente.
+  if (e.d.explodes)
+    G.booms.push({
+      x: p.x,
+      z: p.z,
+      r: e.d.explodes,
+      t: 0.14,
+      dmg: e.max * 2.5,
+      chills: e.d.chills,
+    });
+  if (e.d.splits) for (const side of [-0.5, 0.5]) spawn(e.d.splits, [p.x + side, p.z - side * 0.4]);
   if (Math.random() < 0.035 * (1 + G.s.herbRate)) dropItem('herb', p.x + 0.5, p.z);
   if (Math.random() < 0.09 || e.d.boss || e.elite) G.coins += e.d.boss ? 40 : e.elite ? 8 : 1;
   if (e.elite) dropItem('crystal', p.x - 0.6, p.z);
@@ -1025,9 +1153,15 @@ function kill(e) {
   scene.remove(e.m);
 }
 const CALM = rules.infinitePressure(0);
+const crowdCap = (surge) =>
+  Math.round(
+    ((perf.lite ? 45 : 70) + (surge ? 15 : 0)) *
+      Math.min(1.2, G.omen.crowd) *
+      (mapOfArea(G.area).horde?.crowd || 1),
+  );
 const pressure = () => (G.inf ? rules.infinitePressure(G.t) : CALM);
 const heal = (v) => {
-  G.hp = Math.min(G.s.hp, G.hp + v * pressure().healing);
+  G.hp = Math.min(G.s.hp, G.hp + v * G.omen.heal * pressure().healing);
 };
 function hurt(amt) {
   if (G.inv > 0) return;
@@ -1053,7 +1187,9 @@ function hurt(amt) {
       amt *
       rules.swarmDamage(touching) *
       (1 - G.s.armor) *
-      (1 + 0.08 * (G.map - 1)) *
+      (1 + 0.08 * (Math.min(G.map, 6) - 1)) *
+      (mapOfArea(G.area).horde?.bite || 1) *
+      G.omen.hurt *
       pressure().damage;
   G.inv = 0.55;
   G.hurt = 0.2;
@@ -1064,6 +1200,20 @@ function hurt(amt) {
 function areaHit(x, z, r, amt, color) {
   for (const e of [...enemies])
     if (Math.hypot(e.m.position.x - x, e.m.position.z - z) < r + e.r) damage(e, amt, color);
+}
+function explode(dt) {
+  const due = [];
+  G.booms = G.booms.filter((b) => ((b.t -= dt) > 0 ? true : (due.push(b), false)));
+  for (const b of due) {
+    const color = b.chills ? '#bcd8ff' : '#ffb13d';
+    ring(color, b.x, b.z, 0.3, b.r, 0.28);
+    burst(b.x, 0.6, b.z, color, 9, 4);
+    if (b.chills)
+      for (const e of enemies)
+        if (!e.d.boss && Math.hypot(e.m.position.x - b.x, e.m.position.z - b.z) < b.r + e.r)
+          e.frozen = Math.max(e.frozen, b.chills);
+    areaHit(b.x, b.z, b.r, b.dmg, color);
+  }
 }
 function enemyShot(x, z, a, sp = 4.5, dmg = 10, kind) {
   const m = M(shotGeo(kind), glowMat);
@@ -1105,6 +1255,7 @@ function addPool(h) {
   G.pools.push({ ...h, m, t: h.linger });
 }
 function clearTraps() {
+  finals.clear();
   for (const h of G?.hazards || []) if (h.m) scene.remove(h.m);
   for (const q of G?.pools || []) {
     scene.remove(q.m);
@@ -1197,6 +1348,7 @@ const herbHalo = (id) =>
     opacity: 0.85,
     depthWrite: false,
   }));
+const HERB_ENOUGH = 10;
 function dropItem(kind, x, z, v) {
   x = Math.max(-ARENA, Math.min(ARENA, x));
   z = Math.max(-ARENA, Math.min(ARENA, z));
@@ -1213,7 +1365,10 @@ function dropItem(kind, x, z, v) {
     }
     m = M(geo('orb', MODEL.orb), glowMat);
   } else if (kind === 'herb') {
-    id = v || pickOne(Object.keys(HERBS));
+    // Com o bastante de uma erva na bolsa, ela para de brotar.
+    const short = Object.keys(HERBS).filter((k) => G.herbs[k] < HERB_ENOUGH);
+    if (!v && !short.length) return;
+    id = v || pickOne(short);
     m = M(geo('herb-' + id, () => MODEL.herb(id)));
   } else {
     id = pickOne(Object.keys(CRYSTALS));
@@ -1406,7 +1561,7 @@ function takePlace() {
     refresh();
     toast(`${candle.n}: ${candle.d} por ${BLESSING_TIME} s`, 2600);
   } else {
-    spawn('brute', null, true).guard = true;
+    spawn(mapOfArea(G.area).heavy, null, true).guard = true;
     toast('O guardião da encruzilhada chegou', 2600);
   }
   removePlace();
@@ -1499,6 +1654,7 @@ function update(dt) {
 
   // ondas
   if (G.boss) G.bossAge += dt;
+  if (G.booms.length) explode(dt);
   const surge =
     !G.arena && !G.boss && !G.purify && G.tut === null && surging(G.t, G.bossN, BOSS_TIMES);
   if (surge && !G.surged) {
@@ -1506,22 +1662,26 @@ function update(dt) {
     G.shake = 0.5;
     toast('O Véu se rasga! Aguente até o último chefe', 3000);
   }
-  const crowd = G.boss ? BOSS_CROWD : (perf.lite ? 45 : 70) + (surge ? 15 : 0);
+  const crowd = crowdCap(surge);
   G.spawn -= dt;
   if (G.spawn <= 0 && !G.purify && (!G.arena || G.arena.horde)) {
-    const n = 1 + ((G.t / 55) | 0);
+    const n = Math.round((1 + ((G.t / 55) | 0)) * (mapOfArea(G.area).horde?.swarm || 1));
     G.spawn =
       (1.15 * Math.max(0.75, 1.7 - G.t / 300) * (G.boss ? 2.4 : surge ? 0.6 : 1)) /
-      (1 + 0.05 * (G.map - 1));
+      (1 + 0.05 * (G.map - 1)) /
+      G.omen.crowd /
+      (mapOfArea(G.area).horde?.pace || 1);
     for (let i = 0; i < n && enemies.length < crowd; i++) {
-      const mob = pickMob(mapOfArea(G.area).mobs, G.t, Math.random());
+      const { mobs, base } = mapOfArea(G.area);
+      const mob = pickMob(mobs, G.t, Math.random(), base);
       spawn(mob, surge ? spawnPoint(FAR, FAR + 3) : null);
     }
   }
   if (!G.boss && !G.purify) G.eliteT -= dt;
   if (G.eliteT <= 0) {
     G.eliteT = 55;
-    spawn(G.t > 100 ? 'brute' : 'ghost', null, true);
+    const { base, heavy } = mapOfArea(G.area);
+    spawn(G.t > 100 ? heavy : base, null, true);
   }
   // No meio do intervalo entre os chefes vem um cerco, para nada ficar parado.
   if (G.siege < SIEGE_TIMES.length && G.t >= SIEGE_TIMES[G.siege] && !G.boss && !G.purify) {
@@ -1529,11 +1689,26 @@ function update(dt) {
     siege();
   }
   // Os três chefes têm hora marcada; no infinito, depois deles vem um a cada 90 s.
-  const due = G.bossN < BOSS_TIMES.length ? BOSS_TIMES[G.bossN] : G.nextBoss;
+  let due = G.bossN < BOSS_TIMES.length ? BOSS_TIMES[G.bossN] : G.nextBoss;
+  // Sem mais nada para evoluir, o próximo chefe não faz esperar.
+  if (
+    !G.hurry &&
+    !G.boss &&
+    !G.purify &&
+    !G.arena &&
+    G.tut === null &&
+    due - G.t > HURRY &&
+    !rules.drawArcana(G.cards, () => 0, false, G.slots).length
+  ) {
+    G.hurry = G.t + HURRY;
+    toast(`Tudo no máximo! O chefe vem em ${HURRY} s`, 3000);
+  }
+  if (G.hurry) due = Math.min(G.hurry, due);
   if (due && G.t >= due && !G.boss && !G.purify && !G.arena) {
     // Antes da primeira Viúva, pergunta sobre aracnofobia; ela só chega depois da resposta.
     if (bossFor(G.map, G.bossN, G.inf) === 'widow' && save.calm === undefined) return askSpiders();
     G.nextBoss = 0;
+    G.hurry = 0;
     G.bossN++;
     spawn(bossFor(G.map, G.bossN - 1, G.inf));
   }
@@ -1631,6 +1806,7 @@ function update(dt) {
     }
   }
   updateHazards(dt);
+  finals.update(dt);
   G.slowT -= dt;
 
   // inimigos
@@ -1825,6 +2001,7 @@ function draw(dt) {
       menuHero.body.rotation.y = Math.sin(t * 0.7) * 0.4 + menuHero.body.spin;
     }
   }
+  drawHerd(enemies, looks.outline);
   renderer.render(scene, camera);
   beginMarks();
   if (state !== 'end' && state !== 'menu') drawMarks(dt);
@@ -1976,6 +2153,7 @@ function menu() {
     </div>
     <header class="title"><h1>Arcana <span>do Véu</span></h1></header><div class="spacer"></div>
     <button class="main" data-a="play">Atravessar o Véu</button>
+    <button class="daily" data-a="daily">Desafio do dia${save.daily.day === dayOf() ? '' : '<i></i>'}</button>
     <button class="quiet" data-a="name">${save.name ? `Jogando como <b>${save.name}</b> · trocar` : 'Escrever meu nome'}</button>
     ${TESTING ? '<button class="quiet" data-a="arena">Arena de testes</button>' : ''}
     <nav>${[
@@ -1989,9 +2167,14 @@ function menu() {
       .join('')}</nav>`,
     'menu',
   );
+  if (readyGoals(save).length)
+    $('screen')
+      .querySelector('[data-a="book"]')
+      .insertAdjacentHTML('beforeend', '<i class="dot"></i>');
   on('[data-a]', (b) => {
     const a = b.dataset.a;
     if (a === 'play') chooseDestination();
+    if (a === 'daily') dailyScreen();
     if (a === 'arena') startArena();
     if (a === 'altar') altar();
     if (a === 'pets') petShop();
@@ -2002,6 +2185,83 @@ function menu() {
     if (a === 'book') book();
     if (a === 'gear') settings();
   });
+}
+const OMEN_NAMES = ['A favor', 'Contra', 'A virada'];
+const dailyRows = (rows) =>
+  rows.length
+    ? `<ol class="board">${rows
+        .map(
+          (s, i) =>
+            `<li class="place${i + 1}"><b>${i + 1}º</b><span>${s.name}<small>${s.won ? 'venceu' : 'caiu'} · ${s.kills} espíritos</small></span><em>${clock(s.time)}</em></li>`,
+        )
+        .join('')}</ol>`
+    : '<p>Ninguém jogou o desafio de hoje ainda.</p>';
+function dailyScreen() {
+  const daily = dailyFor(),
+    ch = CHARS.find((c) => c.id === daily.char),
+    ent = ENTITIES.find((e) => e.id === daily.ent),
+    best = save.daily.day === daily.day ? save.daily.best : null;
+  const omens = daily.omens
+    .map(
+      (o, i) =>
+        `<li class="omen${i}"><img src="${cardArt(o.card)}" alt=""><span><small>${OMEN_NAMES[i]}</small><b>${CARDS[o.card].n}</b>${o.d}</span></li>`,
+    )
+    .join('');
+  screen(
+    `${head('Desafio do dia')}
+    <p>O mesmo desafio para todo mundo, até a meia-noite. Altar e mascotes ficam de fora.</p>
+    <ul class="omens">${omens}</ul>
+    <div class="pick reading-of-day"><img src="${portrait(ch.id)}" alt=""><span><b>${ch.n} · ${ch.role}</b><small>${ent.n} · ${MAPS[daily.map - 1].name}</small></span></div>
+    <button class="main" data-a="go">Aceitar o desafio</button>
+    <p>${best ? `Seu melhor hoje: ${clock(best.time)}, ${best.won ? 'venceu' : 'caiu'}` : 'Jogue quantas vezes quiser: vale o melhor resultado.'}</p>
+    <h3>Ranking de hoje</h3>
+    <p id="scope">${apiUrl() ? 'Buscando o ranking geral…' : 'Só deste aparelho.'}</p>
+    <div id="rows" data-shown="daily">${dailyRows(best && save.name ? [{ name: save.name, ...best }] : [])}</div>`,
+    'daily',
+  );
+  if (save.daily.shown !== daily.day) {
+    save.daily.shown = daily.day;
+    persist();
+    deal([
+      ...daily.omens.map((o, i) => ({
+        label: OMEN_NAMES[i],
+        name: CARDS[o.card].n,
+        img: cardArt(o.card),
+      })),
+      { label: 'Cartomante', name: ch.n, img: portrait(ch.id), hero: true },
+    ]);
+  }
+  on('[data-a]', () => playDaily());
+  on('[data-back]', menu);
+  if (!apiUrl()) return;
+  const stillHere = () => $('rows')?.dataset.shown === 'daily';
+  fetchDaily(daily.day).then(
+    (rows) => {
+      if (!stillHere()) return;
+      $('scope').textContent = 'Ranking geral.';
+      $('rows').innerHTML = dailyRows(rows);
+    },
+    () => {
+      if (stillHere()) $('scope').textContent = 'Sem conexão: mostrando só este aparelho.';
+    },
+  );
+}
+// Uma linha só, mesmo com várias metas prontas.
+function goalNote(ready) {
+  if (!ready.length) return '';
+  const what =
+    ready.length === 1
+      ? `Meta cumprida: <b>${ready[0].n}</b>. Receba no Grimório.`
+      : `${ready.length} metas cumpridas. Receba no Grimório.`;
+  return `<p class="goaldone">${what}</p>`;
+}
+function playDaily() {
+  const daily = dailyFor();
+  if (save.daily.day !== daily.day) {
+    save.daily = { ...save.daily, day: daily.day, best: null, days: save.daily.days + 1 };
+    persist();
+  }
+  startRun(daily);
 }
 // Janela por cima do menu, com os três idiomas.
 function pickLanguage() {
@@ -2095,16 +2355,19 @@ function ranking(board) {
 const QUALITY = { auto: 'automático', alta: 'bonito', leve: 'leve' };
 function settings(message = '') {
   screen(`${head('Ajustes')}
-    <h4>Som</h4>
+    <section class="group"><h4>Som</h4>
     ${toggle('music', 'music', 'Música', save.music)}
     ${toggle('mute', 'sound', 'Efeitos sonoros', !save.mute)}
-    <h4>Imagem</h4>
+    </section>
+    <section class="group"><h4>Imagem</h4>
     <button class="row" data-a="quality">${pix('gem', 30)}<span>Gráficos</span><b class="val">${QUALITY[save.quality]}</b></button>
     ${toggle('shake', 'shake', 'Tremor de tela', save.shake)}
     ${toggle('buzz', 'phone', 'Vibração', save.buzz)}
     ${toggle('calm', 'web', 'Modo aracnofobia', save.calm)}
-    <h4>Ajuda e jogo salvo</h4>
-    <div class="quad">${tile('howto', 'scroll', 'Como jogar')}${tile('tutorial', 'redo', 'Rever tutorial')}${tile('code', 'seal', 'Código de save')}${tile('credits', 'heart', 'Créditos')}</div>
+    ${toggle('lore', 'scroll', 'Explicar as cartas dos chefes', !save.loreOff)}
+    </section>
+    <section class="group"><h4>Ajuda e jogo salvo</h4>
+    <div class="quad">${tile('howto', 'scroll', 'Como jogar')}${tile('tutorial', 'redo', 'Rever tutorial')}${tile('code', 'seal', 'Código de save')}${tile('credits', 'heart', 'Créditos')}</div></section>
     <p aria-live="polite">${message}</p>`);
   on('[data-a]', (b) => {
     const a = b.dataset.a;
@@ -2119,6 +2382,13 @@ function settings(message = '') {
       persist();
       if (a === 'buzz' && save.buzz) impact({}, 'level');
       settings();
+    }
+    if (a === 'lore') {
+      save.loreOff = !save.loreOff;
+      // Ligar de novo faz as cartas já vistas voltarem.
+      if (!save.loreOff) save.lore = [];
+      persist();
+      return settings();
     }
     if (a === 'calm') {
       save.calm = !save.calm;
@@ -2179,16 +2449,54 @@ function saveCode() {
   });
   on('[data-back]', () => settings());
 }
-function chooseChar() {
+// Um palco só: a cartomante escolhida em destaque, as outras em quadradinhos, os visuais dela
+// e um botão para seguir. `look` é uma skin trancada que a pessoa está só espiando.
+function chooseChar(picked = save.char, look = null) {
+  const c = CHARS.find((x) => x.id === picked) ?? CHARS[0],
+    ok = unlocked(c),
+    skins = [{ id: '', n: 'Original' }, ...SKINS],
+    shown = look ?? worn(c.id),
+    skin = SKINS.find((s) => s.id === shown),
+    shut = (s) => s.id && !TESTING && !skinOpen(s, save, c.id);
+  const roster = CHARS.map(
+    (x) =>
+      `<button data-id="${x.id}" class="${unlocked(x) ? '' : 'locked'}" aria-pressed="${x === c}" aria-label="${x.n}"><img src="${portrait(x.id)}" alt=""></button>`,
+  ).join('');
+  const looks = skins
+    .map(
+      (s) =>
+        `<button data-skin="${s.id}" class="${shut(s) ? 'locked' : ''}" aria-pressed="${s.id === shown}" aria-label="${s.n}"><img src="${PORTRAIT[skinKey(c.id, s.id)]}" alt=""></button>`,
+    )
+    .join('');
+  const note =
+    skin && shut(skin)
+      ? `<b>${skin.n}</b> ${skinTask(skin, c.n)} (${skinProgress(skin, save, c.id)}/${skin.target})`
+      : `<b>${skin?.n ?? 'Original'}</b>`;
+  // A arma num bloco, o jeito da cartomante em outro: um assunto de cada vez.
+  const about = ok
+    ? `<p class="weapon-info"><b>${WEAPONS[c.weapon].n}</b><span>${WEAPONS[c.weapon].d}</span></p><p class="trait">${c.d}</p>`
+    : `<p class="shut">Bloqueada: ${c.need[2]} (${Math.min(save[c.need[0]], c.need[1])}/${c.need[1]})</p>`;
+  const top = $('screen').classList.contains('cast') ? $('screen').scrollTop : 0;
   screen(
-    head('Quem vai ler as cartas?') +
-      CHARS.map((c) => {
-        const ok = unlocked(c);
-        return `<button class="pick" data-id="${c.id}" ${ok ? '' : 'disabled'}><img src="${PORTRAIT[c.id]}" alt="" style="${ok ? '' : 'filter:brightness(0)'}"><span><b>${c.n} · ${c.role}</b><small><b class="weapon">${WEAPONS[c.weapon].n}</b>${ok ? `${WEAPONS[c.weapon].d} ${c.d}` : `Bloqueada: ${c.need[2]} (${Math.min(save[c.need[0]], c.need[1])}/${c.need[1]})`}</small></span></button>`;
-      }).join(''),
+    `${head('Quem vai ler as cartas?')}
+    <div class="stage ${ok ? '' : 'locked'}"><img src="${PORTRAIT[skinKey(c.id, ok ? shown : '')]}" alt=""><h3>${c.n} · ${c.role}</h3>${about}</div>
+    <div class="roster"><h4>Cartomantes</h4>${roster}</div>
+    ${ok ? `<div class="wardrobe"><h4>Visuais</h4>${looks}<p>${note}</p></div>` : ''}
+    <button class="main" data-a="go" ${ok ? '' : 'disabled'}>Jogar</button>`,
+    'cast',
   );
-  on('[data-id]', (b) => {
-    save.char = b.dataset.id;
+  $('screen').scrollTop = top;
+  on('[data-id]', (b) => chooseChar(b.dataset.id));
+  on('[data-skin]', (b) => {
+    const id = b.dataset.skin,
+      next = SKINS.find((s) => s.id === id);
+    if (next && shut(next)) return chooseChar(c.id, id);
+    save.skin[c.id] = id;
+    persist();
+    chooseChar(c.id);
+  });
+  on('[data-a]', () => {
+    save.char = c.id;
     persist();
     chooseEnt();
   });
@@ -2211,8 +2519,9 @@ function chooseEnt() {
     G_pick.random = r;
     G_pick.ent = r ? pickOne(ENTITIES.filter(unlocked)).id : b.dataset.id;
     startRun();
+    window.arcanaAd?.('start', 'start-game');
   });
-  on('[data-back]', chooseChar);
+  on('[data-back]', () => chooseChar());
 }
 const ALTAR_ICON = { vigor: 'heart', poder: 'eye', sorte: 'dice', ima: 'magnet' };
 function altar() {
@@ -2326,14 +2635,23 @@ function petShop(id = save.pet || PETS[0].id) {
     menu();
   });
 }
-function book(tab = 'combos') {
-  const tabs = Object.entries(PAGES)
+function book(tab = readyGoals(save).length ? 'metas' : 'combos') {
+  const pages = { ...PAGES, metas: ['Metas', () => goalList(save)] };
+  const tabs = Object.entries(pages)
     .map(
       ([id, [label]]) => `<button data-tab="${id}" aria-pressed="${id === tab}">${label}</button>`,
     )
     .join('');
-  screen(`${head('Grimório')}<div class="tabs">${tabs}</div>${PAGES[tab][1](save.combos)}`);
+  screen(`${head('Grimório')}<div class="tabs">${tabs}</div>${pages[tab][1](save.combos)}`);
   on('[data-tab]', (b) => book(b.dataset.tab));
+  on('[data-goal]', (b) => {
+    const at = $('screen').scrollTop;
+    if (!claim(save, b.dataset.goal)) return;
+    persist();
+    chord([659, 880, 1047]);
+    book('metas');
+    $('screen').scrollTop = at;
+  });
   on('[data-back]', menu);
 }
 function askSpiders(then) {
@@ -2365,8 +2683,14 @@ function takeCard(id) {
     G.combos.push(c);
     if (!G.arena && !save.combos.includes(c.n)) save.combos.push(c.n);
     persist();
-    toast(`Combo desperto: ${c.n} (${c.need.map((x) => CARDS[x].n).join(' + ')})`, 3200);
-    chord([523, 659, 784, 1047, 1319]);
+    comboBanner(
+      c.n,
+      c.need.map((x) => ({ n: CARDS[x].n, img: cardArt(x) })),
+    );
+    ring('#ffe38a', player.position.x, player.position.z, 0.5, 6, 0.7, 0.9);
+    burst(player.position.x, 1.2, player.position.z, '#ffd257', 26, 5);
+    noise(0.4, 0.12, 700);
+    chord([392, 523, 659, 784, 1047, 1319], 0.45);
   }
   if (id === 'imperatriz') heal(30);
   if (id === 'temperanca') G.ward++;
@@ -2375,7 +2699,9 @@ function takeCard(id) {
 }
 function openLevel() {
   const soulPick = G.soulPicks > 0;
-  const choices = rules.drawArcana(G.cards, Math.random, soulPick);
+  // No desafio do dia o sorteio segue a data: mesmas escolhas, mesmas cartas.
+  const random = G.daily ? seeded(`${G.daily.day}:${G.draws++}`) : Math.random;
+  const choices = rules.drawArcana(G.cards, random, soulPick, G.slots);
   const done = () => {
     if (soulPick) G.soulPicks--;
     G.pending--;
@@ -2396,7 +2722,7 @@ function openLevel() {
   hideCtx();
   chord([440, 554, 659], 0.2);
   screen(
-    `<h2>${soulPick ? 'Carta da alma' : 'Escolha um arcano'}</h2><p>Nível ${G.lvl} · arcanos ${Object.keys(G.cards).length}/${rules.ARCANA_SLOTS} · toque numa carta para ler</p>
+    `<h2>${soulPick ? 'Carta da alma' : 'Escolha um arcano'}</h2><p>Nível ${G.lvl} · arcanos ${Object.keys(G.cards).length}/${G.slots} · toque numa carta para ler</p>
     <div class="fan">${choices
       .map(
         (id) =>
@@ -2419,7 +2745,7 @@ function openLevel() {
       `<h3>${c.n}</h3><small class="meaning">No tarô: ${c.tarot}</small><em>${l ? (l >= c.max ? `nível bônus da alma: ${l} → ${l + 1}` : `nível ${l} → ${l + 1} (máximo ${c.max})`) : 'arcano novo'}</em><p>${cardText(id, G.ch.weapon)}</p>
       <ul>${levelChanges(id, l, G.ch.weapon)
         .map((x) => `<li>${x.label}<b>${x.from ? `${x.from} → ` : ''}${x.to}</b></li>`)
-        .join('')}</ul>${comboHint(G.cards, id)}`;
+        .join('')}</ul>${comboHint(G.cards, id, G.slots)}`;
   };
   select(choices[Math.min(1, choices.length - 1)]);
   // Evita escolher sem querer com o dedo que ainda estava andando.
@@ -2514,9 +2840,18 @@ const unlockCard = (x) => {
   const label = PORTRAIT[x.id] ? 'Personagem liberada' : 'Nova bênção';
   return `<div class="pick">${art}<span><b>${label}: ${x.n}</b><small>${x.d}</small></span></div>`;
 };
+const skinCard = (key) => {
+  const [char, id] = key.split('~');
+  const ch = CHARS.find((c) => c.id === char);
+  return `<div class="pick"><img src="${PORTRAIT[key]}" alt=""><span><b>Skin nova: ${SKINS.find((s) => s.id === id).n}</b><small>${ch.n}</small></span></div>`;
+};
+const aimCard = (a) =>
+  `<div class="aim"><small>${a.near ? 'Faltou pouco' : 'Próximo objetivo'}</small><b>${a.name}</b><span>${a.task}</span>
+   <span class="bar"><i style="width:${Math.round((100 * a.got) / a.target)}%"></i></span><em>${a.left}</em></div>`;
 function endRun(won) {
   if (state === 'end') return;
   state = 'end';
+  clearCombo();
   // Aconteça o que acontecer, a partida tem que terminar numa tela com saída.
   try {
     showEnd(won);
@@ -2561,13 +2896,17 @@ function showEnd(won) {
   });
   save.coins += earned;
   save.best = Math.max(save.best, G.t);
+  const wardrobeBefore = openSkins(save);
+  if (G.tut === null) countRun(save, G.ch.id, { time: G.t, kills: G.kills, infinite: G.inf });
   if (historyUrl() && G.tut === null) sendRun(summary(won));
   count('end', { won });
+  const daily = G.daily;
   if (won) {
     save.wins++;
+    if (!daily && !save.heroes.includes(G.ch.id)) save.heroes.push(G.ch.id);
   }
   // Primeira vitória no mapa: abre o próximo (ou o Infinito) e já o seleciona.
-  const opened = won && G.map > save.cleared;
+  const opened = !daily && won && G.map > save.cleared;
   if (opened) {
     save.cleared = G.map;
     save.map = openMaps(save);
@@ -2599,7 +2938,31 @@ function showEnd(won) {
       ? `${save.name}: ${result.place}º lugar no ranking ${G.inf ? 'infinito' : `do mapa ${MAPS[G.map - 1].name}`}`
       : `Ainda não foi dessa vez que entrou no ranking.`;
   };
-  const placed = save.name ? attempt(record, 'O ranking falhou desta vez.') : '';
+  // O desafio tem quadro próprio e não entra no ranking dos mapas.
+  const recordDaily = () => {
+    const run = { won, time: entry.time, kills: entry.kills };
+    const today = save.daily.day === daily.day;
+    if (today && won && !save.daily.best?.won) save.daily.wins++;
+    const improved = today && betterDaily(run, save.daily.best);
+    if (improved) save.daily.best = run;
+    persist();
+    const send = async () => {
+      let text = 'Não deu para enviar ao ranking geral.';
+      try {
+        const place = await sendDaily({ name: save.name, day: daily.day, ...run });
+        text = place ? `${place}º lugar no desafio de hoje!` : 'Ainda fora do top 10 de hoje.';
+      } catch {
+        // Sem internet o resultado continua salvo no aparelho.
+      }
+      $('placed')?.insertAdjacentHTML('beforeend', `<p>${text}</p>`);
+    };
+    if (apiUrl() && save.name) send();
+    return improved
+      ? 'Seu melhor resultado no desafio de hoje.'
+      : 'Seu melhor de hoje continua valendo.';
+  };
+  const submit = daily ? recordDaily : record;
+  const placed = save.name || daily ? attempt(submit, 'O ranking falhou desta vez.') : '';
   persist();
   // Tudo o que estava trancado no começo da partida e agora abriu.
   const news = attempt(() => G.locked.filter(unlocked), []);
@@ -2609,6 +2972,8 @@ function showEnd(won) {
       setTimeout(() => chord([784, 1047, 1319, 1568], 0.6), 320);
     } else chord([330, 262, 196], 0.4);
   });
+  const newSkins = openSkins(save).filter((key) => !wardrobeBefore.includes(key));
+  const aim = attempt(() => nextAim(save, G.ch), null);
   $('hud').hidden = true;
   $('vig').className = '';
   const stat = (value, label) => `<li><b>${value}</b>${label}</li>`;
@@ -2620,7 +2985,7 @@ function showEnd(won) {
   const head = won
     ? `<div class="sparks" aria-hidden="true">${sparks}</div>
       <div class="trophy"><img src="${cardArt('carro')}" alt=""></div>
-      <h1>Vitória!</h1><p class="lead">Você purificou ${MAPS[G.map - 1].name}.</p>`
+      <h1>Vitória!</h1><p class="lead">${G.map === MAPS.length ? 'O Mundo se endireitou. A jornada está completa.' : `Você purificou ${MAPS[G.map - 1].name}.`}</p>`
     : G.inf
       ? `<h2>Fim da jornada</h2><p class="lead">Você resistiu ${clock(G.t)} no modo infinito.</p>`
       : `<h2>Você caiu</h2><p class="lead">Sua leitura terminou antes do Véu se fechar.</p>`;
@@ -2629,6 +2994,9 @@ function showEnd(won) {
     <ul class="stats">${stat(clock(G.t), 'tempo')}${stat(G.lvl, 'nível')}${stat(G.kills, 'espíritos')}${stat(G.baths, 'banhos')}${stat(G.helped, 'almas')}${stat('+' + earned, 'moedas')}</ul>
     <div id="placed">${placed ? `<p class="lead">${placed}</p>` : `${nameField()}<button data-a="rank">Entrar no ranking</button>`}</div>
     ${news.map(unlockCard).join('')}
+    ${newSkins.map(skinCard).join('')}
+    ${goalNote(readyGoals(save))}
+    ${aim ? aimCard(aim) : ''}
     ${opened ? `<p>${openedNote(save)}</p>` : ''}
     <div class="spacer"></div>
     <div class="actions"><button class="main" data-a="again">Jogar de novo</button><button data-a="menu">Menu</button></div>`,
@@ -2636,10 +3004,13 @@ function showEnd(won) {
   );
   on('[data-a]', (b) => {
     if (b.dataset.a === 'rank') {
-      if (saveName()) $('placed').innerHTML = `<p class="lead">${record()}</p>`;
+      if (saveName()) $('placed').innerHTML = `<p class="lead">${submit()}</p>`;
       return;
     }
-    b.dataset.a === 'again' ? chooseEnt() : menu();
+    if (b.dataset.a !== 'again') return menu();
+    // Nos portais, o intervalo entre partidas é onde cabe anúncio.
+    daily ? playDaily() : chooseEnt();
+    window.arcanaAd?.('next', 'run-end');
   });
 }
 
@@ -2676,6 +3047,7 @@ if (new URLSearchParams(location.search).has('test')) {
     },
     stick,
     update,
+    damage,
     hud,
     updateFx,
     openLevel,

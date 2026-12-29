@@ -1,6 +1,100 @@
 // O que mudou em cada versão, da mais nova para a mais antiga.
 export const NEWS = [
   {
+    version: '1.18',
+    title: 'O deserto de verdade',
+    items: [
+      'A Miragem abre areia movediça e some, deixando um rastro',
+      'A Balança entorta o chão, solta os pratos e a espada',
+      'O Sol Negro queima fora das sombras e vigia quem se mexe',
+      'O Excesso estoura muito maior',
+      'Na chegada de cada chefe de carta, o jogo conta o que ela representa',
+      'O Mundo Invertido prende você na guirlanda e solta as quatro feras',
+      'No computador, cartas maiores e telas mais espaçadas',
+    ],
+  },
+  {
+    version: '1.17',
+    title: 'Espelho, fio vermelho e enchente',
+    items: [
+      'A Vaidade se multiplica, e o seu reflexo repete seus passos',
+      'O Ciúme estica o fio vermelho e amarra você',
+      'O Excesso transborda: suba nas ilhas',
+    ],
+  },
+  {
+    version: '1.16',
+    title: 'O trono, a lanterna e a queda',
+    items: [
+      'O Imperador ergue muralhas e faz marchar as lanças',
+      'O Eremita apaga a luz e procura você com a lanterna',
+      'A Torre desaba andar por andar',
+      'O Mundo Invertido tem o dobro de vida',
+    ],
+  },
+  {
+    version: '1.15',
+    title: 'As duas metades do Mundo',
+    items: [
+      'No último mapa, a Guirlanda e a Dançarina se fundem no Mundo Invertido',
+      'Com tudo no máximo, o próximo chefe vem em 20 s',
+      'Com o bastante de uma erva, ela para de nascer',
+    ],
+  },
+  {
+    version: '1.14',
+    title: 'Espíritos de cada lugar',
+    items: [
+      'Cada mapa tem os próprios espíritos: nenhum se repete',
+      'Do mapa 4 em diante, hordas bem maiores a cada onda',
+    ],
+  },
+  {
+    version: '1.13',
+    title: 'O fim da jornada',
+    items: [
+      'O Mundo Invertido, o último chefe, com os quatro naipes',
+      'O Fim da Jornada: a Lua e o Diabo voltam antes dele',
+    ],
+  },
+  {
+    version: '1.12',
+    title: 'O Deserto do Meio-Dia',
+    items: [
+      'Mapa novo: Deserto do Meio-Dia, com três fases e três chefes',
+      'Enxames de escaravelhos, cactos que atiram e centelhas que estouram longe',
+    ],
+  },
+  {
+    version: '1.11',
+    title: 'O Salão dos Espelhos',
+    items: [
+      'Mapa novo: Salão dos Espelhos, com três fases e três chefes',
+      'Cacos que estouram e congelam quem está perto, e máscaras que se partem',
+    ],
+  },
+  {
+    version: '1.10',
+    title: 'As Ruínas da Torre',
+    items: [
+      'Mapa novo: Ruínas da Torre, com três fases e três chefes',
+      'Hordas muito maiores, com brasas que explodem em corrente e escombros que se partem',
+      'O jogo ficou mais leve com a tela cheia de espíritos',
+    ],
+  },
+  {
+    version: '1.9',
+    title: 'Desafio do dia, metas e os quatro Ases',
+    items: [
+      'Desafio do dia: três cartas mudam as regras, iguais para todos, com ranking próprio',
+      'Metas no Grimório, com prêmio em moedas',
+      'Chegaram os quatro Ases, os primeiros arcanos menores, com 8 combos novos',
+      'Skins: três visuais para cada cartomante, abertos jogando com ela',
+      'Os combos agora chegam em grande estilo, e o fim da partida mostra o próximo objetivo',
+      'Os espíritos não somem mais quando o chefe chega',
+    ],
+  },
+  {
     version: '1.8',
     title: 'Luzia, mascotes e o caldeirão',
     items: [

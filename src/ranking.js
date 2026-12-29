@@ -3,9 +3,9 @@ import { PREVIOUS, VERSION } from './version.js';
 
 export const INFINITE = 0;
 export const BOARD_SIZE = 10;
-// Os quadros 1 a 5 são das antigas Noites; os mapas usam 6, 7 e 8.
+// Os quadros 1 a 5 são das antigas Noites; os mapas usam do 6 em diante.
 export const boardOfMap = (map) => 5 + map;
-export const MAX_BOARD = 8;
+export const MAX_BOARD = 12;
 // Pontuações enviadas antes de a versão ser gravada contam como 1.4.
 const UNTAGGED = '1.4';
 export const versionOf = (score) => score.v ?? UNTAGGED;
@@ -43,7 +43,7 @@ export function addScore(scores, entry) {
 // O 1º lugar de cada quadro na versão anterior.
 export const champions = (scores, previous = PREVIOUS) =>
   previous
-    ? [1, 2, 3, 4, 5, 6, 7, 8, INFINITE]
+    ? [...Array.from({ length: MAX_BOARD }, (_, i) => i + 1), INFINITE]
         .map((board) => boardOf(scores, board, previous)[0])
         .filter(Boolean)
     : [];

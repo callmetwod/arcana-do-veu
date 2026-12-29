@@ -107,7 +107,9 @@ test('O Julgamento dá uma volta à vida por nível, nunca sem limite', () => {
 });
 
 test('estão no jogo os 22 arcanos maiores, sem número repetido', () => {
-  const numbers = Object.values(CARDS).map((card) => card.num);
+  const numbers = Object.values(CARDS)
+    .map((card) => card.num)
+    .filter((num) => num !== 'Menor');
   assert.equal(new Set(numbers).size, 22);
   assert.equal(numbers.length, 22);
 });

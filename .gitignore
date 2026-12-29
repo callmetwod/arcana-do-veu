@@ -4,4 +4,6 @@ test-results/
 playwright-report/
 .DS_Store
 dist-portal/
+dist-y8/
 arcana-portal.zip
+arcana-y8.zip

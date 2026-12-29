@@ -9,6 +9,7 @@ import {
   versionOf,
 } from '../src/ranking.js';
 import { HISTORY_SIZE, cleanRun } from '../src/history.js';
+import { betterDaily, dayOf, validDay } from '../src/daily.js';
 
 const SITE = 'https://callmetwod.github.io';
 const TEST_SITE = 'https://raw.githack.com';
@@ -17,6 +18,8 @@ const ORIGINS = [SITE, TEST_SITE];
 // Uma partida dura minutos: envios mais seguidos que isto são abuso.
 const WAIT_MS = 10_000;
 const RESET = 'infinito-regras-2';
+// Menos que isto não dá nem para os três chefes chegarem.
+const MIN_WIN = 150;
 // Contagem anônima por dia: nada de IP, nome ou identificador fica guardado.
 const KINDS = ['visit', 'start', 'end'];
 const STATS_DAYS = 400;
@@ -49,9 +52,10 @@ export function validate(input) {
   const { board, time, kills, won } = input ?? {};
   const whole = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
   if (!name || !whole(board, INFINITE, MAX_BOARD) || !whole(time, 1, 6 * 3600)) return null;
-  if (!whole(kills, 0, time * 8 + 50) || typeof won !== 'boolean') return null;
-  // O último chefe chega aos 6:00 nos mapas (4:30 nas antigas Noites); o infinito não tem vitória.
-  if (won && (board === INFINITE || time < (board > 5 ? 360 : 270))) return null;
+  // Nos mapas cheios, um baralho no máximo passa fácil de dez espíritos por segundo.
+  if (!whole(kills, 0, time * 30 + 200) || typeof won !== 'boolean') return null;
+  // Com tudo no máximo os chefes se adiantam, então a vitória pode vir antes dos 6:00.
+  if (won && (board === INFINITE || time < MIN_WIN)) return null;
   const v = versionOf(input);
   if (!isRanked(v)) return null;
   return { name, board, time, kills, won, v };
@@ -69,6 +73,31 @@ export function merge(scores, entry) {
     scores: [...scores.filter((s) => !here(s)), ...top],
     place: top.indexOf(best) + 1,
   };
+}
+
+const DAYS_KEPT = 7;
+
+// Tiragem do dia: só aceita a data de hoje ou a de ontem (partida que virou a meia-noite).
+export function validateDaily(input, now = Date.now()) {
+  const name = cleanName(input?.name);
+  const { day, time, kills, won } = input ?? {};
+  const whole = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+  if (!name || ![dayOf(now), dayOf(now - 864e5)].includes(day)) return null;
+  if (!whole(time, 1, 3600) || !whole(kills, 0, time * 30 + 200) || typeof won !== 'boolean')
+    return null;
+  if (won && time < MIN_WIN) return null;
+  return { name, day, time, kills, won };
+}
+
+export function mergeDaily(rows, { name, time, kills, won }) {
+  const same = (r) => r.name.toLowerCase() === name.toLowerCase();
+  let best = { name, time, kills, won };
+  const old = rows.find(same);
+  if (old && !betterDaily(best, old)) best = old;
+  const top = [...rows.filter((r) => !same(r)), best]
+    .sort((a, b) => (betterDaily(a, b) ? -1 : 1))
+    .slice(0, BOARD_SIZE);
+  return { rows: top, place: top.indexOf(best) + 1 };
 }
 
 // Versões antigas continuam guardadas, só deixam de ser enviadas ao jogo.
@@ -123,9 +152,36 @@ export class Ranking {
     return Response.json({ ok: true });
   }
 
+  async daily(request) {
+    const days = (await this.ctx.storage.get('daily')) ?? {};
+    if (request.method === 'GET') {
+      const day = new URL(request.url).searchParams.get('day');
+      return Response.json({ rows: validDay(day) ? (days[day] ?? []) : [] });
+    }
+    const who = 'daily:' + (request.headers.get('CF-Connecting-IP') ?? 'local');
+    if (Date.now() - (this.recent.get(who) ?? 0) < WAIT_MS)
+      return Response.json({ error: 'muitos envios' }, { status: 429 });
+    const text = await request.text();
+    let entry;
+    try {
+      entry = text.length < 500 ? validateDaily(JSON.parse(text)) : null;
+    } catch {
+      entry = null;
+    }
+    if (!entry) return Response.json({ error: 'pontuação inválida' }, { status: 400 });
+    this.recent.set(who, Date.now());
+    const result = mergeDaily(days[entry.day] ?? [], entry);
+    const kept = Object.entries({ ...days, [entry.day]: result.rows })
+      .sort()
+      .slice(-DAYS_KEPT);
+    await this.ctx.storage.put('daily', Object.fromEntries(kept));
+    return Response.json(result);
+  }
+
   async fetch(request) {
     const path = new URL(request.url).pathname;
     if (path === '/runs') return this.runs(request);
+    if (path === '/daily') return this.daily(request);
     if (path === '/hit' || path === '/stats') return this.count(request);
     let scores = (await this.ctx.storage.get('scores')) ?? [];
     // O modo infinito mudou de regras: as marcas antigas saem uma única vez.
@@ -174,12 +230,13 @@ export default {
     const methods = {
       '/scores': ['GET', 'POST'],
       '/runs': ['GET', 'POST'],
+      '/daily': ['GET', 'POST'],
       '/hit': ['POST'],
       '/stats': ['GET'],
     };
     if (!methods[pathname]?.includes(request.method))
       return new Response('Não encontrado', { status: 404, headers: cors });
-    const allowed = pathname === '/scores' ? [SITE] : ORIGINS;
+    const allowed = ['/scores', '/daily'].includes(pathname) ? [SITE] : ORIGINS;
     if (request.method === 'POST' && !allowed.includes(origin))
       return new Response('Origem não permitida', { status: 403, headers: cors });
 

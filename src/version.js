@@ -1,5 +1,5 @@
 // Muda a cada publicação: aparece na barra de teste e nas Novidades.
-export const VERSION = '1.8';
+export const VERSION = '1.18';
 // Versão publicada antes desta: o ranking ainda mostra os campeões dela. Trocar a cada publicação.
-export const PREVIOUS = '1.7';
-export const BUILD = '27/12 23h25';
+export const PREVIOUS = '1.8';
+export const BUILD = '29/12 16h51';

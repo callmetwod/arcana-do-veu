@@ -2,7 +2,11 @@
 import { execFileSync } from 'node:child_process';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 
-const OUT = 'dist-portal';
+// `node scripts/build-portal.js y8` gera o pacote com o SDK do Y8.
+const PORTAL = process.argv[2] ?? '';
+if (!['', 'y8'].includes(PORTAL)) throw new Error(`portal desconhecido: ${PORTAL}`);
+const NAME = PORTAL || 'portal';
+const OUT = `dist-${NAME}`;
 await rm(OUT, { recursive: true, force: true });
 await mkdir(`${OUT}/vendor`, { recursive: true });
 for (const path of ['index.html', 'style.css', 'src', 'assets', 'CREDITS.md']) {
@@ -18,8 +22,15 @@ const swap = (from, to) => {
 swap(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@[^"]+/, './vendor/three.module.js');
 // Portais não aceitam servidor de fora: o ranking fica só no aparelho.
 swap(/<script type="importmap">/, "<script>window.ARCANA_API = '';</script>\n    $&");
+if (PORTAL) {
+  await cp(`portal/${PORTAL}.js`, `${OUT}/${PORTAL}.js`);
+  swap(
+    /<script type="module" src="src\/game.js"><\/script>/,
+    `<script src="${PORTAL}.js"></script>\n    $&`,
+  );
+}
 await writeFile(`${OUT}/index.html`, html);
 
-await rm('arcana-portal.zip', { force: true });
-execFileSync('zip', ['-qr', '../arcana-portal.zip', '.'], { cwd: OUT });
-console.log('arcana-portal.zip pronto');
+await rm(`arcana-${NAME}.zip`, { force: true });
+execFileSync('zip', ['-qr', `../arcana-${NAME}.zip`, '.'], { cwd: OUT });
+console.log(`arcana-${NAME}.zip pronto`);

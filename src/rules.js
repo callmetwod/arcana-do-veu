@@ -199,8 +199,8 @@ export const maxLevel = (id, soul) => (soul && CARDS[id].bonus) || CARDS[id].max
 
 // Sorteia até 3 arcanos. Os que você já tem, ou que fecham um combo, pesam mais.
 // Na carta da alma, o nível bônus que estiver pronto sempre aparece.
-export function drawArcana(cards, random = Math.random, soul = false) {
-  const full = Object.keys(cards).length >= ARCANA_SLOTS;
+export function drawArcana(cards, random = Math.random, soul = false, slots = ARCANA_SLOTS) {
+  const full = Object.keys(cards).length >= slots;
   const pool = Object.keys(CARDS).filter(
     (id) => (cards[id] || 0) < maxLevel(id, soul) && (!full || cards[id]),
   );

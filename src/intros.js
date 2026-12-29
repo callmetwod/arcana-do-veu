@@ -320,6 +320,295 @@ const SCENES = {
       });
     };
   },
+  // Cacos voam de todos os lados e colam a imagem dela.
+  vaidade({ body, add, fx, x, z }) {
+    const shards = many(24, (i) => {
+      const s = add(cube(i % 3 ? '#bcd8ff' : '#d0a85a', 0.12, 0.6, 0.3));
+      s.userData = { a: (i / 24) * 6.283, h: 0.4 + (i % 6) * 0.45 };
+      return s;
+    });
+    const when = once();
+    return (k, t) => {
+      const near = ease(span(k, 0.05, 0.66));
+      shards.forEach((s, i) => {
+        const a = s.userData.a + (1 - near) * 4,
+          r = 7 * (1 - near) + 0.3;
+        s.position.set(x + Math.cos(a) * r, s.userData.h, z + Math.sin(a) * r);
+        s.rotation.set(t * 3 + i, t * 2, 0);
+        s.visible = k < 0.68;
+      });
+      body.visible = k >= 0.66;
+      body.scale.setScalar(Math.max(0.1, pop(span(k, 0.66, 0.9))));
+      when('glass', k >= 0.66, () => {
+        fx.burst(x, 1.6, z, '#e8f4ff', 50, 8);
+        fx.ring('#c9d4ff', x, z, 0.3, 6, 0.6);
+        fx.shake(0.6);
+      });
+    };
+  },
+  // Dois corações se perseguem, batem um no outro e nasce o Ciúme.
+  ciume({ body, add, fx, x, z }) {
+    const hearts = [add(cube('#ff4f86', 0.6)), add(cube('#2f7a4a', 0.6))];
+    const when = once();
+    return (k, t) => {
+      const close = ease(span(k, 0.1, 0.66));
+      hearts.forEach((h, i) => {
+        const a = t * 4 + i * Math.PI,
+          r = 3.4 * (1 - close);
+        h.position.set(x + Math.cos(a) * r, 1.5, z + Math.sin(a) * r);
+        h.rotation.y = t * 5;
+        h.visible = k < 0.66;
+      });
+      body.visible = k >= 0.66;
+      body.scale.setScalar(Math.max(0.1, pop(span(k, 0.66, 0.9))));
+      when('crash', k >= 0.66, () => {
+        fx.burst(x, 1.5, z, '#ff4f86', 46, 8);
+        fx.ring('#ff4f86', x, z, 0.4, 6, 0.6);
+        fx.shatter(x, z, 1.6);
+        fx.shake(0.6);
+      });
+    };
+  },
+  // Gotas caem até encher a taça, que transborda.
+  excesso({ body, add, fx, x, z }) {
+    const drops = many(16, (i) => {
+      const d = add(cube(i % 2 ? '#c04bd9' : '#e07af0', 0.3));
+      d.userData = { x: x + Math.cos(i * 2.4) * 0.7, z: z + Math.sin(i * 2.4) * 0.7 };
+      return d;
+    });
+    const when = once();
+    return (k) => {
+      drops.forEach((d, i) => {
+        const fall = span(k, 0.02 + i * 0.03, 0.2 + i * 0.03);
+        d.position.set(d.userData.x, 8 * (1 - fall * fall) + 0.2, d.userData.z);
+        d.visible = fall > 0 && fall < 1;
+      });
+      const grow = ease(span(k, 0.2, 0.75));
+      body.visible = k > 0.2;
+      body.scale.set(1, Math.max(0.05, grow), 1);
+      when('spill', k >= 0.76, () => {
+        fx.burst(x, 2.4, z, '#e07af0', 50, 8);
+        fx.ring('#c04bd9', x, z, 0.5, 7, 0.7);
+        fx.shake(0.6);
+      });
+    };
+  },
+  // Três imagens tremulam; duas se desfazem e a verdadeira fica.
+  miragem({ body, add, fx, x, z }) {
+    const fakes = [-2.4, 0, 2.4].map((dx) => {
+      const f = add(cube('#f2c08a', 0.7, 2.2, 0.4));
+      f.userData.x = dx;
+      return f;
+    });
+    const when = once();
+    return (k, t) => {
+      fakes.forEach((f, i) => {
+        f.position.set(x + f.userData.x + Math.sin(t * 9 + i * 2) * 0.25, 1.2, z);
+        f.visible = k > 0.08 && k < 0.66 - (i === 1 ? 0 : 0.16);
+      });
+      body.visible = k >= 0.66;
+      body.scale.setScalar(Math.max(0.1, pop(span(k, 0.66, 0.9))));
+      when('show', k >= 0.66, () => {
+        fx.burst(x, 1.6, z, '#ffd9a0', 46, 7);
+        fx.ring('#ffd9a0', x, z, 0.3, 6, 0.7);
+        fx.shake(0.5);
+      });
+    };
+  },
+  // Dois pratos caem, um de cada lado, e a Balança se ergue no meio.
+  balanca({ body, add, fx, x, z }) {
+    const pans = [-1, 1].map((s) => {
+      const pan = add(cube('#d9a83c', 1.4, 0.25, 1.4));
+      pan.userData.s = s;
+      return pan;
+    });
+    const when = once();
+    return (k) => {
+      pans.forEach((pan, i) => {
+        const fall = span(k, 0.08 + i * 0.22, 0.28 + i * 0.22);
+        pan.position.set(x + pan.userData.s * 2.6, 9 * (1 - fall * fall) + 0.15, z);
+        pan.visible = fall > 0 && k < 0.66;
+        when(`hit${i}`, fall >= 1, () => {
+          fx.shatter(x + pan.userData.s * 2.6, z, 1.3);
+          fx.shake(0.4);
+        });
+      });
+      body.visible = k >= 0.66;
+      body.position.y = -2.5 * (1 - ease(span(k, 0.66, 0.9)));
+      when('rise', k >= 0.7, () => {
+        fx.burst(x, 2, z, '#ffe45c', 40, 7);
+        fx.ring('#d9a83c', x, z, 0.4, 6, 0.6);
+      });
+    };
+  },
+  // Escurece tudo e o disco desce do alto, apagando o dia.
+  solNegro({ body, fx, dark, x, z }) {
+    const when = once();
+    return (k) => {
+      dark(Math.min(ease(span(k, 0, 0.3)), 1 - ease(span(k, 0.72, 0.96))) * 0.85);
+      const fall = ease(span(k, 0.15, 0.75));
+      body.position.y = 9 * (1 - fall);
+      body.scale.setScalar(0.3 + 0.7 * fall);
+      when('flare', k >= 0.75, () => {
+        fx.ring('#ff7a1f', x, z, 0.5, 8, 0.8);
+        fx.ring('#ffb13d', x, z, 0.5, 5, 0.6);
+        fx.burst(x, 2.2, z, '#ff7a1f', 60, 9);
+        fx.shatter(x, z, 2.2);
+        fx.shake(0.8);
+      });
+    };
+  },
+  // As folhas rodam no chão, fecham a coroa e a serpente sobe de dentro dela.
+  guirlanda({ body, add, fx, x, z }) {
+    const leaves = many(20, (i) => {
+      const leaf = add(cube(i % 2 ? '#3f7a4a' : '#6aa85a', 0.5, 0.18, 0.3));
+      leaf.userData.a = (i / 20) * 6.283;
+      return leaf;
+    });
+    const when = once();
+    return (k, t) => {
+      const close = ease(span(k, 0.05, 0.65));
+      leaves.forEach((leaf, i) => {
+        const a = leaf.userData.a + t * 2.4,
+          r = 7 - close * 5.4;
+        leaf.position.set(
+          x + Math.cos(a) * r,
+          0.2 + Math.abs(Math.sin(t * 5 + i)) * (1 - close),
+          z + Math.sin(a) * r,
+        );
+        leaf.rotation.y = -a;
+        leaf.visible = k < 0.7;
+      });
+      body.visible = k >= 0.6;
+      body.position.y = -2 * (1 - ease(span(k, 0.6, 0.88)));
+      body.scale.setScalar(Math.max(0.1, pop(span(k, 0.6, 0.9))));
+      when('rise', k >= 0.66, () => {
+        fx.burst(x, 1.2, z, '#6aa85a', 46, 8);
+        fx.ring('#6aa85a', x, z, 0.4, 6, 0.6);
+        fx.shatter(x, z, 1.8);
+        fx.shake(0.7);
+      });
+    };
+  },
+  // Dois fachos descem, se cruzam no palco e ela aparece no meio do giro.
+  dancarina({ body, add, fx, dark, x, z }) {
+    const spots = [-1, 1].map((s) => {
+      const spot = add(cube('#f0b0ff', 0.3, 7, 0.3));
+      spot.userData.s = s;
+      return spot;
+    });
+    const when = once();
+    return (k) => {
+      dark(Math.min(ease(span(k, 0, 0.2)), 1 - ease(span(k, 0.72, 0.95))) * 0.85);
+      const meet = ease(span(k, 0.1, 0.62));
+      spots.forEach((spot) => {
+        spot.position.set(x + spot.userData.s * 5 * (1 - meet), 3.5, z);
+        spot.rotation.z = spot.userData.s * 0.35 * (1 - meet);
+        spot.visible = k < 0.68;
+      });
+      body.visible = k >= 0.64;
+      body.scale.setScalar(Math.max(0.1, pop(span(k, 0.64, 0.9))));
+      when('bow', k >= 0.66, () => {
+        fx.burst(x, 2, z, '#f0b0ff', 50, 8);
+        fx.ring('#c04bd9', x, z, 0.4, 7, 0.7);
+        fx.shake(0.5);
+      });
+    };
+  },
+  // Uma luz de cada canto; as quatro se encontram e o Mundo se abre.
+  mundo({ body, add, fx, dark, x, z }) {
+    const lights = ['#ff7a1f', '#4ab8ff', '#e8f4ff', '#ffd23f'].map((color, i) => {
+      const light = add(cube(color, 0.6));
+      light.userData.a = (i / 4) * 6.283 + 0.785;
+      return light;
+    });
+    const when = once();
+    return (k, t) => {
+      dark(Math.min(ease(span(k, 0, 0.2)), 1 - ease(span(k, 0.7, 0.95))) * 0.85);
+      const close = ease(span(k, 0.08, 0.66));
+      lights.forEach((light) => {
+        const a = light.userData.a + close * 5,
+          r = 8 * (1 - close);
+        light.position.set(x + Math.cos(a) * r, 2.4, z + Math.sin(a) * r);
+        light.rotation.set(t * 4, t * 3, 0);
+        light.visible = k < 0.67;
+      });
+      body.visible = k >= 0.66;
+      body.scale.setScalar(Math.max(0.1, pop(span(k, 0.66, 0.92))));
+      when('open', k >= 0.66, () => {
+        ['#ff7a1f', '#4ab8ff', '#e8f4ff', '#ffd23f'].forEach((color, i) => {
+          fx.ring(color, x, z, 0.4, 4 + i * 1.6, 0.5 + i * 0.12);
+          fx.burst(x, 2.4, z, color, 18, 8);
+        });
+        fx.shatter(x, z, 2.4);
+        fx.shake(0.9);
+      });
+    };
+  },
+  // Blocos caem do alto e o trono se monta.
+  imperador({ body, add, fx, x, z }) {
+    const blocks = many(18, (i) => {
+      const block = add(cube(i % 4 ? '#7d7688' : '#d9a83c', 0.55));
+      block.userData = { x: x + ((i % 3) - 1) * 0.62, y: 0.3 + Math.floor(i / 3) * 0.55, z };
+      return block;
+    });
+    const when = once();
+    return (k) => {
+      blocks.forEach((b, i) => {
+        const fall = span(k, 0.02 + i * 0.028, 0.14 + i * 0.028);
+        b.position.set(b.userData.x, b.userData.y + 9 * (1 - fall * fall), b.userData.z);
+        b.visible = fall > 0 && k < 0.66;
+      });
+      body.visible = k >= 0.66;
+      body.scale.setScalar(Math.max(0.1, pop(span(k, 0.66, 0.9))));
+      when('rise', k >= 0.66, () => {
+        fx.burst(x, 1.4, z, '#d9b98a', 46, 8);
+        fx.ring('#d9b98a', x, z, 0.4, 6, 0.6);
+        fx.shatter(x, z, 1.8);
+        fx.shake(0.7);
+      });
+    };
+  },
+  // Só a lanterna no breu, até o resto aparecer.
+  eremita({ body, add, fx, dark, x, z }) {
+    const lamp = add(cube('#ffd23f', 0.4));
+    const when = once();
+    return (k, t) => {
+      dark(Math.min(ease(span(k, 0, 0.2)), 1 - ease(span(k, 0.7, 0.95))) * 0.9);
+      const walk = ease(span(k, 0.1, 0.65));
+      lamp.position.set(x + Math.sin(t * 3) * 3 * (1 - walk), 2 + Math.sin(t * 6) * 0.2, z);
+      lamp.visible = k < 0.68;
+      body.visible = k >= 0.66;
+      body.position.y = 1.2 * (1 - ease(span(k, 0.66, 0.9)));
+      when('show', k >= 0.66, () => {
+        fx.ring('#ffe9a0', x, z, 0.3, 6, 0.7);
+        fx.burst(x, 1.6, z, '#ffe9a0', 34, 6);
+        fx.shake(0.4);
+      });
+    };
+  },
+  // Sobe da terra, tremendo, e acende o alto.
+  torre({ body, fx, x, z }) {
+    const when = once();
+    let dust = 0;
+    return (k, t, dt) => {
+      const up = ease(span(k, 0.08, 0.78));
+      body.visible = k > 0.08;
+      body.position.set(Math.sin(t * 40) * 0.07 * (1 - up), -5 * (1 - up), 0);
+      dust -= dt;
+      if (up > 0 && up < 1 && dust <= 0) {
+        dust = 0.12;
+        fx.burst(x, 0.3, z, '#857c90', 9, 5);
+        fx.shatter(x, z, 1 + up * 1.4);
+        fx.shake(0.3);
+      }
+      when('top', k >= 0.8, () => {
+        fx.burst(x, 4, z, '#ff7a3d', 50, 8);
+        fx.ring('#ff7a3d', x, z, 0.5, 7, 0.6);
+        fx.shake(0.8);
+      });
+    };
+  },
   // Vem rolando de longe, abrindo uma vala, e para na sua frente.
   roda({ body, fx, x, z }) {
     const when = once();
