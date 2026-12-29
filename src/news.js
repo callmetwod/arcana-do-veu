@@ -10,6 +10,7 @@ export const NEWS = [
       'O Excesso estoura muito maior',
       'Na chegada de cada chefe de carta, o jogo conta o que ela representa',
       'O Mundo Invertido prende você na guirlanda e solta as quatro feras',
+      'No computador, cartas maiores e telas mais espaçadas',
     ],
   },
   {

@@ -2355,17 +2355,19 @@ function ranking(board) {
 const QUALITY = { auto: 'automático', alta: 'bonito', leve: 'leve' };
 function settings(message = '') {
   screen(`${head('Ajustes')}
-    <h4>Som</h4>
+    <section class="group"><h4>Som</h4>
     ${toggle('music', 'music', 'Música', save.music)}
     ${toggle('mute', 'sound', 'Efeitos sonoros', !save.mute)}
-    <h4>Imagem</h4>
+    </section>
+    <section class="group"><h4>Imagem</h4>
     <button class="row" data-a="quality">${pix('gem', 30)}<span>Gráficos</span><b class="val">${QUALITY[save.quality]}</b></button>
     ${toggle('shake', 'shake', 'Tremor de tela', save.shake)}
     ${toggle('buzz', 'phone', 'Vibração', save.buzz)}
     ${toggle('calm', 'web', 'Modo aracnofobia', save.calm)}
     ${toggle('lore', 'scroll', 'Explicar as cartas dos chefes', !save.loreOff)}
-    <h4>Ajuda e jogo salvo</h4>
-    <div class="quad">${tile('howto', 'scroll', 'Como jogar')}${tile('tutorial', 'redo', 'Rever tutorial')}${tile('code', 'seal', 'Código de save')}${tile('credits', 'heart', 'Créditos')}</div>
+    </section>
+    <section class="group"><h4>Ajuda e jogo salvo</h4>
+    <div class="quad">${tile('howto', 'scroll', 'Como jogar')}${tile('tutorial', 'redo', 'Rever tutorial')}${tile('code', 'seal', 'Código de save')}${tile('credits', 'heart', 'Créditos')}</div></section>
     <p aria-live="polite">${message}</p>`);
   on('[data-a]', (b) => {
     const a = b.dataset.a;

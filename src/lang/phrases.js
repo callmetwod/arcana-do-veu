@@ -313,6 +313,11 @@ export default [
     'El Exceso estalla mucho más grande',
   ],
   [
+    'No computador, cartas maiores e telas mais espaçadas',
+    'On computers, bigger cards and roomier screens',
+    'En el ordenador, cartas más grandes y pantallas más holgadas',
+  ],
+  [
     'Espelho, fio vermelho e enchente',
     'Mirror, red thread and flood',
     'Espejo, hilo rojo e inundación',
