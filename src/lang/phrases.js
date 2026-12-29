@@ -172,6 +172,26 @@ export default [
     'Desde el mapa 4, hordas mucho mayores en cada oleada',
   ],
   [
+    'Espelho, fio vermelho e enchente',
+    'Mirror, red thread and flood',
+    'Espejo, hilo rojo e inundación',
+  ],
+  [
+    'A Vaidade se multiplica, e o seu reflexo repete seus passos',
+    'Vanity multiplies, and your reflection repeats your steps',
+    'La Vanidad se multiplica, y tu reflejo repite tus pasos',
+  ],
+  [
+    'O Ciúme estica o fio vermelho e amarra você',
+    'Jealousy stretches the red thread and ties you',
+    'Los Celos estiran el hilo rojo y te atan',
+  ],
+  [
+    'O Excesso transborda: suba nas ilhas',
+    'Excess overflows: get on the islands',
+    'El Exceso se desborda: súbete a las islas',
+  ],
+  [
     'O trono, a lanterna e a queda',
     'The throne, the lantern and the fall',
     'El trono, la linterna y la caída',
@@ -1116,6 +1136,21 @@ export default [
     'O breu vai cair: corra para uma luz!',
     'Darkness is falling: run to a light!',
     '¡Cae la oscuridad: corre hacia una luz!',
+  ],
+  [
+    'Seu reflexo repete seus passos: não pare!',
+    'Your reflection repeats your steps: keep moving!',
+    'Tu reflejo repite tus pasos: ¡no pares!',
+  ],
+  [
+    'O Ciúme te amarrou: não se afaste!',
+    'Jealousy has tied you: stay close!',
+    'Los Celos te ataron: ¡no te alejes!',
+  ],
+  [
+    'Vai transbordar: suba nas ilhas!',
+    'It is about to overflow: get on the islands!',
+    '¡Va a desbordar: súbete a las islas!',
   ],
   [
     'As sombras estão te puxando!',

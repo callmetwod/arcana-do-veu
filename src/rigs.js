@@ -770,42 +770,83 @@ const BOSSES = {
 
   // A Vaidade: máscara, leque dourado e espelhos girando para se olhar.
   vaidade(mat, glow) {
+    const gold = '#e0b23c',
+      skin = '#f2e9dc';
     const gown = part(
       'vai-gown',
       0.14,
-      (v) => v.c(14, 0, 1, 12, '#d0a85a').c(14, 1, 3, 12, '#6a2f8a').c(10, 4, 8, 8, '#8a3fb0'),
-      mat,
-    );
-    const fan = part(
-      'vai-fan',
-      0.14,
-      (v) => v.c(14, 0, 12, 1, '#d0a85a').c(10, 12, 3, 1, '#d0a85a').c(2, 15, 2, 1, '#ff4f86'),
+      (v) => {
+        v.c(16, 0, 2, 14, gold).c(14, 2, 4, 12, '#5a237a').c(11, 6, 3, 9, '#7a32a0');
+        v.c(8, 9, 3, 7, '#8a3fb0').c(5, 12, 5, 4, '#9c4cc4').c(7, 16, 1, 6, gold);
+        v.c(1, 2, 7, 1, gold, 0, 6);
+      },
       mat,
     );
     const head = group(
-      part('vai-head', 0.14, (v) => v.c(8, 0, 8, 6, '#efe6d8').c(4, 1, 1, 1, '#b0285a', 0, 3), mat),
-      at(
-        part('vai-crown', 0.14, (v) => v.c(10, 0, 2, 8, '#d0a85a').c(2, 2, 3, 2, '#d0a85a'), mat),
-        0,
-        1.14,
-      ),
-    );
-    const gaze = eyes('vai', 0.14, '#8fd8ff', 0.3, 2, 2, glow);
-    head.add(at(gaze, 0, 0.62, 0.46));
-    const mirrors = orbit(3, () =>
       part(
-        'vai-mirror',
-        0.1,
-        (v) => v.c(5, 0, 7, 1, '#d0a85a').c(3, 1, 5, 1, '#bcd8ff', 0, 1),
+        'vai-head',
+        0.14,
+        (v) => {
+          v.c(7, 0, 7, 6, skin).c(3, 1, 1, 1, '#b0285a', 0, 3);
+          v.pair(4, -3, -2, 2, 10, 4, '#d9a83c').c(9, 6, 2, 8, '#d9a83c', 0, -1);
+          v.c(8, 8, 1, 6, gold, 0, -1).pair(2, 9, 0, 1, 2, 1, gold).c(1, 9, 3, 1, gold);
+          v.c(1, 12, 1, 1, '#ff4f86');
+        },
         mat,
       ),
     );
-    const root = group(gown, at(fan, 0, 1.3, -0.75), at(head, 0, 1.72), mirrors);
+    const gaze = eyes('vai', 0.14, '#8fd8ff', 0.22, 1, 1, glow);
+    head.add(at(gaze, 0, 0.56, 0.47));
+    // O leque de penas de pavão, cada pena com o seu olho.
+    const feathers = Array.from({ length: 9 }, (_, i) => {
+      const feather = part(
+        `vai-feather${i}`,
+        0.11,
+        (v) => {
+          v.c(1, 0, 16, 1, '#2f7a6a').c(5, 16, 7, 1, '#2f8a5a').c(3, 18, 4, 2, gold);
+          v.c(1, 19, 2, 3, '#3a6ea5');
+        },
+        mat,
+      );
+      feather.position.set(0, 1.5, -0.93 - (i % 2) * 0.14 - i * 0.004);
+      return feather;
+    });
+    const fan = group(...feathers);
+    const glass = group(
+      part(
+        'vai-glass',
+        0.11,
+        (v) => {
+          v.c(1, -6, 6, 1, gold).c(7, 0, 8, 1, gold).c(5, 1, 6, 2, '#bcd8ff', 0, 0);
+        },
+        mat,
+      ),
+    );
+    const arm = part(
+      'vai-arm',
+      0.14,
+      (v) => v.c(5, -1, 2, 2, '#9c4cc4').c(2, -1, 2, 2, skin, 3),
+      mat,
+    );
+    const mirrors = orbit(4, () =>
+      part('vai-mirror', 0.09, (v) => v.c(5, 0, 8, 1, gold).c(3, 1, 6, 1, '#bcd8ff', 0, 1), mat),
+    );
+    const root = group(
+      gown,
+      fan,
+      at(head, 0, 2.45),
+      at(arm, 0.65, 2.05, 0.2),
+      at(glass, 1.15, 2.15, 0.35),
+      mirrors,
+    );
     root.tick = (dt, time, { angry }) => {
-      head.rotation.y = sin(time * 0.9) * 0.45;
-      head.position.y = 1.72 + sin(time * 2) * 0.05;
-      fan.scale.x = angry ? 1.25 + sin(time * 14) * 0.08 : 1 + sin(time * 1.5) * 0.05;
-      mirrors.spin(time, angry ? 3.6 : 0.9, angry ? 2.2 : 1.6, 1, 0.3);
+      const open = angry ? 0.31 : 0.24 + sin(time * 1.5) * 0.012;
+      feathers.forEach((f, i) => (f.rotation.z = (i - 4) * open));
+      head.rotation.y = sin(time * 0.9) * 0.3;
+      head.position.y = 2.45 + sin(time * 2) * 0.05;
+      glass.position.y = 2.15 + sin(time * 1.7) * 0.08 + (angry ? 0.45 : 0);
+      glass.rotation.y = angry ? time * 9 : sin(time * 0.8) * 0.5;
+      mirrors.spin(time, angry ? 3.6 : 0.8, angry ? 2.4 : 1.8, 0.5, 0.25);
       gaze.look(time, angry, 3.4);
     };
     return root;
@@ -813,41 +854,114 @@ const BOSSES = {
 
   // O Ciúme: braços compridos e dois corações que não se largam.
   ciume(mat, glow) {
-    const legs = part('ciu-legs', 0.14, (v) => v.pair(1, 0, -2, 3, 5, 4, '#3a0f24'), mat);
+    const red = '#a01f4a',
+      green = '#3f8a52';
+    const skirt = part(
+      'ciu-skirt',
+      0.14,
+      (v) => v.c(12, 0, 3, 10, '#3a0f24').c(10, 3, 4, 8, '#5c1434').c(7, 7, 3, 6, red),
+      mat,
+    );
     const chest = part(
       'ciu-chest',
       0.14,
-      (v) => v.c(10, 0, 9, 7, '#a01f4a').c(12, 6, 3, 9, '#7a1438'),
+      (v) => v.c(9, 0, 7, 7, red).c(11, 5, 3, 8, '#7a1438').c(1, 0, 5, 1, '#ff4f86', 0, 4),
       mat,
     );
-    const head = group(part('ciu-head', 0.14, (v) => v.c(8, 0, 7, 7, '#2f7a4a'), mat));
-    const gaze = eyes('ciu', 0.14, '#ffd23f', 0.28, 2, 2, glow);
-    head.add(at(gaze, 0, 0.55, 0.53));
+    const head = group(
+      part(
+        'ciu-head',
+        0.14,
+        (v) => {
+          v.c(7, 0, 7, 7, green).pair(4, -4, -3, 2, 12, 5, '#1c1018').c(9, 7, 2, 9, '#1c1018');
+          v.c(3, 1, 1, 1, '#2a0814', 0, 4);
+        },
+        mat,
+      ),
+    );
+    const gaze = eyes('ciu', 0.14, '#ffd23f', 0.24, 2, 1, glow);
+    head.add(at(gaze, 0, 0.6, 0.53));
     const arms = [-1, 1].map((s) =>
       at(
-        part('ciu-arm', 0.14, (v) => v.c(2, -13, 13, 3, '#7a1438').c(4, -16, 4, 4, '#2f7a4a'), mat),
-        s * 0.98,
-        1.85,
+        part(
+          `ciu-arm${s}`,
+          0.14,
+          (v) => {
+            v.c(2, -11, 11, 3, '#7a1438').c(3, -14, 3, 3, green);
+            v.pair(1, -16, 0, 1, 2, 1, '#1c1018');
+          },
+          mat,
+        ),
+        s * 0.9,
+        2.1,
       ),
     );
-    const hearts = orbit(2, () =>
+    // A serpente verde que se enrola nela: o ciúme que aperta.
+    const snake = Array.from({ length: 22 }, () =>
+      part('ciu-snake', 0.13, (v) => v.c(3, 0, 2, 3, '#4fae5e').c(1, 2, 1, 1, '#d8e86a'), mat),
+    );
+    const fang = group(
       part(
-        'ciu-heart',
-        0.11,
+        'ciu-fang',
+        0.13,
         (v) =>
-          v.c(1, 0, 1, 2, '#ff4f86').c(3, 1, 1, 2, '#ff4f86').pair(0, 2, -1, 2, 2, 2, '#ff4f86'),
-        glow,
+          v
+            .c(4, 0, 3, 5, '#4fae5e')
+            .pair(1, 3, 2, 1, 1, 1, '#ffd23f')
+            .c(1, -1, 1, 3, '#ff4f86', 0, 3),
+        mat,
       ),
     );
-    const root = group(legs, at(chest, 0, 0.72), at(head, 0, 2.05), ...arms, hearts);
+    // O coração partido em duas metades, ligadas pelo fio.
+    const half = (s) =>
+      part(
+        `ciu-half${s}`,
+        0.13,
+        (v) => {
+          v.box(s > 0 ? 0 : -3, 0, 0, 3, 3, 2, '#ff4f86');
+          v.box(s > 0 ? 0 : -2, -2, 0, 2, 2, 2, '#ff4f86');
+          v.box(s > 0 ? 1 : -3, 3, 0, 2, 1, 2, '#ff4f86');
+        },
+        glow,
+      );
+    const left = half(-1),
+      right = half(1);
+    const cord = part('ciu-cord', 0.14, (v) => v.c(7, 0, 1, 1, '#ff2a55'), glow);
+    const root = group(
+      skirt,
+      at(chest, 0, 1.4),
+      at(head, 0, 2.45),
+      ...arms,
+      ...snake,
+      fang,
+      at(left, -0.55, 3.85),
+      at(right, 0.55, 3.85),
+      at(cord, 0, 3.93, 0.13),
+    );
     root.tick = (dt, time, { angry }) => {
-      head.rotation.z = sin(time * 1.1) * 0.16;
-      head.position.y = 2.05 + sin(time * 2.3) * 0.06;
+      head.rotation.z = sin(time * 1.1) * 0.14;
+      head.position.y = 2.45 + sin(time * 2.3) * 0.05;
       arms.forEach((a, i) => {
-        a.rotation.z = (i ? 1 : -1) * (angry ? 1.7 : 0.25 + sin(time * 2 + i * 2) * 0.15);
-        a.rotation.x = angry ? -0.7 : sin(time * 1.4 + i * 3) * 0.3;
+        a.rotation.z = (i ? 1 : -1) * (angry ? 1.6 : 0.3 + sin(time * 2 + i * 2) * 0.12);
+        a.rotation.x = angry ? -0.8 : sin(time * 1.4 + i * 3) * 0.25;
       });
-      hearts.spin(time, angry ? 5 : 1.6, angry ? 1.8 : 1.3, 2.9, 0.2);
+      const turn = time * (angry ? 3.2 : 1.1);
+      snake.forEach((s, i) => {
+        const a = turn - i * 0.55;
+        const r = 1.15 - i * 0.016;
+        s.position.set(Math.cos(a) * r, 1.9 - i * 0.078, sin(a) * r);
+        s.rotation.y = -a;
+      });
+      fang.position.set(
+        Math.cos(turn + 0.6) * 1.2,
+        2.05 + sin(time * 4) * 0.1,
+        sin(turn + 0.6) * 1.2,
+      );
+      fang.rotation.y = -turn - 0.6;
+      const apart = angry ? 0.85 : 0.5 + sin(time * 2.6) * 0.1;
+      left.position.x = -apart;
+      right.position.x = apart;
+      cord.scale.x = apart * 1.9;
       gaze.look(time, angry, 2.6);
     };
     return root;
@@ -855,30 +969,109 @@ const BOSSES = {
 
   // O Excesso: uma taça enorme que transborda sem parar.
   excesso(mat, glow) {
-    const foot = part(
-      'exc-foot',
+    const white = '#e8e0f0',
+      gold = '#d9b25a',
+      wineC = '#c04bd9';
+    const pool = part(
+      'exc-pool',
       0.14,
-      (v) => v.c(10, 0, 3, 10, '#a8791f').c(4, 3, 5, 4, '#d0a85a'),
+      (v) => v.c(18, 0, 1, 16, '#8a2fa8').c(12, 1, 1, 11, wineC).c(5, 1, 3, 4, '#857c90', -5, 3),
+      glow,
+    );
+    const robe = part(
+      'exc-robe',
+      0.14,
+      (v) =>
+        v.c(10, 0, 5, 8, white).c(8, 5, 5, 7, '#cfc0e0').c(7, 10, 6, 5, white).c(9, 9, 1, 8, gold),
       mat,
     );
-    const cup = group(
-      part('exc-cup', 0.14, (v) => v.c(14, 0, 8, 12, '#d9b25a').c(16, 7, 1, 12, '#a8791f'), mat),
+    const head = group(
+      part(
+        'exc-head',
+        0.14,
+        (v) => {
+          v.c(6, 0, 6, 6, '#c9ab8e')
+            .c(8, 4, 3, 8, '#b4475f', 0, -1)
+            .pair(3, -1, -2, 2, 5, 4, '#b4475f');
+          v.c(2, 7, 2, 1, gold, 0, 3);
+        },
+        mat,
+      ),
     );
-    const gaze = eyes('exc', 0.14, '#ff5ad0', 0.34, 2, 2, glow);
-    const mouth = part('exc-mouth', 0.14, (v) => v.c(4, 0, 1, 1, '#4a1038'), mat);
-    mouth.userData.face = 'mouth';
-    cup.add(at(gaze, 0, 0.8, 0.87), at(mouth, 0, 0.04, 0.87));
-    const wine = part('exc-wine', 0.14, (v) => v.c(12, 0, 1, 10, '#c04bd9'), glow);
-    const drops = orbit(8, () => part('exc-drop', 0.1, (v) => v.c(2, 0, 2, 2, '#e07af0'), glow));
-    const root = group(foot, at(cup, 0, 1.1), at(wine, 0, 2.22, -0.28), drops);
+    const gaze = eyes('exc', 0.14, '#ff5ad0', 0.2, 1, 1, glow);
+    head.add(at(gaze, 0, 0.45, 0.47));
+    const wings = [-1, 1].map((s) =>
+      at(
+        part(
+          `exc-wing${s}`,
+          0.14,
+          (v) => {
+            for (let i = 0; i < 6; i++) {
+              const x = s > 0 ? i * 3 : -i * 3 - 3;
+              v.box(x, -5 + i * 2, -(i % 2), 3, 13 - i, 1, i % 2 ? '#a86fd0' : '#d9a0f0');
+              v.box(x, -8 + i * 2, -(i % 2), 2, 3, 1, '#7a4aa8');
+            }
+          },
+          mat,
+        ),
+        s * 0.45,
+        2.2,
+        -0.65,
+      ),
+    );
+    const cup = (s) => {
+      const c = group(
+        part(
+          `exc-cup${s}`,
+          0.13,
+          (v) => v.c(4, -4, 1, 4, gold).c(2, -3, 3, 2, gold).c(6, 0, 4, 6, gold),
+          mat,
+        ),
+        at(
+          part(`exc-brim${s}`, 0.13, (v) => v.c(4, 0, 1, 4, wineC), glow),
+          0,
+          0.53,
+        ),
+      );
+      return c;
+    };
+    const high = cup(1),
+      low = cup(-1);
+    const stream = Array.from({ length: 16 }, () =>
+      part('exc-flow', 0.11, (v) => v.c(2, 0, 2, 2, '#f08aff'), glow),
+    );
+    const spill = orbit(10, () => part('exc-drop', 0.1, (v) => v.c(2, 0, 2, 2, '#e07af0'), glow));
+    const root = group(
+      pool,
+      at(robe, 0, 0.3),
+      at(head, 0, 2.45),
+      ...wings,
+      high,
+      low,
+      ...stream,
+      spill,
+    );
     root.tick = (dt, time, { angry }) => {
-      cup.rotation.z = sin(time * 1.3) * (angry ? 0.16 : 0.05);
-      // Inclinada para trás, para a câmera de cima enxergar a cara.
-      cup.rotation.x = wine.rotation.x = -0.32;
-      wine.rotation.z = cup.rotation.z;
-      wine.scale.y = (angry ? 2 : 1) + sin(time * 8) * 0.2;
-      mouth.scale.y = angry ? 2.2 : 1;
-      drops.spin(time, angry ? 4 : 1.2, angry ? 2.1 : 1.5, angry ? 2.2 : 1.4, 0.8);
+      const sway = sin(time * 1.1);
+      high.position.set(-1.7, 4.3 + sway * 0.2 + (angry ? 0.4 : 0), 0.4);
+      low.position.set(1.7, 2 - sway * 0.2, 0.5);
+      high.rotation.z = -(angry ? 1.5 : 0.95);
+      low.rotation.z = angry ? 0.35 : 0.15;
+      wings.forEach(
+        (w, i) => (w.rotation.y = (i ? -1 : 1) * (0.15 + sin(time * (angry ? 9 : 2)) * 0.22)),
+      );
+      // O jorro faz um arco da taça de cima até a de baixo, e passa do limite.
+      stream.forEach((d, i) => {
+        const k = (i / stream.length + time * (angry ? 1.6 : 0.8)) % 1;
+        d.position.set(
+          -1.3 + k * 3,
+          high.position.y + (low.position.y + 0.55 - high.position.y) * k * k,
+          0.45 + k * 0.05,
+        );
+        d.scale.setScalar(angry ? 1.6 : 1);
+      });
+      head.rotation.z = sway * 0.12;
+      spill.spin(time, angry ? 4 : 1.2, angry ? 2.3 : 1.7, 0.5, 0.35);
       gaze.look(time, angry, 3.8);
     };
     return root;

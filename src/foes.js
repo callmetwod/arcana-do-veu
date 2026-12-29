@@ -111,9 +111,9 @@ export const TYPES = {
   },
   ouro: { boss: 'O Ouro Amaldiçoado', short: 'Ouro Amaldiçoado', sp: 1.4, g: MODEL.ouro },
   roda: { boss: 'A Roda Invertida', short: 'Roda Invertida', sp: 1.5, g: MODEL.roda },
-  vaidade: { boss: 'A Vaidade', short: 'Vaidade', sp: 1.25, g: MODEL.vaidade, size: 1.15 },
-  ciume: { boss: 'O Ciúme', short: 'Ciúme', sp: 1.45, g: MODEL.ciume, size: 1.15 },
-  excesso: { boss: 'O Excesso', short: 'Excesso', sp: 1, g: MODEL.excesso, size: 1.15, tough: 1.2 },
+  vaidade: { boss: 'A Vaidade', short: 'Vaidade', sp: 1.25, g: MODEL.vaidade, size: 1.35 },
+  ciume: { boss: 'O Ciúme', short: 'Ciúme', sp: 1.45, g: MODEL.ciume, size: 1.35 },
+  excesso: { boss: 'O Excesso', short: 'Excesso', sp: 1, g: MODEL.excesso, size: 1.45, tough: 1.2 },
   miragem: { boss: 'A Miragem', short: 'Miragem', sp: 1.35, g: MODEL.miragem, size: 1.15 },
   balanca: { boss: 'A Balança Torta', short: 'Balança', sp: 1.15, g: MODEL.balanca, size: 1.15 },
   solNegro: {
@@ -373,71 +373,57 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pu
     },
     // A Vaidade se multiplica: o que cai em você cai também no reflexo, do outro lado dela.
     vaidade(e) {
-      const q = e.m.position;
       const p = player();
+      const low = e.hp < e.max / 2;
       if (e.n % 3 === 0) {
-        around(q, 'mascara', 2, 3);
-        circle(e, 10, e.n * 0.5, 3.6, 11);
+        cast('mirrors', { x: p.x, z: p.z, warn: low ? 1 : 1.2, color: '#bcd8ff' });
         return 2.6;
       }
-      for (let i = 0; i < 4; i++) {
-        const x = p.x + (i ? rand(-3, 3) : 0),
-          z = p.z + (i ? rand(-3, 3) : 0);
-        const warn = 1 + i * 0.15;
-        hazard({ x, z, r: 1.2, warn, dmg: 15, color: '#c9d4ff' });
-        hazard({ x: 2 * q.x - x, z: 2 * q.z - z, r: 1.2, warn, dmg: 15, color: '#c9d4ff' });
+      if (e.n % 3 === 1) {
+        cast('echo', { delay: low ? 1.2 : 1.5 });
+        return 4;
       }
-      return 2.6;
+      charge(e, '#c9d4ff');
+      return 2.4;
     },
     // O Ciúme puxa, abre espinhos até você e avança.
-    ciume(e, aim, d) {
-      const q = e.m.position;
+    ciume(e) {
+      const p = player();
+      const low = e.hp < e.max / 2;
       if (e.n % 3 === 0) {
-        pull(q, 1.2, 2.4);
-        return 1.8;
+        cast('thread', { x: p.x, z: p.z, spin: low ? 1.05 : 0.75 });
+        return 6.8;
       }
       if (e.n % 3 === 1) {
-        for (const turn of [-0.3, 0.3])
-          for (let i = 1; i <= Math.min(9, Math.ceil(d) + 2); i++)
-            hazard({
-              x: q.x + Math.sin(aim + turn) * i * 1.15,
-              z: q.z + Math.cos(aim + turn) * i * 1.15,
-              r: 0.75,
-              warn: 0.55 + i * 0.07,
-              dmg: 15,
-              spikes: '#8a1f4a',
-              color: '#ff4f86',
-            });
-        return 2.4;
+        cast('leash', { reach: low ? 4.5 : 5.5 });
+        traps(low ? 9 : 6, 4.5, {
+          r: 1,
+          warn: 1.8,
+          dmg: 15,
+          spikes: '#8a1f4a',
+          color: '#ff4f86',
+        });
+        return 6;
       }
       charge(e, '#ff4f86', 0.75, 0.8);
       return 2.2;
     },
     // O Excesso transborda: poças que seguram e ondas que se abrem.
+    // As duas taças da Temperança, sem medida: enchente, onda e jorro.
     excesso(e) {
-      const q = e.m.position;
+      const p = player();
+      const low = e.hp < e.max / 2;
       if (e.n % 3 === 0) {
-        around(q, 'caco', 6, 3);
-        return 2.4;
+        cast('flood', { x: p.x, z: p.z, every: low ? 1.35 : 1.7, color: '#c04bd9' });
+        return 8.4;
       }
       if (e.n % 3 === 1) {
-        traps(5, 4, { r: 1.7, warn: 1.1, dmg: 8, slow: 2, linger: 6, color: '#c04bd9' });
-        return 3;
+        cast('wave', { key: 'drop', speed: 4.6 });
+        cast('wave', { key: 'drop', warn: low ? 1.5 : 1.9, speed: 4.6 });
+        return 4;
       }
-      [3, 5.8].forEach((radius, wave) => {
-        const n = Math.round(radius * 3.2);
-        for (let i = 0; i < n; i++)
-          hazard({
-            x: q.x + Math.sin((i / n) * 6.283 + wave) * radius,
-            z: q.z + Math.cos((i / n) * 6.283 + wave) * radius,
-            r: 0.8,
-            warn: 0.9 + wave * 0.5,
-            dmg: 18,
-            fall: 'excesso',
-            color: '#c04bd9',
-          });
-      });
-      return e.hp < e.max / 2 ? 2.2 : 3.2;
+      cast('beams', { count: low ? 3 : 2, width: 1.4, speed: 0.75, time: 3.4, color: '#c04bd9' });
+      return 5;
     },
     // A Miragem some, reaparece e deixa falsas imagens estourando.
     miragem(e) {

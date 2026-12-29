@@ -1,6 +1,15 @@
 // O que mudou em cada versão, da mais nova para a mais antiga.
 export const NEWS = [
   {
+    version: '1.17',
+    title: 'Espelho, fio vermelho e enchente',
+    items: [
+      'A Vaidade se multiplica, e o seu reflexo repete seus passos',
+      'O Ciúme estica o fio vermelho e amarra você',
+      'O Excesso transborda: suba nas ilhas',
+    ],
+  },
+  {
     version: '1.16',
     title: 'O trono, a lanterna e a queda',
     items: [

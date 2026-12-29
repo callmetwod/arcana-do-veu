@@ -16,6 +16,7 @@ export function createFinals({
   quake,
   dark,
   say,
+  self,
 }) {
   let list = [];
   let night = 0;
@@ -34,6 +35,16 @@ export function createFinals({
   };
   const disc = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
   const column = new THREE.CylinderGeometry(1, 1, 1, 20, 1, true).translate(0, 0.5, 0);
+  const glass = (tint, opacity) =>
+    new THREE.MeshBasicMaterial({ color: tint, vertexColors: true, transparent: true, opacity });
+  const ghost = (source, look) => {
+    const copy = source.clone(true);
+    copy.traverse((o) => {
+      if (o.isMesh) o.material = look;
+    });
+    copy.visible = true;
+    return add(copy);
+  };
   const push = (act) => {
     list.push(act);
     return act;
@@ -41,7 +52,7 @@ export function createFinals({
   const drop = (act) => {
     for (const m of act.meshes) {
       scene.remove(m);
-      if (m.material !== material) m.material.dispose();
+      if (m.material && m.material !== material) m.material.dispose();
     }
   };
 
@@ -450,11 +461,11 @@ export function createFinals({
       };
     },
     // O tremor da queda se abre em roda: passe pela brecha.
-    wave({ warn = 0.7, speed = 4.2, max = 11, dmg = 18, gaps = 2 }) {
+    wave({ warn = 0.7, speed = 4.2, max = 11, dmg = 18, gaps = 2, key = 'rubble' }) {
       const owner = boss();
       const q = { x: owner.m.position.x, z: owner.m.position.z };
       const n = 44;
-      const meshes = Array.from({ length: n }, () => cube('rubble', 1));
+      const meshes = Array.from({ length: n }, () => cube(key, 1));
       const turn = Math.random() * TURN;
       const open = (a) =>
         Array.from({ length: gaps }, (_, i) => turn + (i / gaps) * TURN).some(
@@ -477,6 +488,198 @@ export function createFinals({
           if (age > warn && Math.abs(d - r) < 0.4 && !open(Math.atan2(p.x - q.x, p.z - q.z)))
             hurt(dmg);
           return r < max && owner.hp > 0;
+        },
+      };
+    },
+  });
+
+  const dist = (p, a, b) => {
+    const dx = b.x - a.x,
+      dz = b.z - a.z;
+    const t = Math.max(
+      0,
+      Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz || 1)),
+    );
+    return Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t);
+  };
+  const line = (mesh, a, b, wide) => {
+    mesh.position.set(a.x, 0.3, a.z);
+    mesh.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+    mesh.scale.set(wide, 1, Math.hypot(b.x - a.x, b.z - a.z));
+  };
+
+  Object.assign(make, {
+    // Quatro Vaidades em volta de você: cada uma fere em linha reta; depois as falsas se quebram.
+    mirrors({ x, z, far = 5, warn = 1.2, dmg = 18 }) {
+      const owner = boss();
+      const turn = (Math.floor(Math.random() * 2) * Math.PI) / 4;
+      const real = Math.floor(Math.random() * 4);
+      const look = glass('#bcd8ff', 0.85);
+      const spots = Array.from({ length: 4 }, (_, i) => {
+        const a = turn + (i / 4) * TURN;
+        return { x: x + Math.sin(a) * far, z: z + Math.cos(a) * far, a };
+      });
+      owner.m.position.set(spots[real].x, owner.m.position.y, spots[real].z);
+      const copies = spots
+        .filter((_, i) => i !== real)
+        .map((s) => {
+          const c = ghost(owner.m, look);
+          c.position.set(s.x, c.position.y, s.z);
+          c.rotation.y = s.a + Math.PI;
+          ring('#bcd8ff', s.x, s.z, 2.5, 0.4, 0.5);
+          return c;
+        });
+      const lanes = spots.map((s) => {
+        const m = add(new THREE.Mesh(bar, flat('#bcd8ff', 0.3)));
+        line(m, s, { x: 2 * x - s.x, z: 2 * z - s.z }, 0.2);
+        return m;
+      });
+      let age = 0;
+      let broke = false;
+      return {
+        meshes: [...copies, ...lanes],
+        update(dt) {
+          age += dt;
+          const live = age > warn;
+          for (const m of lanes) {
+            m.scale.x = live ? 1.3 : 0.2;
+            m.material.opacity = live ? 0.85 : 0.3 + Math.sin(age * 20) * 0.12;
+          }
+          if (live && !broke) {
+            broke = true;
+            for (const s of spots) quake('vaidade', s.x, s.z, 1.5);
+          }
+          const p = player();
+          if (live && spots.some((s) => dist(p, s, { x: 2 * x - s.x, z: 2 * z - s.z }) < 0.75))
+            hurt(dmg);
+          return age < warn + 0.45 && owner.hp > 0;
+        },
+      };
+    },
+    // O seu reflexo refaz o seu caminho com atraso: não volte por onde passou.
+    echo({ delay = 1.5, time = 6, dmg = 14 }) {
+      const owner = boss();
+      const copy = ghost(self(), glass('#ff8fd0', 0.7));
+      copy.visible = false;
+      const trail = [];
+      say('Seu reflexo repete seus passos: não pare!', 2400);
+      let age = 0;
+      return {
+        meshes: [copy],
+        update(dt) {
+          age += dt;
+          const me = self();
+          trail.push({ t: age, x: me.position.x, z: me.position.z, r: me.rotation.y });
+          while (trail.length > 1 && trail[1].t <= age - delay) trail.shift();
+          const s = trail[0];
+          copy.visible = age > delay;
+          copy.position.set(s.x, me.position.y, s.z);
+          copy.rotation.y = s.r;
+          if (copy.visible && Math.hypot(me.position.x - s.x, me.position.z - s.z) < 0.6) hurt(dmg);
+          return age < delay + time && owner.hp > 0;
+        },
+      };
+    },
+    // Duas pontas e um fio vermelho: o par roda em volta, e o fio varre a arena.
+    thread({ x, z, far = 5.5, warn = 1.1, time = 5.5, spin = 0.75, dmg = 16 }) {
+      const owner = boss();
+      const pair = ghost(owner.m, glass('#ff6a8a', 0.8));
+      const cord = add(new THREE.Mesh(bar, flat('#ff2a55', 0.4)));
+      let age = 0;
+      let a = Math.atan2(x - owner.m.position.x, z - owner.m.position.z);
+      return {
+        meshes: [pair, cord],
+        update(dt) {
+          age += dt;
+          const live = age > warn;
+          if (live) a += spin * dt;
+          pair.position.set(x + Math.sin(a) * far, pair.position.y, z + Math.cos(a) * far);
+          pair.rotation.y = a + Math.PI;
+          const q = owner.m.position;
+          line(cord, q, pair.position, live ? 0.45 : 0.1);
+          cord.material.opacity = live ? 0.95 : 0.45;
+          if (live && dist(player(), q, pair.position) < 0.5) hurt(dmg);
+          return age < warn + time && owner.hp > 0;
+        },
+      };
+    },
+    // Amarrada: se você se afasta demais, o fio puxa de volta.
+    leash({ reach = 5.5, warn = 1, time = 5, dmg = 10 }) {
+      const owner = boss();
+      const cord = add(new THREE.Mesh(bar, flat('#ff2a55', 0.9)));
+      const edge = add(
+        new THREE.Mesh(
+          new THREE.RingGeometry(0.95, 1, 64).rotateX(-Math.PI / 2),
+          flat('#ff2a55', 0.5),
+        ),
+      );
+      say('O Ciúme te amarrou: não se afaste!', 2200);
+      let age = 0;
+      return {
+        meshes: [cord, edge],
+        update(dt) {
+          age += dt;
+          const live = age > warn;
+          const q = owner.m.position;
+          const p = player();
+          const d = Math.hypot(p.x - q.x, p.z - q.z);
+          edge.position.set(q.x, 0.2, q.z);
+          edge.scale.setScalar(live ? reach : reach + (warn - age) * 6);
+          line(cord, q, p, 0.12);
+          if (live && d > reach) {
+            const back = Math.min(d - reach, 7 * dt);
+            p.x -= ((p.x - q.x) / d) * back;
+            p.z -= ((p.z - q.z) / d) * back;
+            hurt(dmg);
+          }
+          return age < warn + time && owner.hp > 0;
+        },
+      };
+    },
+    // Transbordou: só as ilhas de pedra ficam de fora, e elas afundam uma a uma.
+    flood({ x, z, half = 9, r = 1.7, warn = 1.8, time = 6, every = 1.7, dmg = 13 }) {
+      const owner = boss();
+      const wine = add(new THREE.Mesh(tile, flat('#b13fd0', 0.1)));
+      wine.position.set(x, 0.1, z);
+      wine.scale.setScalar(half * 2);
+      const stone = flat('#d9c8a0', 0.95);
+      const islands = Array.from({ length: 4 }, () => {
+        const m = add(new THREE.Mesh(disc, stone.clone()));
+        m.userData.born = 0;
+        return m;
+      });
+      // Cada ilha nasce perto da anterior, para dar para pular de uma para outra.
+      let last = { x: player().x, z: player().z };
+      const place = (m, born, a = Math.random() * TURN) => {
+        const step = 3.6;
+        const nx = Math.max(x - 6, Math.min(x + 6, last.x + Math.sin(a) * step));
+        const nz = Math.max(z - 6, Math.min(z + 6, last.z + Math.cos(a) * step));
+        last = { x: nx, z: nz };
+        m.position.set(nx, 0.2, nz);
+        m.userData.born = born;
+      };
+      islands.forEach((m, i) => place(m, i * every, (i * TURN) / 4));
+      say('Vai transbordar: suba nas ilhas!', warn * 1000);
+      let age = 0;
+      return {
+        meshes: [wine, ...islands],
+        update(dt) {
+          age += dt;
+          const live = age > warn;
+          wine.material.opacity = live ? 0.66 + Math.sin(age * 5) * 0.06 : 0.1 + (age / warn) * 0.2;
+          const life = every * islands.length;
+          let safe = false;
+          const p = player();
+          for (const m of islands) {
+            const lived = age - warn - m.userData.born + life - every;
+            if (lived > life) place(m, age - warn + every);
+            const left = life - lived;
+            const size = r * Math.max(0.05, Math.min(1, left / every + 0.25));
+            m.scale.setScalar(size);
+            if (Math.hypot(p.x - m.position.x, p.z - m.position.z) < size) safe = true;
+          }
+          if (live && !safe && Math.abs(p.x - x) < half && Math.abs(p.z - z) < half) hurt(dmg);
+          return age < warn + time && owner.hp > 0;
         },
       };
     },
