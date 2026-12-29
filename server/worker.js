@@ -18,6 +18,8 @@ const ORIGINS = [SITE, TEST_SITE];
 // Uma partida dura minutos: envios mais seguidos que isto são abuso.
 const WAIT_MS = 10_000;
 const RESET = 'infinito-regras-2';
+// Menos que isto não dá nem para os três chefes chegarem.
+const MIN_WIN = 150;
 // Contagem anônima por dia: nada de IP, nome ou identificador fica guardado.
 const KINDS = ['visit', 'start', 'end'];
 const STATS_DAYS = 400;
@@ -50,9 +52,10 @@ export function validate(input) {
   const { board, time, kills, won } = input ?? {};
   const whole = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
   if (!name || !whole(board, INFINITE, MAX_BOARD) || !whole(time, 1, 6 * 3600)) return null;
-  if (!whole(kills, 0, time * 8 + 50) || typeof won !== 'boolean') return null;
-  // O último chefe chega aos 6:00 nos mapas (4:30 nas antigas Noites); o infinito não tem vitória.
-  if (won && (board === INFINITE || time < (board > 5 ? 360 : 270))) return null;
+  // Nos mapas cheios, um baralho no máximo passa fácil de dez espíritos por segundo.
+  if (!whole(kills, 0, time * 30 + 200) || typeof won !== 'boolean') return null;
+  // Com tudo no máximo os chefes se adiantam, então a vitória pode vir antes dos 6:00.
+  if (won && (board === INFINITE || time < MIN_WIN)) return null;
   const v = versionOf(input);
   if (!isRanked(v)) return null;
   return { name, board, time, kills, won, v };
@@ -80,9 +83,9 @@ export function validateDaily(input, now = Date.now()) {
   const { day, time, kills, won } = input ?? {};
   const whole = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
   if (!name || ![dayOf(now), dayOf(now - 864e5)].includes(day)) return null;
-  if (!whole(time, 1, 3600) || !whole(kills, 0, time * 10 + 50) || typeof won !== 'boolean')
+  if (!whole(time, 1, 3600) || !whole(kills, 0, time * 30 + 200) || typeof won !== 'boolean')
     return null;
-  if (won && time < 360) return null;
+  if (won && time < MIN_WIN) return null;
   return { name, day, time, kills, won };
 }
 

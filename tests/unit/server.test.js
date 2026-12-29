@@ -40,6 +40,10 @@ test('o servidor recusa resultados impossíveis', () => {
   assert.equal(validate({ ...score, name: '<>' }), null);
 });
 
+test('o servidor aceita vitória adiantada e horda cheia dos mapas novos', () => {
+  assert.ok(validate({ ...score, board: 12, time: 290, kills: 4000, v: VERSION }));
+});
+
 test('cada nome fica só com o melhor resultado', () => {
   let { scores } = merge([], score);
   ({ scores } = merge(scores, { ...score, name: 'ana', time: 400 }));
