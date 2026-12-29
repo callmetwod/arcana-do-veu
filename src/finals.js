@@ -237,6 +237,98 @@ export function createFinals({
   };
 
   Object.assign(make, {
+    // A guirlanda se fecha em volta de você e as quatro feras rondam por fora. Uma de cada
+    // vez, ela mira, risca o caminho e atravessa o círculo.
+    cage({ x, z, r = 5, warn = 1.1, charges = 6, every = 1.05, aim = 0.75, dmg = 18 }) {
+      const owner = boss();
+      const n = 44;
+      const leaves = Array.from({ length: n }, () => cube('leaf', 1.3));
+      const beasts = ['lion', 'angel', 'bull', 'eagle'].map((key, i) => ({
+        m: cube(key, 1.35),
+        a: (i / 4) * TURN,
+        run: null,
+      }));
+      const lanes = beasts.map(() => {
+        const lane = add(new THREE.Mesh(bar, flat('#ff3d6e', 0.3)));
+        lane.visible = false;
+        return lane;
+      });
+      const orbit = r + 1.2;
+      const speed = 15;
+      say('A guirlanda se fechou: desvie das feras!', 2400);
+      let age = 0;
+      let next = warn + 0.5;
+      let sent = 0;
+      return {
+        meshes: [...leaves, ...beasts.map((b) => b.m), ...lanes],
+        update(dt) {
+          age += dt;
+          const now = r + 3 * Math.max(0, 1 - age / warn);
+          leaves.forEach((m, i) => {
+            const a = (i / n) * TURN + age * 0.3;
+            m.position.set(x + Math.sin(a) * now, 0.2, z + Math.cos(a) * now);
+            m.rotation.y = a;
+          });
+          const p = player();
+          const d = Math.hypot(p.x - x, p.z - z);
+          if (d > now - 0.5) {
+            p.x = x + ((p.x - x) / d) * (now - 0.5);
+            p.z = z + ((p.z - z) / d) * (now - 0.5);
+          }
+          // O Mundo assiste de fora.
+          const q = owner.m.position;
+          const far = Math.hypot(q.x - x, q.z - z) || 0.01;
+          if (far < r + 3.5) {
+            q.x = x + ((q.x - x) / far) * (r + 3.5);
+            q.z = z + ((q.z - z || 0.01) / far) * (r + 3.5);
+          }
+          const idle = beasts.findIndex((b, i) => !b.run && i === sent % 4);
+          if (sent < charges && age >= next && idle >= 0) {
+            const beast = beasts[idle];
+            const sx = x + Math.sin(beast.a) * orbit,
+              sz = z + Math.cos(beast.a) * orbit;
+            // Mira onde você está e vai até o outro lado do círculo.
+            const angle = Math.atan2(p.x - sx, p.z - sz);
+            const dx = Math.sin(angle),
+              dz = Math.cos(angle);
+            const span = Math.max(2, -2 * ((sx - x) * dx + (sz - z) * dz));
+            beast.run = { sx, sz, dx, dz, span, t: 0 };
+            const lane = lanes[idle];
+            lane.visible = true;
+            lane.position.set(sx, 0.12, sz);
+            lane.rotation.y = angle;
+            lane.scale.set(2, 1, span);
+            sent++;
+            next = age + every;
+          }
+          beasts.forEach((b, i) => {
+            const run = b.run;
+            if (!run) {
+              b.a += dt * 0.9;
+              b.m.position.set(x + Math.sin(b.a) * orbit, 0, z + Math.cos(b.a) * orbit);
+              b.m.rotation.y = b.a + Math.PI / 2;
+              return;
+            }
+            run.t += dt;
+            const go = Math.max(0, run.t - aim) * speed;
+            const s = Math.min(run.span, go);
+            const bx = run.sx + run.dx * s,
+              bz = run.sz + run.dz * s;
+            b.m.position.set(bx, go > 0 ? Math.abs(Math.sin(run.t * 18)) * 0.4 : 0, bz);
+            b.m.rotation.y = Math.atan2(run.dx, run.dz);
+            lanes[i].material.opacity = go > 0 ? 0.18 : 0.3 + Math.sin(run.t * 20) * 0.14;
+            if (go > 0 && Math.hypot(p.x - bx, p.z - bz) < 1) hurt(dmg);
+            if (go >= run.span) {
+              b.a = Math.atan2(bx - x, bz - z);
+              b.run = null;
+              lanes[i].visible = false;
+            }
+          });
+          const busy = sent < charges || beasts.some((b) => b.run);
+          return busy && owner.hp > 0;
+        },
+      };
+    },
     // Quatro muralhas sobem e apertam: quem está dentro fica dentro.
     walls({ x, z, from = 6.5, to = 3.4, warn = 1, time = 4.6, dmg = 7 }) {
       const owner = boss();
@@ -865,8 +957,8 @@ export function createFinals({
     stalk({ time = 2.8, speed = 3.2, pounce = 0.8, r = 2.3, dmg = 26 }) {
       const owner = boss();
       const at = { x: owner.m.position.x, z: owner.m.position.z };
-      // Um risco aceso na areia, na cor dos olhos dela, que afina para trás.
-      const paint = flat('#35e0ff', 0.9);
+      // Um sulco na areia, do mesmo marrom do fundo da areia movediça, que afina para trás.
+      const paint = flat('#3a1c10', 0.85);
       const trail = Array.from({ length: 48 }, () => {
         const m = add(new THREE.Mesh(disc, paint));
         m.visible = false;

@@ -171,6 +171,16 @@ export default [
     'From map 4 on, much bigger hordes every wave',
     'Desde el mapa 4, hordas mucho mayores en cada oleada',
   ],
+  [
+    'A guirlanda se fechou: desvie das feras!',
+    'The wreath closed: dodge the beasts!',
+    'La guirnalda se cerró: ¡esquiva a las fieras!',
+  ],
+  [
+    'O Mundo Invertido prende você na guirlanda e solta as quatro feras',
+    'The Inverted World traps you in the wreath and frees the four beasts',
+    'El Mundo Invertido te atrapa en la guirnalda y suelta las cuatro fieras',
+  ],
   ['O deserto de verdade', 'The true desert', 'El desierto de verdad'],
   [
     'A Miragem abre areia movediça e some, deixando um rastro',

@@ -529,6 +529,14 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pu
       };
       const moves = [
         () => stampede('lion', '#ff7a1f', true),
+        // A armadilha: enquanto dura, o Mundo não faz mais nada.
+        () =>
+          cast('cage', {
+            x: p.x,
+            z: p.z,
+            charges: hurtful ? 9 : 6,
+            every: hurtful ? 0.75 : 1.05,
+          }),
         () => cast('noose', { x: p.x, z: p.z, color: '#6aa85a', time: hurtful ? 2.8 : 3.4 }),
         // A águia mergulha onde você está.
         () => {
@@ -549,8 +557,9 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pu
       ];
       e.act = ((e.act ?? -1) + 1) % moves.length;
       moves[e.act]();
+      if (e.act === 1) return 10;
       // Ferido, o Mundo vira: chama as feras enquanto faz o resto.
-      if (hurtful && e.act % 2) stampede(e.act === 1 ? 'bull' : 'lion', '#ff3d6e', e.act !== 1);
+      if (hurtful && e.act % 2) stampede(e.act === 3 ? 'bull' : 'lion', '#ff3d6e', e.act !== 3);
       ring('#e0b23c', q.x, q.z, 0.5, 5, 0.5);
       fan(e, aim, hurtful ? 7 : 3, 4.2, 12);
       return hurtful ? 3.4 : 4.2;
