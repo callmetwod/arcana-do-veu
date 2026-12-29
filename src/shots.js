@@ -29,6 +29,16 @@ export const SHOTS = {
     },
     turn: (m, t) => (m.rotation.z = Math.sin(t * 9) * 0.3),
   },
+  // A chama da vela.
+  vela: {
+    draw: (v) => v.c(3, -1, 3, 3, '#5affc8').c(1, 0, 1, 5, '#d8fff2'),
+    turn: (m, t) => m.scale.setScalar(1 + Math.sin(t * 20) * 0.2),
+  },
+  // Vinho derramado da taça.
+  taca: {
+    draw: (v) => v.c(3, -1, 3, 3, '#c02a52').c(1, 2, 1, 1, '#ff6a8a').c(1, -2, 1, 1, '#ff6a8a'),
+    turn: (m, t, dt) => (m.rotation.z += dt * 6),
+  },
   // Aranhas da viúva.
   widow: {
     draw: (v) =>

@@ -1,5 +1,6 @@
 // Modelos voxel gerados por código (um draw call por modelo).
 import * as THREE from 'three';
+import { mobModels } from './mobs.js';
 
 export const VOX = 0.12;
 const FACES = [
@@ -400,6 +401,7 @@ export function hemDeco(v, ch, y) {
 }
 
 export const MODEL = {
+  ...mobModels(Vox),
   // Pedra redonda da vitrine dos mascotes.
   pedestal() {
     const v = Vox();

@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] 1.14: espíritos próprios em cada mapa e hordas maiores do 4 em diante
+
 ## Feito
 
 - Nova interface: menu, partida e arcanos com ilustrações do tarô

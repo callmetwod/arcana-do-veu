@@ -10,7 +10,7 @@ export const TYPES = {
   crier: { hp: 35, sp: 1.4, dmg: 8, r: 0.55, xp: 2, g: MODEL.crier, shoot: 3.2 },
   olho: { hp: 26, sp: 1.3, dmg: 7, r: 0.5, xp: 2, g: MODEL.olho, shoot: 2.6, range: 8 },
   encosto: { hp: 45, sp: 2, dmg: 6, r: 0.55, xp: 2, g: MODEL.encosto, clings: true },
-  demanda: { hp: 40, sp: 1.6, dmg: 14, r: 0.65, xp: 3, g: MODEL.demanda, brain: 'demanda' },
+  demanda: { hp: 36, sp: 1.6, dmg: 12, r: 0.65, xp: 3, g: MODEL.demanda, brain: 'demanda' },
   inveja: { hp: 40, sp: 1.8, dmg: 11, r: 0.6, xp: 3, g: MODEL.inveja, envies: true },
   reflexo: { hp: 30, sp: 2.2, dmg: 9, r: 0.6, xp: 1, g: MODEL.lua, size: 0.45 },
 
@@ -28,6 +28,37 @@ export const TYPES = {
   escaravelho: { hp: 10, sp: 3, dmg: 6, r: 0.35, xp: 1, g: MODEL.escaravelho },
   centelha: { hp: 13, sp: 2.4, dmg: 8, r: 0.42, xp: 1, g: MODEL.centelha, explodes: 2.2 },
   cacto: { hp: 60, sp: 0.9, dmg: 14, r: 0.65, xp: 3, g: MODEL.cacto, shoot: 3, range: 9 },
+
+  // Mata
+  toco: { hp: 85, sp: 1.1, dmg: 18, r: 0.8, xp: 4, g: MODEL.toco },
+  cogumelo: { hp: 22, sp: 1.5, dmg: 8, r: 0.45, xp: 2, g: MODEL.cogumelo, explodes: 1.5 },
+  // Cemitério
+  caveira: { hp: 20, sp: 1.7, dmg: 9, r: 0.55, xp: 1, g: MODEL.caveira },
+  morcego: { hp: 12, sp: 3, dmg: 7, r: 0.4, xp: 1, g: MODEL.morcego },
+  vela: { hp: 28, sp: 1.2, dmg: 7, r: 0.5, xp: 2, g: MODEL.vela, shoot: 2.8, range: 8 },
+  lapide: { hp: 100, sp: 0.95, dmg: 18, r: 0.8, xp: 4, g: MODEL.lapide },
+  // Acampamento
+  no: { hp: 18, sp: 1.7, dmg: 8, r: 0.5, xp: 1, g: MODEL.no },
+  moeda: { hp: 11, sp: 2.9, dmg: 7, r: 0.4, xp: 1, g: MODEL.moeda },
+  bau: { hp: 95, sp: 1.15, dmg: 18, r: 0.8, xp: 5, g: MODEL.bau },
+  // Ruínas
+  guarda: { hp: 24, sp: 1.6, dmg: 10, r: 0.55, xp: 1, g: MODEL.guarda },
+  gargula: { hp: 14, sp: 3, dmg: 8, r: 0.45, xp: 1, g: MODEL.gargula },
+  sino: { hp: 100, sp: 1, dmg: 18, r: 0.85, xp: 4, g: MODEL.sino },
+  // Espelhos
+  vulto: { hp: 20, sp: 1.9, dmg: 9, r: 0.5, xp: 1, g: MODEL.vulto },
+  lustre: { hp: 90, sp: 1.15, dmg: 17, r: 0.75, xp: 4, g: MODEL.lustre },
+  // Deserto
+  ossada: { hp: 20, sp: 1.8, dmg: 9, r: 0.5, xp: 1, g: MODEL.ossada },
+  escorpiao: { hp: 30, sp: 2.1, dmg: 11, r: 0.55, xp: 2, g: MODEL.escorpiao },
+  carcaca: { hp: 100, sp: 1.2, dmg: 19, r: 0.85, xp: 4, g: MODEL.carcaca },
+  // Fim da jornada: a carta e os naipes
+  carta: { hp: 22, sp: 1.8, dmg: 10, r: 0.5, xp: 1, g: MODEL.carta },
+  bastao: { hp: 14, sp: 2.7, dmg: 9, r: 0.4, xp: 1, g: MODEL.bastao, explodes: 1.8 },
+  espada: { hp: 12, sp: 2.8, dmg: 8, r: 0.35, xp: 1, g: MODEL.espada },
+  taca: { hp: 45, sp: 1.4, dmg: 9, r: 0.55, xp: 3, g: MODEL.taca, shoot: 2.8, range: 8 },
+  naipe: { hp: 55, sp: 1.6, dmg: 13, r: 0.6, xp: 3, g: MODEL.naipe, splits: 'espada' },
+  valete: { hp: 110, sp: 1.15, dmg: 20, r: 0.85, xp: 5, g: MODEL.valete },
 
   // Os bichos que a Viúva e a Praga criam.
   aranha: {
@@ -99,7 +130,7 @@ export const TYPES = {
     sp: 1.15,
     g: MODEL.mundo,
     size: 1.25,
-    tough: 2.2,
+    tough: 2.1,
   },
   imperador: {
     boss: 'O Imperador Invertido',

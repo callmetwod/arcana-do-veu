@@ -1,6 +1,14 @@
 // O que mudou em cada versão, da mais nova para a mais antiga.
 export const NEWS = [
   {
+    version: '1.14',
+    title: 'Espíritos de cada lugar',
+    items: [
+      'Cada mapa tem os próprios espíritos: nenhum se repete',
+      'Do mapa 4 em diante, hordas bem maiores a cada onda',
+    ],
+  },
+  {
     version: '1.13',
     title: 'O fim da jornada',
     items: [

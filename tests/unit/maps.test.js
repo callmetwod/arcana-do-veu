@@ -16,6 +16,11 @@ test('no infinito os chefes de todos os mapas se revezam', () => {
 
 test('inimigos novos só entram depois da hora deles', () => {
   const { mobs } = MAPS[1];
-  assert.equal(pickMob(mobs, 0, 0.1), 'ghost');
-  assert.equal(pickMob(mobs, 200, 0.1), 'encosto');
+  assert.equal(pickMob(mobs, 0, 0.05, MAPS[1].base), 'caveira');
+  assert.equal(pickMob(mobs, 200, 0.05, MAPS[1].base), 'encosto');
+});
+
+test('nenhum espírito comum se repete de um mapa para o outro', () => {
+  const all = MAPS.flatMap((m) => [...new Set([m.base, m.heavy, ...m.mobs.map(([id]) => id)])]);
+  assert.equal(new Set(all).size, all.length);
 });

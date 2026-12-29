@@ -941,7 +941,7 @@ function playIntro(dt) {
 const FAR = 11;
 // Uma roda de espíritos se fecha em volta, puxada por um ancestral.
 function siege() {
-  const { mobs } = mapOfArea(G.area),
+  const { mobs, base, heavy } = mapOfArea(G.area),
     p = player.position,
     size = 8 + 4 * G.siege;
   for (let i = 0; i < size; i++) {
@@ -950,9 +950,9 @@ function siege() {
       z = p.z + Math.sin(a) * FAR * 1.3,
       inside = Math.abs(x) < ARENA && Math.abs(z) < ARENA;
     // Perto da borda do mapa, quem ficaria de fora entra por outro lado, ainda longe.
-    spawn(pickMob(mobs, G.t, Math.random()), inside ? [x, z] : spawnPoint(FAR, FAR + 2));
+    spawn(pickMob(mobs, G.t, Math.random(), base), inside ? [x, z] : spawnPoint(FAR, FAR + 2));
   }
-  spawn('brute', null, true);
+  spawn(heavy, null, true);
   toast('Cerco! Os espíritos fecham o círculo', 2600);
 }
 // Teste: a horda continua quando o chefe chega. Ele ainda pode chamar os dele por cima dela.
@@ -1003,7 +1003,7 @@ function startPurification(at) {
   G.purify = true;
   const missing = 16 - enemies.filter((e) => e.hp > 0).length;
   for (let i = 0; i < missing; i++)
-    spawn(i % 3 ? 'ghost' : 'wisp', [
+    spawn(i % 3 ? mapOfArea(G.area).base : mapOfArea(G.area).mobs.at(-1)[0], [
       Math.max(-ARENA, Math.min(ARENA, at.x + rand(-6, 6))),
       Math.max(-ARENA, Math.min(ARENA, at.z + rand(-6, 6))),
     ]);
@@ -1486,7 +1486,7 @@ function takePlace() {
     refresh();
     toast(`${candle.n}: ${candle.d} por ${BLESSING_TIME} s`, 2600);
   } else {
-    spawn('brute', null, true).guard = true;
+    spawn(mapOfArea(G.area).heavy, null, true).guard = true;
     toast('O guardião da encruzilhada chegou', 2600);
   }
   removePlace();
@@ -1590,21 +1590,23 @@ function update(dt) {
   const crowd = crowdCap(surge);
   G.spawn -= dt;
   if (G.spawn <= 0 && !G.purify && (!G.arena || G.arena.horde)) {
-    const n = 1 + ((G.t / 55) | 0);
+    const n = Math.round((1 + ((G.t / 55) | 0)) * (mapOfArea(G.area).horde?.swarm || 1));
     G.spawn =
       (1.15 * Math.max(0.75, 1.7 - G.t / 300) * (G.boss ? 2.4 : surge ? 0.6 : 1)) /
       (1 + 0.05 * (G.map - 1)) /
       G.omen.crowd /
       (mapOfArea(G.area).horde?.pace || 1);
     for (let i = 0; i < n && enemies.length < crowd; i++) {
-      const mob = pickMob(mapOfArea(G.area).mobs, G.t, Math.random());
+      const { mobs, base } = mapOfArea(G.area);
+      const mob = pickMob(mobs, G.t, Math.random(), base);
       spawn(mob, surge ? spawnPoint(FAR, FAR + 3) : null);
     }
   }
   if (!G.boss && !G.purify) G.eliteT -= dt;
   if (G.eliteT <= 0) {
     G.eliteT = 55;
-    spawn(G.t > 100 ? 'brute' : 'ghost', null, true);
+    const { base, heavy } = mapOfArea(G.area);
+    spawn(G.t > 100 ? heavy : base, null, true);
   }
   // No meio do intervalo entre os chefes vem um cerco, para nada ficar parado.
   if (G.siege < SIEGE_TIMES.length && G.t >= SIEGE_TIMES[G.siege] && !G.boss && !G.purify) {

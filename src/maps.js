@@ -9,13 +9,16 @@ const stairs = (x, z) => Math.abs(x) < 4 && ((z % 3) + 3) % 3 < 1.5;
 const checker = (x, z) => (Math.floor(x / 2) + Math.floor(z / 2)) % 2 === 0;
 const plaza = (x, z) => Math.hypot(x, z) < 7;
 
-// Cada entrada de "mobs" é [tipo, a partir de quantos segundos, fatia das ondas].
+// Cada entrada de "mobs" é [tipo, a partir de quantos segundos, fatia das ondas]. "base" enche o
+// resto, "heavy" é o grandão do mapa; "swarm" multiplica quantos chegam por onda.
 export const MAPS = [
   {
     name: 'Mata Sagrada',
     bosses: ['quebranto', 'lua', 'widow'],
+    base: 'ghost',
+    heavy: 'toco',
     mobs: [
-      ['brute', 160, 0.09],
+      ['cogumelo', 110, 0.09],
       ['olho', 120, 0.08],
       ['crier', 65, 0.1],
       ['wisp', 30, 0.23],
@@ -59,11 +62,12 @@ export const MAPS = [
   {
     name: 'Cemitério das Almas',
     bosses: ['collector', 'encostoMor', 'diabo'],
+    base: 'caveira',
+    heavy: 'lapide',
     mobs: [
-      ['brute', 160, 0.08],
       ['encosto', 120, 0.08],
-      ['olho', 90, 0.08],
-      ['wisp', 25, 0.24],
+      ['vela', 120, 0.06],
+      ['morcego', 25, 0.24],
     ],
     phases: [
       {
@@ -104,12 +108,13 @@ export const MAPS = [
   {
     name: 'Acampamento',
     bosses: ['praga', 'ouro', 'roda'],
+    horde: { crowd: 1, hp: 0.82, pace: 1, bite: 0.82 },
+    base: 'no',
+    heavy: 'bau',
     mobs: [
-      ['brute', 170, 0.07],
       ['inveja', 150, 0.07],
-      ['encosto', 125, 0.05],
       ['demanda', 80, 0.07],
-      ['wisp', 30, 0.2],
+      ['moeda', 30, 0.2],
     ],
     phases: [
       {
@@ -151,12 +156,13 @@ export const MAPS = [
     name: 'Ruínas da Torre',
     bosses: ['imperador', 'eremita', 'torre'],
     // Horda maior e mais frágil: é aqui que o poder aparece.
-    horde: { crowd: 1.8, hp: 0.55, pace: 1.45, bite: 0.7 },
+    horde: { crowd: 2.3, swarm: 1.8, hp: 0.45, pace: 1.45, bite: 0.6 },
+    base: 'guarda',
+    heavy: 'sino',
     mobs: [
-      ['brute', 170, 0.05],
       ['escombro', 75, 0.12],
-      ['brasa', 40, 0.18],
-      ['wisp', 20, 0.18],
+      ['brasa', 35, 0.18],
+      ['gargula', 15, 0.2],
     ],
     phases: [
       {
@@ -197,12 +203,13 @@ export const MAPS = [
   {
     name: 'Salão dos Espelhos',
     bosses: ['vaidade', 'ciume', 'excesso'],
-    horde: { crowd: 1.9, hp: 0.72, pace: 1.55, bite: 0.9 },
+    horde: { crowd: 2.5, swarm: 2.1, hp: 0.65, pace: 1.55, bite: 0.85 },
+    base: 'vulto',
+    heavy: 'lustre',
     mobs: [
-      ['brute', 170, 0.05],
-      ['mascara', 70, 0.12],
-      ['espelhinho', 100, 0.07],
-      ['caco', 35, 0.2],
+      ['mascara', 60, 0.12],
+      ['espelhinho', 90, 0.08],
+      ['caco', 25, 0.24],
     ],
     phases: [
       {
@@ -243,12 +250,14 @@ export const MAPS = [
   {
     name: 'Deserto do Meio-Dia',
     bosses: ['miragem', 'balanca', 'solNegro'],
-    horde: { crowd: 2, hp: 0.72, pace: 1.6, bite: 0.85 },
+    horde: { crowd: 2.7, swarm: 2.4, hp: 0.5, pace: 1.6, bite: 0.65 },
+    base: 'ossada',
+    heavy: 'carcaca',
     mobs: [
-      ['brute', 170, 0.05],
-      ['cacto', 90, 0.08],
-      ['escaravelho', 45, 0.22],
-      ['centelha', 30, 0.18],
+      ['cacto', 80, 0.08],
+      ['escorpiao', 60, 0.12],
+      ['escaravelho', 25, 0.24],
+      ['centelha', 30, 0.16],
     ],
     phases: [
       {
@@ -290,14 +299,14 @@ export const MAPS = [
     // O fim da jornada: a Lua e o Diabo voltam, e depois vem o Mundo.
     name: 'O Fim da Jornada',
     bosses: ['lua', 'diabo', 'mundo'],
-    horde: { crowd: 1.9, hp: 0.6, pace: 1.5, bite: 0.68 },
+    horde: { crowd: 2.8, swarm: 2.3, hp: 0.42, pace: 1.4, bite: 0.38 },
+    base: 'carta',
+    heavy: 'valete',
     mobs: [
-      ['brute', 170, 0.05],
-      ['mascara', 120, 0.08],
-      ['escombro', 90, 0.08],
-      ['escaravelho', 30, 0.16],
-      ['centelha', 50, 0.1],
-      ['caco', 40, 0.1],
+      ['naipe', 100, 0.09],
+      ['taca', 80, 0.08],
+      ['bastao', 40, 0.14],
+      ['espada', 40, 0.16],
     ],
     phases: [
       {
@@ -356,11 +365,11 @@ export const bossFor = (map, count, infinite) => {
   return list[count % list.length];
 };
 
-export function pickMob(mobs, time, roll) {
+export function pickMob(mobs, time, roll, base = 'ghost') {
   let limit = 0;
   for (const [type, from, share] of mobs) {
     limit += share;
     if (time > from && roll < limit) return type;
   }
-  return 'ghost';
+  return base;
 }

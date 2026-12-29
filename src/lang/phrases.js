@@ -160,6 +160,17 @@ export default [
   ['O Mundo Invertido', 'The Reversed World', 'El Mundo Invertido'],
   ['Mundo Invertido', 'Reversed World', 'Mundo Invertido'],
   ['Vença o Deserto para abrir', 'Beat the Desert to unlock', 'Vence el Desierto para abrir'],
+  ['Espíritos de cada lugar', 'Spirits of every place', 'Espíritus de cada lugar'],
+  [
+    'Cada mapa tem os próprios espíritos: nenhum se repete',
+    'Every map has its own spirits: none repeats',
+    'Cada mapa tiene sus propios espíritus: ninguno se repite',
+  ],
+  [
+    'Do mapa 4 em diante, hordas bem maiores a cada onda',
+    'From map 4 on, much bigger hordes every wave',
+    'Desde el mapa 4, hordas mucho mayores en cada oleada',
+  ],
   ['Jornada completa ✓', 'Journey complete ✓', 'Viaje completo ✓'],
   [
     'Novo mapa aberto: O Fim da Jornada.',
