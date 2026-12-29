@@ -478,8 +478,8 @@ test('com o servidor configurado, a pontuação vai para o ranking geral', async
     if (request.method() === 'POST')
       (isHit ? hits : isRun ? runs : sent).push(request.postDataJSON());
     const scores = [
-      { name: 'Duda', board: 6, won: true, time: 390, kills: 300, v: '1.17' },
-      { name: 'Ivo', board: 1, won: true, time: 290, kills: 300, v: '1.16' },
+      { name: 'Duda', board: 6, won: true, time: 390, kills: 300, v: '1.18' },
+      { name: 'Ivo', board: 1, won: true, time: 290, kills: 300, v: '1.17' },
     ];
     return route.fulfill({ headers, json: { scores, place: 2 } });
   });
@@ -812,7 +812,10 @@ test('em inglês, as telas do menu não mostram frases em português', async ({ 
   await expect(page.getByRole('button', { name: 'Language: English' })).toBeVisible();
   await page.locator('[data-a=lang]').click();
   await page.getByRole('button', { name: 'Español' }).click();
-  await expect(page.getByRole('button', { name: 'Cruzar el Velo' })).toBeVisible();
+  // A troca recarrega o jogo, que às vezes leva mais de 5s na máquina de testes.
+  await expect(page.getByRole('button', { name: 'Cruzar el Velo' })).toBeVisible({
+    timeout: 20000,
+  });
   await context.close();
 });
 

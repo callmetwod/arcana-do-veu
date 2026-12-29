@@ -171,6 +171,27 @@ export default [
     'From map 4 on, much bigger hordes every wave',
     'Desde el mapa 4, hordas mucho mayores en cada oleada',
   ],
+  ['O deserto de verdade', 'The true desert', 'El desierto de verdad'],
+  [
+    'A Miragem abre areia movediça e some, deixando pegadas',
+    'The Mirage opens quicksand and vanishes, leaving footprints',
+    'El Espejismo abre arenas movedizas y desaparece dejando huellas',
+  ],
+  [
+    'A Balança entorta o chão, solta os pratos e a espada',
+    'The Scales tilt the ground and drop the pans and the sword',
+    'La Balanza inclina el suelo y suelta los platos y la espada',
+  ],
+  [
+    'O Sol Negro queima fora das sombras e vigia quem se mexe',
+    'The Black Sun burns outside the shadows and watches who moves',
+    'El Sol Negro quema fuera de las sombras y vigila quién se mueve',
+  ],
+  [
+    'O Excesso estoura muito maior',
+    'Excess bursts much bigger',
+    'El Exceso estalla mucho más grande',
+  ],
   [
     'Espelho, fio vermelho e enchente',
     'Mirror, red thread and flood',
@@ -1157,6 +1178,27 @@ export default [
     'Every sip weighs: the third one bursts you!',
     'Cada trago pesa: ¡con el tercero estallas!',
   ],
+  [
+    'Areia movediça: ande contra!',
+    'Quicksand: walk against it!',
+    'Arenas movedizas: ¡camina en contra!',
+  ],
+  [
+    'A Miragem sumiu: siga as pegadas!',
+    'The Mirage is gone: follow the footprints!',
+    'El Espejismo desapareció: ¡sigue las huellas!',
+  ],
+  [
+    'O chão entortou: não escorregue!',
+    'The ground tilted: do not slide!',
+    'El suelo se inclinó: ¡no resbales!',
+  ],
+  [
+    'O sol vai queimar: entre na sombra de uma pedra!',
+    'The sun will burn: get into the shadow of a rock!',
+    'El sol va a quemar: ¡entra en la sombra de una roca!',
+  ],
+  ['Quando o olho abrir, PARE!', 'When the eye opens, STOP!', 'Cuando el ojo se abra, ¡DETENTE!'],
   [
     'Vai transbordar: suba nas ilhas!',
     'It is about to overflow: get on the islands!',

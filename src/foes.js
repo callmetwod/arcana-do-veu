@@ -114,14 +114,14 @@ export const TYPES = {
   vaidade: { boss: 'A Vaidade', short: 'Vaidade', sp: 1.25, g: MODEL.vaidade, size: 1.35 },
   ciume: { boss: 'O Ciúme', short: 'Ciúme', sp: 1.45, g: MODEL.ciume, size: 1.35 },
   excesso: { boss: 'O Excesso', short: 'Excesso', sp: 1, g: MODEL.excesso, size: 1.45, tough: 1.2 },
-  miragem: { boss: 'A Miragem', short: 'Miragem', sp: 1.35, g: MODEL.miragem, size: 1.15 },
-  balanca: { boss: 'A Balança Torta', short: 'Balança', sp: 1.15, g: MODEL.balanca, size: 1.15 },
+  miragem: { boss: 'A Miragem', short: 'Miragem', sp: 1.35, g: MODEL.miragem, size: 1.35 },
+  balanca: { boss: 'A Balança Torta', short: 'Balança', sp: 1.15, g: MODEL.balanca, size: 1.4 },
   solNegro: {
     boss: 'O Sol Negro',
     short: 'Sol Negro',
     sp: 1.1,
     g: MODEL.solNegro,
-    size: 1.15,
+    size: 1.45,
     tough: 1.25,
   },
   guirlanda: {
@@ -418,97 +418,69 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pu
         return 8.4;
       }
       if (e.n % 3 === 1) {
-        cast('gorge', { warn: low ? 2.2 : 2.6, chase: low ? 1.6 : 1.2 });
-        return low ? 3.6 : 4.2;
+        cast('gorge', { warn: low ? 3.4 : 3.8, chase: low ? 1.2 : 1 });
+        return low ? 5 : 5.6;
       }
       cast('feast', { x: p.x, z: p.z, count: low ? 18 : 14, chase: low ? 1.55 : 1.25 });
       return 7.2;
     },
     // A Miragem some, reaparece e deixa falsas imagens estourando.
     miragem(e) {
-      const q = e.m.position;
       const p = player();
+      const low = e.hp < e.max / 2;
       if (e.n % 3 === 0) {
         const a = rand(0, 6.283);
-        traps(1, 0, { r: 2, warn: 1, dmg: 16, color: '#ffd9a0' });
-        hazard({ x: q.x, z: q.z, r: 2.4, warn: 0.9, dmg: 18, color: '#ffd9a0' });
-        e.blink = { t: 0.8, x: p.x + Math.sin(a) * 4.5, z: p.z + Math.cos(a) * 4.5 };
-        ring('#ffd9a0', e.blink.x, e.blink.z, 4, 0.5, 0.8);
-        e.m.visible = false;
-        return 2.2;
+        cast('sink', {
+          x: p.x + Math.sin(a) * 2.5,
+          z: p.z + Math.cos(a) * 2.5,
+          pull: low ? 3 : 2.5,
+        });
+        return 6.4;
       }
       if (e.n % 3 === 1) {
-        circle(e, 18, e.n * 0.35, 3.4, 12);
-        return 2.4;
+        cast('stalk', { speed: low ? 4 : 3.2, time: low ? 2.3 : 2.8 });
+        return 5;
       }
-      around(p, 'centelha', 4, 5);
-      return 2.6;
+      charge(e, '#ffd9a0');
+      return 2.4;
     },
     // A Balança pesa um lado e depois o outro: metade do chão de cada vez.
     balanca(e, aim) {
       const p = player();
+      const low = e.hp < e.max / 2;
       if (e.n % 3 === 0) {
-        charge(e, '#ffe45c', 0.75, 0.8);
-        return 2.2;
+        cast('tilt', { x: p.x, z: p.z, force: low ? 2.9 : 2.4 });
+        return 7.6;
       }
       if (e.n % 3 === 1) {
-        const across = rand(0, 6.283);
-        [-1, 1].forEach((side, turn) => {
-          for (let i = -2; i <= 2; i++)
-            for (let j = 0; j < 2; j++) {
-              const u = i * 1.7,
-                v = side * (1 + j * 1.7);
-              hazard({
-                x: p.x + Math.cos(across) * u - Math.sin(across) * v,
-                z: p.z + Math.sin(across) * u + Math.cos(across) * v,
-                r: 0.95,
-                warn: 1 + turn * 1.1,
-                dmg: 17,
-                fall: 'balanca',
-                color: turn ? '#ff7a3d' : '#ffe45c',
-              });
-            }
-        });
-        return 3.6;
+        cast('pans', { count: low ? 6 : 4, every: low ? 0.7 : 0.9 });
+        return 5.6;
       }
-      fan(e, aim, 7, 4.4, 13);
-      around(e.m.position, 'cacto', 2, 3);
-      return 2.6;
+      // A espada da Justiça: três cortes abertos em leque.
+      for (let i = -1; i <= 1; i++)
+        cast('slab', {
+          angle: aim + i * 0.75,
+          warn: 1.2,
+          stay: 1.9,
+          key: 'blade',
+          tint: '#ffe45c',
+        });
+      return 3.2;
     },
     // O Sol Negro solta raios que giram e chama o enxame.
     solNegro(e) {
-      const q = e.m.position;
+      const p = player();
+      const low = e.hp < e.max / 2;
       if (e.n % 3 === 0) {
-        around(q, 'escaravelho', 8, 3);
-        return 2;
+        cast('shadows', { x: p.x, z: p.z, warn: low ? 2.3 : 2.8 });
+        return 4.4;
       }
       if (e.n % 3 === 1) {
-        const start = rand(0, 6.283);
-        for (let ray = 0; ray < 6; ray++)
-          for (let i = 1; i <= 7; i++) {
-            const a = start + (ray / 6) * 6.283 + i * 0.09;
-            hazard({
-              x: q.x + Math.sin(a) * i * 1.3,
-              z: q.z + Math.cos(a) * i * 1.3,
-              r: 0.75,
-              warn: 0.7 + i * 0.12,
-              dmg: 18,
-              color: '#ffb13d',
-            });
-          }
-        circle(e, 12, start, 3, 13);
-        return 3;
+        cast('stare', { x: p.x, z: p.z, times: low ? 3 : 2 });
+        return low ? 11.4 : 8;
       }
-      traps(5, 4, {
-        r: 1.5,
-        warn: 1,
-        dmg: 18,
-        linger: 4,
-        tick: 9,
-        fall: 'solNegro',
-        color: '#ff5a1f',
-      });
-      return e.hp < e.max / 2 ? 1.8 : 2.6;
+      cast('beams', { count: low ? 3 : 2, width: 1.5, speed: 0.8, time: 3.6, color: '#ffb13d' });
+      return 5.4;
     },
     // A Guirlanda serpenteia arrastando o corpo, e fecha anéis de louro em você.
     guirlanda(e, aim) {

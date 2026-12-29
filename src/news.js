@@ -1,6 +1,16 @@
 // O que mudou em cada versão, da mais nova para a mais antiga.
 export const NEWS = [
   {
+    version: '1.18',
+    title: 'O deserto de verdade',
+    items: [
+      'A Miragem abre areia movediça e some, deixando pegadas',
+      'A Balança entorta o chão, solta os pratos e a espada',
+      'O Sol Negro queima fora das sombras e vigia quem se mexe',
+      'O Excesso estoura muito maior',
+    ],
+  },
+  {
     version: '1.17',
     title: 'Espelho, fio vermelho e enchente',
     items: [

@@ -417,15 +417,23 @@ export function createFinals({
       return act;
     },
     // Um andar inteiro da torre tomba na sua direção; o entulho fica.
-    slab({ angle, length = 9, warn = 1.2, stay = 2.4, dmg = 26 }) {
+    slab({
+      angle,
+      length = 9,
+      warn = 1.2,
+      stay = 2.4,
+      dmg = 26,
+      key = 'floorblock',
+      tint = '#ff7a3d',
+    }) {
       const owner = boss();
       const q = { x: owner.m.position.x, z: owner.m.position.z };
-      const lane = add(new THREE.Mesh(bar, flat('#ff7a3d', 0.3)));
+      const lane = add(new THREE.Mesh(bar, flat(tint, 0.3)));
       lane.position.set(q.x, 0.1, q.z);
       lane.rotation.y = angle;
       lane.scale.set(2, 1, length);
       const floors = Math.round(length / 1.1);
-      const meshes = Array.from({ length: floors }, () => cube('floorblock', 1));
+      const meshes = Array.from({ length: floors }, () => cube(key, 1));
       let age = 0;
       let hit = false;
       return {
@@ -687,7 +695,7 @@ export function createFinals({
 
   Object.assign(make, {
     // Bebeu além da conta: incha, vem atrás e estoura. É só sair de perto.
-    gorge({ reach = 5, warn = 2.6, chase = 1.2, dmg = 40 }) {
+    gorge({ reach = 10.5, warn = 3.8, chase = 1, dmg = 40 }) {
       const owner = boss();
       const base = owner.m.scale.x;
       const area = add(new THREE.Mesh(disc, flat('#e0409a', 0.2)));
@@ -713,7 +721,7 @@ export function createFinals({
             q.x += ((p.x - q.x) / d) * chase * dt;
             q.z += ((p.z - q.z) / d) * chase * dt;
             owner.m.scale.setScalar(
-              base * (1 + k * 0.55 + Math.sin(age * (10 + k * 25)) * 0.04 * k),
+              base * (1 + k * 1.15 + Math.sin(age * (10 + k * 25)) * 0.04 * k),
             );
           }
           for (const m of [area, fill, rim]) m.position.set(q.x, 0.14, q.z);
@@ -810,6 +818,271 @@ export function createFinals({
             }
           }
           return age < time + 1.2 && owner.hp > 0;
+        },
+      };
+    },
+  });
+
+  Object.assign(make, {
+    // Areia movediça: o chão te puxa para o buraco. Ande contra.
+    sink({ x, z, r = 6.5, warn = 0.8, time = 5, pull = 2.5, dmg = 14 }) {
+      const owner = boss();
+      const sand = add(new THREE.Mesh(disc, flat('#d9a35a', 0.2)));
+      sand.position.set(x, 0.11, z);
+      sand.scale.setScalar(r);
+      const pit = add(new THREE.Mesh(disc, flat('#3a1c10', 0.85)));
+      pit.position.set(x, 0.14, z);
+      const grains = Array.from({ length: 48 }, () => cube('grain', 1));
+      say('Areia movediça: ande contra!', 2200);
+      let age = 0;
+      return {
+        meshes: [sand, pit, ...grains],
+        update(dt) {
+          age += dt;
+          const live = age > warn;
+          sand.material.opacity = live ? 0.62 : 0.25 + Math.sin(age * 16) * 0.1;
+          pit.scale.setScalar(Math.min(1.5, age * 1.4));
+          // Grãos descendo em espiral: é o que mostra para onde puxa.
+          grains.forEach((m, i) => {
+            const k = (i / grains.length + age * 0.35) % 1;
+            const a = (i % 4) * (TURN / 4) + k * 5 + age;
+            const d = r * (1 - k);
+            m.position.set(x + Math.sin(a) * d, 0.1, z + Math.cos(a) * d);
+          });
+          const p = player();
+          const d = Math.hypot(p.x - x, p.z - z) || 1;
+          if (live && d < r) {
+            const step = Math.min(d, pull * dt);
+            p.x -= ((p.x - x) / d) * step;
+            p.z -= ((p.z - z) / d) * step;
+            if (d < 1.5) hurt(dmg);
+          }
+          return age < warn + time && owner.hp > 0;
+        },
+      };
+    },
+    // Ela some. Só as pegadas mostram por onde vem, até o bote.
+    stalk({ time = 2.8, speed = 3.2, pounce = 0.8, r = 2.3, dmg = 26 }) {
+      const owner = boss();
+      const at = { x: owner.m.position.x, z: owner.m.position.z };
+      const prints = Array.from({ length: 14 }, () => {
+        // Acesas na cor dos olhos dela, para se verem na areia.
+        const m = add(new THREE.Mesh(disc, flat('#35e0ff', 0.85)));
+        m.scale.set(0.28, 1, 0.45);
+        m.visible = false;
+        return m;
+      });
+      const mark = add(new THREE.Mesh(disc, flat('#ff7a3d', 0.4)));
+      mark.visible = false;
+      say('A Miragem sumiu: siga as pegadas!', 2200);
+      let age = 0;
+      let next = 0;
+      let step = 0;
+      let spot = null;
+      let done = false;
+      return {
+        meshes: [...prints, mark],
+        update(dt) {
+          age += dt;
+          const p = player();
+          if (age < time) {
+            owner.m.visible = false;
+            const d = Math.hypot(p.x - at.x, p.z - at.z) || 1;
+            const go = Math.min(Math.max(0, d - 1), speed * dt);
+            at.x += ((p.x - at.x) / d) * go;
+            at.z += ((p.z - at.z) / d) * go;
+            if (age >= next) {
+              next = age + 0.22;
+              const m = prints[step % prints.length];
+              const side = step++ % 2 ? 0.35 : -0.35;
+              m.visible = true;
+              m.position.set(
+                at.x + ((p.z - at.z) / d) * side,
+                0.17,
+                at.z - ((p.x - at.x) / d) * side,
+              );
+              m.rotation.y = Math.atan2(p.x - at.x, p.z - at.z);
+            }
+          } else if (!done) {
+            owner.m.visible = false;
+            if (!spot) {
+              spot = { x: p.x, z: p.z };
+              mark.visible = true;
+              mark.position.set(spot.x, 0.14, spot.z);
+            }
+            const k = Math.min(1, (age - time) / pounce);
+            mark.scale.setScalar(r * k);
+            if (k >= 1) {
+              done = true;
+              mark.visible = false;
+              owner.m.position.set(spot.x, owner.m.position.y, spot.z);
+              owner.m.visible = true;
+              quake('miragem', spot.x, spot.z, r * 1.6);
+              if (Math.hypot(p.x - spot.x, p.z - spot.z) < r) hurt(dmg);
+            }
+          }
+          return age < time + pounce + 0.3 && owner.hp > 0;
+        },
+      };
+    },
+    // A balança vira: o chão inteiro entorta e você escorrega para os espinhos. Depois vira de novo.
+    tilt({ x, z, half = 5.5, warn = 1, time = 6, force = 2.4, dmg = 16 }) {
+      const owner = boss();
+      const first = Math.random() < 0.5 ? -1 : 1;
+      const spikes = Array.from({ length: 16 }, () => cube('thorn', 1.3));
+      const arrows = Array.from({ length: 20 }, () => cube('arrow', 1.4));
+      say('O chão entortou: não escorregue!', 2200);
+      let age = 0;
+      return {
+        meshes: [...spikes, ...arrows],
+        update(dt) {
+          age += dt;
+          const live = age > warn;
+          const side = age < warn + time / 2 ? first : -first;
+          spikes.forEach((m, i) => m.position.set(x + side * half, 0, z + (i - 7.5) * 0.8));
+          arrows.forEach((m, i) => {
+            const k = (i % 5) * 2 + ((age * 3 * (live ? 1 : 0.4)) % 2);
+            m.position.set(x + side * (k - 5), 0.12, z + (Math.floor(i / 5) - 1.5) * 2.6);
+            m.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
+          });
+          const p = player();
+          if (live && Math.abs(p.z - z) < 7) {
+            p.x += side * force * dt;
+            if ((p.x - x) * side > half - 0.6) {
+              p.x = x + side * (half - 0.6);
+              hurt(dmg);
+            }
+          }
+          return age < warn + time && owner.hp > 0;
+        },
+      };
+    },
+    // Os dois pratos gigantes despencam, um de cada vez, onde você está.
+    pans({ count = 4, every = 0.9, r = 2.6, dmg = 24 }) {
+      const owner = boss();
+      const marks = Array.from({ length: count }, () => {
+        const m = add(new THREE.Mesh(disc, flat('#ffe45c', 0.35)));
+        m.visible = false;
+        return m;
+      });
+      const plates = marks.map(() => {
+        const m = cube('pan', r / 1.5);
+        m.visible = false;
+        return m;
+      });
+      const hit = [];
+      let age = 0;
+      return {
+        meshes: [...marks, ...plates],
+        update(dt) {
+          age += dt;
+          const p = player();
+          marks.forEach((mark, i) => {
+            const t = age - i * every;
+            if (t < 0) return;
+            if (!mark.userData.set) {
+              mark.userData.set = true;
+              mark.position.set(p.x, 0.13 + i * 0.003, p.z);
+              mark.visible = true;
+            }
+            const k = Math.min(1, t / 1.1);
+            mark.scale.setScalar(r * (0.4 + k * 0.6));
+            const plate = plates[i];
+            plate.visible = t > 0.5 && t < 1.7;
+            plate.position.set(mark.position.x, 9 * (1 - k * k * k), mark.position.z);
+            if (!hit[i] && k >= 1) {
+              hit[i] = true;
+              quake('balanca', mark.position.x, mark.position.z, r * 1.5);
+              if (Math.hypot(p.x - mark.position.x, p.z - mark.position.z) < r) hurt(dmg);
+            }
+            if (t > 1.5) mark.visible = false;
+          });
+          return age < (count - 1) * every + 1.8 && owner.hp > 0;
+        },
+      };
+    },
+    // O sol queima tudo, menos a sombra que cada pedra projeta.
+    shadows({ x, z, warn = 2.8, long = 3.4, wide = 1.8, dmg = 40, half = 10 }) {
+      const owner = boss();
+      const a = Math.random() * TURN;
+      const dx = Math.sin(a),
+        dz = Math.cos(a);
+      const glare = add(new THREE.Mesh(tile, flat('#ff9a1f', 0.1)));
+      glare.position.set(x, 0.1, z);
+      glare.scale.setScalar(half * 2);
+      const sun = cube('sun', 1.6);
+      sun.position.set(x - dx * 8, 1.5, z - dz * 8);
+      const rocks = Array.from({ length: 4 }, (_, i) => {
+        const b = a + Math.PI / 4 + (i / 4) * TURN;
+        const m = cube('boulder', 1.5);
+        m.position.set(x + Math.sin(b) * 3.3, 0, z + Math.cos(b) * 3.3);
+        return m;
+      });
+      const shades = rocks.map((rock) => {
+        const m = add(new THREE.Mesh(bar, flat('#140a22', 0.75)));
+        m.position.set(rock.position.x + dx * 0.4, 0.2, rock.position.z + dz * 0.4);
+        m.rotation.y = a;
+        m.scale.set(wide, 1, long);
+        return m;
+      });
+      const hidden = (p) =>
+        rocks.some((rock) => {
+          const px = p.x - rock.position.x,
+            pz = p.z - rock.position.z;
+          const ahead = px * dx + pz * dz;
+          const off = px * dz - pz * dx;
+          return ahead > 0.2 && ahead < long + 0.4 && Math.abs(off) < wide / 2;
+        });
+      say('O sol vai queimar: entre na sombra de uma pedra!', warn * 1000);
+      let age = 0;
+      let struck = false;
+      return {
+        meshes: [glare, sun, ...rocks, ...shades],
+        update(dt) {
+          age += dt;
+          const k = Math.min(1, age / warn);
+          glare.material.opacity = age < warn ? 0.1 + k * 0.3 : 0.8;
+          sun.scale.setScalar(1.6 * (0.6 + k * 0.8));
+          sun.rotation.y += dt * 3;
+          if (!struck && age >= warn) {
+            struck = true;
+            const p = player();
+            quake('solNegro', x, z, 6);
+            if (!hidden(p)) hurt(dmg);
+          }
+          return age < warn + 0.6 && owner.hp > 0;
+        },
+      };
+    },
+    // O olho abre: quem se mexe é visto.
+    stare({ x, z, times = 2, warn = 1.2, watch = 1.6, half = 12, dmg = 14 }) {
+      const owner = boss();
+      const floor = add(new THREE.Mesh(tile, flat('#ffd23f', 0.1)));
+      floor.position.set(x, 0.1, z);
+      floor.scale.setScalar(half * 2);
+      const eye = cube('eye', 2.4);
+      say('Quando o olho abrir, PARE!', warn * 1000 + 600);
+      const cycle = warn + watch + 0.7;
+      let age = 0;
+      let last = null;
+      return {
+        meshes: [floor, eye],
+        update(dt) {
+          age += dt;
+          const t = age % cycle;
+          const open = t > warn && t < warn + watch;
+          const blink = t < warn && Math.sin(t * t * 22) > 0;
+          floor.material.color.set(open ? '#d81f3a' : '#ffd23f');
+          floor.material.opacity = open ? 0.55 : blink ? 0.3 : 0.06;
+          const q = owner.m.position;
+          eye.position.set(q.x, 5.2, q.z);
+          eye.scale.set(2.4, 2.4 * (open ? 1 : 0.15 + Math.min(0.4, t / warn / 2)), 2.4);
+          const p = player();
+          // Um instante de tolerância para soltar o controle.
+          if (open && t > warn + 0.2 && last && Math.hypot(p.x - last.x, p.z - last.z) > 0.8 * dt)
+            hurt(dmg);
+          last = { x: p.x, z: p.z };
+          return age < cycle * times && owner.hp > 0;
         },
       };
     },

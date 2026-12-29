@@ -1079,33 +1079,80 @@ const BOSSES = {
 
   // A Miragem não tem pés: flutua em faixas de calor que não param no lugar.
   miragem(mat, glow) {
-    const waves = [12, 10, 8].map((w, i) =>
+    const skin = '#f2c08a',
+      teal = '#2f9aa8',
+      gold = '#e0b23c';
+    // Ela não pisa no chão: é feita de véus de calor, um flutuando sobre o outro.
+    const veils = [13, 11, 9, 7].map((w, i) =>
       part(
         `mir-wave-${i}`,
         0.14,
-        (v) => v.c(w, 0, 2, w - 2, ['#c98a5a', '#e8a870', '#f2c08a'][i]),
+        (v) => {
+          v.c(w, 0, 2, w - 3, ['#b9764a', '#d9925a', '#e8a870', '#f2c08a'][i]);
+          v.c(w - 2, 2, 1, w - 5, i % 2 ? teal : '#f8dcae');
+        },
         mat,
       ),
     );
-    const chest = part('mir-chest', 0.14, (v) => v.c(8, 0, 6, 6, '#f2c08a'), mat);
+    const chest = part(
+      'mir-chest',
+      0.14,
+      (v) => v.c(7, 0, 6, 5, teal).c(9, 4, 2, 4, gold).c(3, 6, 1, 3, skin),
+      mat,
+    );
     const head = group(
       part(
         'mir-head',
         0.14,
-        (v) => v.c(8, 0, 7, 6, '#ffe4c0').c(10, 6, 2, 8, '#3a8a9a').c(2, 8, 3, 2, '#d9a83c'),
+        (v) => {
+          v.c(7, 0, 7, 6, skin).c(7, 0, 3, 1, teal, 0, 3).c(9, 7, 2, 8, teal);
+          v.pair(4, -5, -2, 2, 12, 5, '#5a2a3a').c(3, 9, 2, 3, gold).c(1, 11, 2, 1, '#35e0c8');
+        },
         mat,
       ),
     );
-    const gaze = eyes('mir', 0.14, '#35c0d8', 0.3, 2, 1, glow);
-    head.add(at(gaze, 0, 0.55, 0.46));
-    const veils = orbit(4, () => part('mir-veil', 0.1, (v) => v.c(2, -5, 10, 1, '#ffd9a0'), mat));
-    const root = group(...waves, chest, head, veils);
+    const gaze = eyes('mir', 0.14, '#35e0ff', 0.26, 2, 1, glow);
+    head.add(at(gaze, 0, 0.62, 0.47));
+    const arms = [-1, 1].map((s) =>
+      at(
+        part(
+          `mir-arm${s}`,
+          0.14,
+          (v) => v.c(7, 0, 2, 2, skin, s * 3).c(1, -5, 6, 1, '#ffd9a0', s * 6),
+          mat,
+        ),
+        s * 0.35,
+        2,
+      ),
+    );
+    // A coroa de folhas do oásis que ela promete.
+    const palms = Array.from({ length: 6 }, (_, i) => {
+      const leaf = group(
+        part(
+          'mir-leaf',
+          0.12,
+          (v) => v.c(2, 0, 1, 5, '#3fae6a', 0, 2).c(2, -1, 1, 3, '#2f8a52', 0, 6),
+          mat,
+        ),
+      );
+      leaf.rotation.y = (i / 6) * 6.283;
+      return leaf;
+    });
+    const crown = group(...palms);
+    const sand = orbit(14, () => part('mir-sand', 0.09, (v) => v.c(2, 0, 2, 2, '#ffd9a0'), glow));
+    const root = group(...veils, chest, head, ...arms, crown, sand);
     root.tick = (dt, time, { angry }) => {
       const sway = angry ? 0.3 : 0.14;
-      waves.forEach((w, i) => w.position.set(sin(time * 3 + i * 1.6) * sway, 0.15 + i * 0.38, 0));
-      chest.position.set(sin(time * 3 + 4.8) * sway * 0.6, 1.3, 0);
-      head.position.set(sin(time * 3 + 6) * sway * 0.4, 2.2 + sin(time * 2) * 0.08, 0);
-      veils.spin(time, angry ? 3.4 : 1, angry ? 2 : 1.4, 1.5, 0.4);
+      veils.forEach((w, i) => {
+        w.position.set(sin(time * 3 + i * 1.6) * sway, 0.3 + i * 0.36, 0);
+        w.rotation.y = sin(time * 1.2 + i) * 0.3;
+      });
+      chest.position.set(sin(time * 3 + 4.8) * sway * 0.5, 1.65, 0);
+      head.position.set(sin(time * 3 + 6) * sway * 0.4, 2.75 + sin(time * 2) * 0.08, 0);
+      crown.position.set(head.position.x, head.position.y + 1.6, 0);
+      crown.rotation.y = time * (angry ? 3 : 0.5);
+      arms.forEach((a, i) => (a.rotation.z = (i ? 1 : -1) * (angry ? 0.9 : sin(time * 2) * 0.3)));
+      sand.spin(time, angry ? 4 : 1.4, angry ? 2.2 : 1.6, 1.4, 1);
       gaze.look(time, angry, 2.9);
     };
     return root;
@@ -1113,36 +1160,73 @@ const BOSSES = {
 
   // A Balança: os pratos sobem e descem, nunca no mesmo nível.
   balanca(mat, glow) {
-    const foot = part(
-      'bal-foot',
+    const red = '#8a2438',
+      gold = '#e0b23c',
+      skin = '#d9b394';
+    const robe = part(
+      'bal-robe',
       0.14,
-      (v) => v.c(10, 0, 3, 10, '#6a4a2a').c(3, 3, 14, 3, '#b8924a'),
+      (v) => {
+        v.c(11, 0, 4, 9, '#5c1426').c(9, 4, 5, 7, red).c(8, 9, 6, 6, '#a83048');
+        v.c(2, 0, 15, 1, gold, 0, 5).c(10, 14, 1, 7, gold);
+      },
       mat,
     );
-    const head = group(part('bal-head', 0.14, (v) => v.c(8, 0, 7, 6, '#d9a83c'), mat));
-    const gaze = eyes('bal', 0.14, '#ff5a3d', 0.3, 2, 2, glow);
-    head.add(at(gaze, 0, 0.5, 0.46));
-    const beam = group(part('bal-beam', 0.14, (v) => v.c(30, 0, 2, 2, '#d9a83c'), mat));
-    const pans = [-1, 1].map(() =>
+    const head = group(
+      part(
+        'bal-head',
+        0.14,
+        (v) => {
+          v.c(7, 0, 7, 6, skin).c(2, 1, 1, 1, '#7a2a3a', 0, 3);
+          // A venda da Justiça, rasgada de um lado só: esta é a torta.
+          v.c(9, 4, 2, 8, '#efe9dc').c(1, 0, 4, 1, '#efe9dc', 4, 3);
+          v.c(9, 7, 2, 8, gold).pair(3, 9, 0, 2, 3, 2, gold).c(1, 9, 4, 2, gold);
+        },
+        mat,
+      ),
+    );
+    const gaze = eyes('bal', 0.14, '#ff5a3d', 0.22, 1, 1, glow);
+    head.add(at(gaze, 0.22, 0.6, 0.62));
+    const sword = group(
+      part(
+        'bal-sword',
+        0.14,
+        (v) => {
+          v.c(2, -6, 5, 1, '#5a3a2a').c(7, -1, 1, 3, gold);
+          v.c(3, 0, 18, 1, '#e8e6f4').c(1, 18, 2, 1, '#e8e6f4');
+        },
+        mat,
+      ),
+    );
+    const beam = group(
+      part('bal-beam', 0.14, (v) => v.c(26, 0, 2, 2, gold).c(2, -3, 6, 2, '#b8924a'), mat),
+    );
+    const pans = [-1, 1].map((s) =>
       group(
         part(
-          'bal-pan',
+          `bal-pan${s}`,
           0.14,
-          (v) => v.c(7, 0, 1, 7, '#b8924a').c(1, 1, 8, 1, '#8a6a2a').c(3, 1, 2, 3, '#ffb13d'),
+          (v) => {
+            v.c(8, 0, 1, 8, '#b8924a').c(10, 1, 1, 10, gold);
+            v.pair(4, 2, 0, 1, 7, 1, '#8a6a2a').c(1, 9, 1, 1, '#8a6a2a');
+            v.c(3, 2, s > 0 ? 4 : 2, 3, s > 0 ? '#2a1a3a' : '#f4f0ff');
+          },
           mat,
         ),
       ),
     );
-    const root = group(foot, at(head, 0, 2.45), beam, ...pans);
+    const root = group(robe, at(head, 0, 2.1), at(sword, 1.1, 1.7, 0.6), beam, ...pans);
     root.tick = (dt, time, { angry }) => {
-      const tilt = sin(time * (angry ? 6 : 1.3)) * (angry ? 0.42 : 0.2);
-      beam.position.y = 2.1;
+      const tilt = 0.18 + sin(time * (angry ? 6 : 1.3)) * (angry ? 0.3 : 0.1);
+      beam.position.set(0, 3.75, -0.5);
       beam.rotation.z = tilt;
       pans.forEach((pan, i) => {
         const side = i ? 1 : -1;
-        pan.position.set(side * 1.9 * Math.cos(tilt), 2.1 + side * 1.9 * sin(tilt) - 1.1, 0);
+        pan.position.set(side * 1.9 * Math.cos(tilt), 3.75 + side * 1.9 * sin(tilt) - 1.4, -0.5);
       });
-      head.position.y = 2.45 + abs(sin(time * 2)) * 0.06;
+      head.position.y = 2.1 + abs(sin(time * 2)) * 0.05;
+      sword.rotation.z = angry ? -0.5 + sin(time * 10) * 0.5 : -0.12;
+      sword.position.y = 1.7 + (angry ? 0.4 : 0);
       gaze.look(time, angry, 3.3);
     };
     return root;
@@ -1154,33 +1238,58 @@ const BOSSES = {
       part(
         'sol-disc',
         0.14,
-        (v) => v.c(10, 0, 14, 6, '#14060e').c(14, 2, 10, 4, '#1c0a14').c(6, -2, 18, 4, '#14060e'),
+        (v) => {
+          v.c(14, 2, 14, 6, '#14060e').c(18, 5, 8, 4, '#1c0a14').c(8, -1, 20, 4, '#14060e');
+          v.c(10, 0, 18, 5, '#200c18');
+        },
         mat,
       ),
     );
-    const gaze = eyes('sol', 0.14, '#ffb13d', 0.38, 3, 2, glow);
-    const mouth = part('sol-mouth', 0.14, (v) => v.c(4, 0, 1, 1, '#ff5a1f'), glow);
-    mouth.userData.face = 'mouth';
-    disc.add(at(gaze, 0, 1.3, 0.47), at(mouth, 0, 0.45, 0.47));
-    const rays = group(
-      ...Array.from({ length: 10 }, (_, i) => {
-        const ray = part('sol-ray', 0.14, (v) => v.c(2, 0, 4, 2, '#ff7a1f'), glow);
-        const a = (i / 10) * 6.283;
-        ray.position.set(Math.sin(a) * 1.5, Math.cos(a) * 1.5, -0.3);
-        ray.rotation.z = -a;
-        return ray;
-      }),
+    const gaze = eyes('sol', 0.14, '#ffb13d', 0.01, 1, 1, glow);
+    // Um olho só, grande.
+    const eye = group(
+      part('sol-white', 0.14, (v) => v.c(9, 0, 5, 1, '#fff3c4').c(7, -1, 7, 1, '#ffd23f'), glow),
+      at(
+        part('sol-iris', 0.14, (v) => v.c(3, 0, 3, 1, '#ff3a1f').c(1, 0, 3, 2, '#14060e'), glow),
+        0,
+        0.14,
+        0.14,
+      ),
     );
-    const root = group(rays, disc);
+    const lid = part('sol-lid', 0.14, (v) => v.c(11, 0, 3, 1, '#14060e'), mat);
+    disc.add(at(eye, 0, 1.15, 0.6), at(lid, 0, 1.9, 0.74), gaze);
+    const ring = (key, n, r, color, size) =>
+      group(
+        ...Array.from({ length: n }, (_, i) => {
+          const ray = part(
+            key,
+            0.14,
+            (v) => v.c(3, 0, size, 2, color).c(1, size, 2, 1, color),
+            glow,
+          );
+          const a = (i / n) * 6.283;
+          ray.position.set(Math.sin(a) * r, Math.cos(a) * r, 0);
+          ray.rotation.z = -a;
+          return ray;
+        }),
+      );
+    const inner = ring('sol-ray', 12, 1.55, '#ff7a1f', 4);
+    const outer = ring('sol-ray2', 8, 2.15, '#ffb13d', 3);
+    const embers = orbit(10, () => part('sol-ember', 0.1, (v) => v.c(2, 0, 2, 2, '#ff5a1f'), glow));
+    const root = group(inner, outer, disc, embers);
     let turn = 0;
     root.tick = (dt, time, { angry }) => {
-      turn += dt * (angry ? 3.5 : 0.6);
-      const y = 2.2 + sin(time * 1.6) * 0.14;
-      disc.position.y = y - 0.98;
-      rays.position.y = y;
-      rays.rotation.z = turn;
-      rays.scale.setScalar(angry ? 1.2 + sin(time * 16) * 0.05 : 1);
-      mouth.scale.y = angry ? 2.4 : 1;
+      turn += dt * (angry ? 3 : 0.5);
+      const y = 2.7 + sin(time * 1.6) * 0.14;
+      disc.position.y = y - 1.4;
+      inner.position.set(0, y, -0.45);
+      outer.position.set(0, y, -0.75);
+      inner.rotation.z = turn;
+      outer.rotation.z = -turn * 0.7;
+      outer.scale.setScalar(angry ? 1.15 + sin(time * 16) * 0.05 : 1);
+      lid.position.y = angry ? 2.1 : 1.85 + (sin(time * 0.9) > 0.96 ? -0.6 : 0);
+      eye.scale.setScalar(angry ? 1.2 : 1);
+      embers.spin(time, angry ? 3 : 0.8, angry ? 2.8 : 2.3, 0.6, 0.5);
       gaze.look(time, angry, 4.4);
     };
     return root;
