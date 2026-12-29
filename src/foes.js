@@ -145,28 +145,28 @@ export const TYPES = {
     sp: 0.9,
     g: MODEL.mundo,
     size: 1.6,
-    tough: 2.2,
+    tough: 4.4,
   },
   imperador: {
     boss: 'O Imperador Invertido',
     short: 'Imperador Invertido',
     sp: 1.1,
     g: MODEL.imperador,
-    size: 1.15,
+    size: 1.4,
   },
   eremita: {
     boss: 'O Eremita Perdido',
     short: 'Eremita Perdido',
     sp: 1.3,
     g: MODEL.eremita,
-    size: 1.2,
+    size: 1.45,
   },
   torre: {
     boss: 'A Torre em Ruína',
     short: 'Torre',
     sp: 0.95,
     g: MODEL.torre,
-    size: 1.1,
+    size: 1.4,
     tough: 1.2,
   },
 };
@@ -313,92 +313,58 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pu
     // O Imperador manda: um muro de pedras fecha em volta, com uma saída só.
     imperador(e) {
       const p = player();
+      const low = e.hp < e.max / 2;
       if (e.n % 3 === 0) {
-        around(e.m.position, 'escombro', 2, 3);
-        return 2.4;
+        cast('walls', { x: p.x, z: p.z, color: '#d9a83c' });
+        cast('march', { x: p.x, z: p.z, angle: rand(0, 6.283), warn: 2.2, speed: 3.4, span: 13 });
+        return low ? 5 : 6;
       }
       if (e.n % 3 === 1) {
-        const gap = rand(0, 6.283);
-        for (let i = 0; i < 14; i++) {
-          const a = (i / 14) * 6.283;
-          if (Math.abs(Math.atan2(Math.sin(a - gap), Math.cos(a - gap))) < 0.6) continue;
-          hazard({
-            x: p.x + Math.sin(a) * 3.2,
-            z: p.z + Math.cos(a) * 3.2,
-            r: 0.85,
-            warn: 1.2,
-            dmg: 18,
-            fall: 'imperador',
-            color: '#d9b98a',
-          });
-        }
-        hazard({ x: p.x, z: p.z, r: 1.7, warn: 1.9, dmg: 16, fall: 'imperador', color: '#d9b98a' });
-        return 3.4;
+        const angle = (Math.floor(rand(0, 4)) * Math.PI) / 2;
+        cast('march', { x: p.x, z: p.z, angle });
+        cast('march', { x: p.x, z: p.z, angle: angle + Math.PI / 2, warn: low ? 2 : 2.8 });
+        return 4.6;
       }
       charge(e, '#d9b98a');
       return 2.4;
     },
     // O Eremita varre o chão com a lanterna e some no escuro.
-    eremita(e, aim) {
+    eremita(e) {
       const q = e.m.position;
+      const p = player();
+      const low = e.hp < e.max / 2;
       if (e.n % 3 === 0) {
-        const p = player();
-        const a = rand(0, 6.283);
-        e.blink = { t: 0.9, x: p.x + Math.sin(a) * 5, z: p.z + Math.cos(a) * 5 };
-        ring('#ffe9a0', q.x, q.z, 2.5, 0.3, 0.4);
-        ring('#ffe9a0', e.blink.x, e.blink.z, 4, 0.5, 0.9);
-        e.m.visible = false;
-        around(q, 'brasa', 4);
-        return 2.2;
-      }
-      const side = e.n % 2 ? 1 : -1;
-      for (let k = 0; k < 6; k++) {
-        const angle = aim + side * (k - 2.5) * 0.36;
-        for (let i = 1; i <= 6; i++)
-          hazard({
-            x: q.x + Math.sin(angle) * i * 1.25,
-            z: q.z + Math.cos(angle) * i * 1.25,
-            r: 0.7,
-            warn: 0.6 + k * 0.2,
-            dmg: 13,
-            color: '#ffe9a0',
-          });
-      }
-      beep(520, 0.5, 'sine', 0.05, 180);
-      return 3.2;
-    },
-    // A Torre desaba: ondas que se abrem, tijolos do alto e pedaços que andam.
-    torre(e) {
-      const q = e.m.position;
-      if (e.n % 3 === 0) {
-        around(q, 'escombro', 3, 3);
-        return 2.4;
+        cast('lantern', { speed: low ? 1.5 : 1.15 });
+        return 5.6;
       }
       if (e.n % 3 === 1) {
-        [2.4, 5, 7.6].forEach((radius, wave) => {
-          const n = Math.round(radius * 3.4);
-          for (let i = 0; i < n; i++)
-            hazard({
-              x: q.x + Math.sin((i / n) * 6.283) * radius,
-              z: q.z + Math.cos((i / n) * 6.283) * radius,
-              r: 0.8,
-              warn: 0.9 + wave * 0.45,
-              dmg: 18,
-              color: '#ff7a3d',
-            });
-        });
+        cast('refuge', { x: p.x, z: p.z, lights: low ? 2 : 3, warn: low ? 2 : 2.4 });
         return 3.6;
       }
-      traps(8, 4.5, {
-        r: 1.2,
-        warn: 1.1,
-        dmg: 20,
-        linger: 3,
-        tick: 8,
-        fall: 'torre',
-        color: '#ff7a3d',
-      });
-      return e.hp < e.max / 2 ? 2 : 2.8;
+      const a = rand(0, 6.283);
+      e.blink = { t: 0.9, x: p.x + Math.sin(a) * 5, z: p.z + Math.cos(a) * 5 };
+      ring('#ffe9a0', q.x, q.z, 2.5, 0.3, 0.4);
+      ring('#ffe9a0', e.blink.x, e.blink.z, 4, 0.5, 0.9);
+      e.m.visible = false;
+      around(q, 'brasa', 4);
+      beep(520, 0.5, 'sine', 0.05, 180);
+      return 2.4;
+    },
+    // A Torre desaba: ondas que se abrem, tijolos do alto e pedaços que andam.
+    torre(e, aim) {
+      const low = e.hp < e.max / 2;
+      if (e.n % 3 === 0) {
+        for (let i = 0; i < (low ? 3 : 1); i++)
+          cast('slab', { angle: aim + (low ? (i - 1) * 1.1 : 0), warn: 1.3 });
+        return 3.6;
+      }
+      if (e.n % 3 === 1) {
+        cast('wave', {});
+        cast('wave', { warn: low ? 1.6 : 2 });
+        return 4.4;
+      }
+      cast('beams', { count: low ? 5 : 4, speed: 0.55, time: 3.2, color: '#ff5a1f' });
+      return 5;
     },
     // A Vaidade se multiplica: o que cai em você cai também no reflexo, do outro lado dela.
     vaidade(e) {

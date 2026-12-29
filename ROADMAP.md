@@ -1,5 +1,6 @@
 # Roadmap
 
+- [x] 1.16: chefes novos no mapa 4 (muralhas, lanterna, queda da Torre) e Mundo com o dobro de vida
 - [x] 1.15: Guirlanda e Dançarina no mapa 7, chefe antecipado com tudo no máximo, limite de ervas
 
 - [x] 1.14: espíritos próprios em cada mapa e hordas maiores do 4 em diante

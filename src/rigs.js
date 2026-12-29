@@ -494,14 +494,29 @@ const BOSSES = {
   },
 
   imperador(mat, glow) {
-    const stone = '#7d7688',
-      gold = '#d9a83c';
-    const legs = part('imp-legs', 0.14, (v) => v.pair(1, 0, -2, 4, 5, 5, '#3f3a4a'), mat);
-    const chest = part(
-      'imp-chest',
+    const stone = '#6f697c',
+      pale = '#948da0',
+      gold = '#e0b23c',
+      red = '#9c2b37';
+    const throne = part(
+      'imp-throne',
       0.14,
       (v) => {
-        v.c(12, 0, 8, 7, stone).c(14, 7, 3, 9, '#948da0').c(2, 2, 4, 1, gold, 0, 4);
+        v.c(18, 0, 3, 14, '#4a4556').c(14, 3, 3, 10, stone);
+        v.c(14, 6, 18, 3, stone, 0, -4).c(16, 23, 2, 4, pale, 0, -4);
+        v.pair(6, 6, -3, 3, 6, 8, stone).pair(5, 25, -5, 3, 4, 3, pale);
+        // Cabeças de carneiro nos braços e no encosto, com os chifres enrolados.
+        v.pair(6, 12, 3, 3, 4, 3, '#cfc6b4').pair(9, 13, 3, 2, 4, 2, gold);
+        v.pair(8, 12, 3, 1, 1, 2, gold).pair(8, 24, -4, 2, 4, 2, gold);
+      },
+      mat,
+    );
+    const robe = part(
+      'imp-robe',
+      0.14,
+      (v) => {
+        v.c(9, 0, 8, 7, red).c(3, 0, 8, 1, gold, 0, 4).c(11, 8, 3, 8, '#b63946');
+        v.pair(2, -5, 2, 3, 5, 4, pale).pair(2, -6, 2, 3, 1, 6, '#3f3a4a');
       },
       mat,
     );
@@ -510,30 +525,59 @@ const BOSSES = {
         'imp-head',
         0.14,
         (v) => {
-          v.c(8, 0, 6, 7, '#b8ab9c').c(10, 6, 2, 9, gold).pair(3, 8, -1, 2, 3, 2, gold);
-          v.c(2, 8, 4, 2, gold);
+          v.c(7, 0, 6, 6, '#c9ab8e');
+          v.c(7, -3, 5, 2, '#efe9dc', 0, 3).c(5, -6, 3, 2, '#efe9dc', 0, 3);
+          v.c(9, 6, 2, 8, gold).pair(3, 8, -2, 2, 3, 2, gold).c(2, 8, 4, 2, gold, 0, 3);
+          v.c(2, 6, 2, 1, red, 0, 4);
         },
         mat,
       ),
     );
-    const gaze = eyes('imp', 0.14, '#ff6a3d', 0.3, 2, 2, glow);
-    head.add(at(gaze, 0, 0.45, 0.53));
-    const arms = [-1, 1].map((s) =>
+    const gaze = eyes('imp', 0.14, '#ff6a3d', 0.26, 1, 1, glow);
+    head.add(at(gaze, 0, 0.48, 0.47));
+    const scepter = group(
+      part(
+        'imp-scepter',
+        0.14,
+        (v) => {
+          v.c(1, -10, 20, 1, gold).c(7, 10, 1, 1, gold);
+          v.pair(1, 11, 0, 1, 4, 1, gold).c(3, 15, 1, 1, gold);
+        },
+        mat,
+      ),
       at(
-        part('imp-arm', 0.14, (v) => v.c(3, -9, 9, 4, stone).c(4, -12, 3, 5, '#59536a'), mat),
-        s * 1.15,
-        2.1,
+        part('imp-gem', 0.14, (v) => v.c(2, 0, 2, 2, '#ff6a3d'), glow),
+        0,
+        1.75,
       ),
     );
-    const root = group(legs, at(chest, 0, 0.72), at(head, 0, 2.18), ...arms);
+    const orb = group(
+      part(
+        'imp-orb',
+        0.14,
+        (v) => v.c(4, 0, 4, 4, gold).c(1, 4, 3, 1, gold).c(3, 5, 1, 1, gold),
+        mat,
+      ),
+    );
+    const guards = orbit(4, () =>
+      part('imp-guard', 0.12, (v) => v.c(4, 0, 5, 2, red).c(2, 2, 2, 1, gold, 0, 1), mat),
+    );
+    const root = group(
+      throne,
+      at(robe, 0, 1.25),
+      at(head, 0, 2.65),
+      at(scepter, 1.15, 1.9, 0.5),
+      at(orb, -1.05, 1.85, 0.6),
+      guards,
+    );
     root.tick = (dt, time, { angry }) => {
-      chest.position.y = 0.72 + abs(sin(time * 2)) * 0.05;
-      head.position.y = 2.18 + abs(sin(time * 2)) * 0.09;
-      head.rotation.y = sin(time * 0.8) * 0.3;
-      arms.forEach((a, i) => {
-        a.rotation.z = (i ? 1 : -1) * (angry ? 2.3 : 0.15 + sin(time * 1.5) * 0.08);
-        a.rotation.x = angry ? sin(time * 14 + i * 3) * 0.25 : 0;
-      });
+      head.position.y = 2.65 + abs(sin(time * 1.6)) * 0.06;
+      head.rotation.y = sin(time * 0.8) * 0.25;
+      // Bravo, ele bate o cetro no chão.
+      scepter.position.y = 1.9 + (angry ? abs(sin(time * 8)) * 0.7 : sin(time * 1.6) * 0.05);
+      scepter.rotation.z = angry ? -0.2 : -0.06;
+      orb.position.y = 1.85 + sin(time * 2.2) * 0.1 + (angry ? 0.3 : 0);
+      guards.spin(time, angry ? 2.4 : 0.6, 2.1, angry ? 1.2 : 0.4, 0.1);
       gaze.look(time, angry, 3.6);
     };
     return root;
@@ -543,7 +587,11 @@ const BOSSES = {
     const robe = part(
       'erm-robe',
       0.14,
-      (v) => v.c(12, 0, 1, 10, '#8f86b8').c(12, 1, 4, 10, '#363956').c(10, 5, 9, 8, '#43476a'),
+      (v) => {
+        v.c(13, 0, 2, 11, '#565a70').c(11, 2, 5, 10, '#6b7088').c(9, 7, 6, 8, '#7c819a');
+        v.c(7, 13, 4, 7, '#8b90a8');
+        v.c(9, 8, 1, 9, '#8a6a4a');
+      },
       mat,
     );
     const hood = group(
@@ -551,36 +599,76 @@ const BOSSES = {
         'erm-hood',
         0.14,
         (v) => {
-          v.c(10, 0, 8, 8, '#575c86').c(6, 1, 5, 1, '#14121f', 0, 4).c(4, 8, 2, 4, '#575c86');
+          v.c(9, 0, 8, 8, '#8b90a8').c(7, 8, 2, 7, '#8b90a8').c(5, 10, 2, 4, '#7c819a', 0, -2);
+          v.c(5, 1, 5, 1, '#14121f', 0, 4);
           // Barba branca, comprida: é o que se vê de longe.
-          v.c(4, -2, 3, 1, '#e6ddc8', 0, 5).c(2, -5, 3, 1, '#e6ddc8', 0, 5);
+          v.c(5, -2, 3, 1, '#efe9dc', 0, 5).c(3, -6, 4, 1, '#efe9dc', 0, 5);
+          v.c(1, -8, 2, 1, '#efe9dc', 0, 5);
         },
         mat,
       ),
     );
-    const gaze = eyes('erm', 0.14, '#ffe9a0', 0.22, 1, 1, glow);
+    const gaze = eyes('erm', 0.14, '#ffe9a0', 0.18, 1, 1, glow);
     hood.add(at(gaze, 0, 0.55, 0.75));
-    const staff = group(
-      part('erm-staff', 0.14, (v) => v.c(1, -10, 20, 1, '#8a6a4a'), mat),
+    // Os braços que seguram o cajado e a lanterna.
+    const arms = [-1, 1].map((side) =>
       at(
-        part('erm-lamp', 0.14, (v) => v.c(3, 0, 3, 3, '#ffd23f'), glow),
-        0,
-        1.45,
-      ),
-      at(
-        part('erm-cap', 0.14, (v) => v.c(5, 0, 1, 5, '#3a3048'), mat),
-        0,
-        1.9,
+        part(
+          `erm-arm${side}`,
+          0.14,
+          (v) => v.c(5, -1, 3, 3, '#7c819a').c(2, -1, 2, 2, '#c9ab8e', side * 3),
+          mat,
+        ),
+        side * 0.7,
+        1.85,
+        0.3,
       ),
     );
-    const sparks = orbit(5, () => part('erm-spark', 0.09, (v) => v.c(1, 0, 1, 1, '#ffe9a0'), glow));
-    const root = group(robe, at(hood, 0, 1.95), at(staff, 1.1, 1.5), sparks);
+    const staff = part(
+      'erm-staff',
+      0.14,
+      (v) => v.c(1, -14, 29, 1, '#d9b45a').c(3, 15, 1, 1, '#d9b45a').c(1, 16, 2, 1, '#d9b45a'),
+      mat,
+    );
+    // A lanterna com a estrela de seis pontas, o que faz dele o Eremita.
+    const tri = (up) =>
+      part(
+        `erm-tri${up}`,
+        0.09,
+        (v) => {
+          for (let i = 0; i < 4; i++) v.c(7 - i * 2, up ? i : 1 - i, 1, 1, '#fff3c4');
+        },
+        glow,
+      );
+    const star = group(tri(true), tri(false));
+    const lamp = group(
+      part(
+        'erm-cage',
+        0.12,
+        (v) => {
+          v.c(7, -4, 1, 7, '#3a3048').c(7, 5, 1, 7, '#3a3048').c(3, 6, 2, 3, '#3a3048');
+          v.pair(3, -3, 3, 1, 8, 1, '#3a3048').pair(3, -3, -4, 1, 8, 1, '#3a3048');
+        },
+        mat,
+      ),
+      star,
+    );
+    const sparks = orbit(9, () => part('erm-spark', 0.09, (v) => v.c(1, 0, 1, 1, '#ffe9a0'), glow));
+    const root = group(
+      robe,
+      at(hood, 0, 2.3),
+      at(staff, -1.15, 2),
+      at(lamp, 1.2, 2.25, 0.5),
+      ...arms,
+      sparks,
+    );
     root.tick = (dt, time, { angry }) => {
-      hood.rotation.z = sin(time * 0.9) * 0.1;
-      hood.position.y = 1.95 + sin(time * 1.8) * 0.07;
-      staff.rotation.z = angry ? sin(time * 9) * 0.5 : sin(time * 1.4) * 0.08;
-      staff.position.y = 1.5 + (angry ? 0.35 : 0);
-      sparks.spin(time, angry ? 4 : 1, angry ? 2 : 1.4, 1.4, 0.5);
+      hood.rotation.z = sin(time * 0.9) * 0.08;
+      hood.position.y = 2.3 + sin(time * 1.8) * 0.07;
+      lamp.position.y = 2.25 + (angry ? 0.9 : 0) + sin(time * 1.6) * 0.1;
+      lamp.rotation.z = sin(time * (angry ? 7 : 1.4)) * (angry ? 0.35 : 0.1);
+      star.scale.setScalar(1 + sin(time * 5) * 0.08 + (angry ? 0.35 : 0));
+      sparks.spin(time, angry ? 4 : 1, angry ? 2.3 : 1.5, 1.6, 0.6);
       gaze.look(time, angry, 3.9);
     };
     return root;
@@ -588,45 +676,93 @@ const BOSSES = {
 
   // Uma torre que anda, com janelas que são olhos e o alto em chamas.
   torre(mat, glow) {
-    const base = part('tor-base', 0.14, (v) => v.c(14, 0, 5, 14, '#5a5264'), mat);
+    const stone = '#736a7e',
+      pale = '#8d8499',
+      dk = '#1b120c';
+    const crag = part(
+      'tor-crag',
+      0.14,
+      (v) => {
+        v.c(16, 0, 3, 16, '#4a3f4c').c(13, 3, 3, 12, '#5a4e5c', 1, 0);
+        v.pair(7, 0, 2, 3, 5, 4, '#4a3f4c');
+      },
+      mat,
+    );
     const body = group(
       part(
         'tor-body',
         0.14,
         (v) => {
-          v.c(10, 0, 13, 10, '#736a7e').pair(3, 1, 4, 1, 3, 2, '#857c90');
+          v.c(9, 0, 16, 9, stone).c(11, 7, 1, 11, pale).c(11, 15, 1, 11, pale);
+          v.pair(2, 2, 4, 1, 3, 1, dk).pair(2, 10, 4, 1, 3, 1, dk).c(3, 0, 4, 1, dk, 0, 5);
+          v.c(1, 9, 7, 1, '#ff7a3d', 3, 4).c(1, 5, 4, 1, '#ff7a3d', 4, 4);
         },
         mat,
       ),
     );
-    const gaze = eyes('tor', 0.14, '#ffb13d', 0.34, 2, 3, glow);
-    const door = part('tor-door', 0.14, (v) => v.c(4, 0, 1, 1, '#1b120c'), mat);
-    door.userData.face = 'mouth';
-    body.add(at(gaze, 0, 1.25, 0.72), at(door, 0, 0.3, 0.72));
-    const crown = group(
+    const gaze = eyes('tor', 0.14, '#ffb13d', 0.34, 2, 2, glow);
+    body.add(at(gaze, 0, 1.75, 0.68));
+    const top = part(
+      'tor-top',
+      0.14,
+      (v) => {
+        v.c(12, 0, 2, 12, pale);
+        v.pair(3, 2, 4, 3, 3, 2, pale).pair(4, 2, -6, 2, 2, 3, pale).pair(4, 2, -1, 2, 4, 3, pale);
+      },
+      mat,
+    );
+    // A coroa arrancada do topo, pendurada no ar.
+    const crown = part(
+      'tor-crown',
+      0.14,
+      (v) => {
+        v.c(9, 0, 2, 9, '#e0b23c').pair(3, 2, 3, 2, 3, 2, '#e0b23c');
+        v.pair(3, 2, -5, 2, 3, 2, '#e0b23c').c(2, 2, 2, 2, '#e0b23c', 0, 4);
+      },
+      mat,
+    );
+    const fire = (key) =>
+      part(key, 0.12, (v) => v.c(4, 0, 3, 4, '#ff5a1f').c(2, 3, 3, 2, '#ffd23f'), glow);
+    const flames = [fire('tor-fa'), fire('tor-fb'), fire('tor-fc')];
+    const spots = [
+      [0, 3.55, 0],
+      [-0.75, 2.14, 0.55],
+      [0.8, 1.35, 0.55],
+    ];
+    flames.forEach((f, i) => at(f, ...spots[i]));
+    // Duas pessoinhas caindo de cabeça para baixo, como na carta.
+    const falling = orbit(2, (i) =>
       part(
-        'tor-crown',
-        0.14,
+        `tor-faller`,
+        0.09,
         (v) => {
-          v.c(14, 0, 2, 14, '#857c90').pair(4, 2, 3, 3, 3, 3, '#857c90');
-          v.pair(4, 2, -6, 3, 2, 3, '#857c90');
+          v.c(3, 0, 5, 2, i ? '#3a6ea5' : '#9c2b37').c(3, -3, 3, 3, '#e8c3a0');
+          v.pair(0, 5, 0, 1, 4, 2, '#3f3a4a').pair(2, 0, 0, 2, 1, 1, '#e8c3a0');
         },
         mat,
       ),
     );
-    const flame = group(
-      part('tor-flame', 0.14, (v) => v.c(6, 0, 3, 6, '#ff5a1f').c(2, 3, 3, 2, '#ffd23f'), glow),
+    const bricks = orbit(10, () => part('tor-brick', 0.12, (v) => v.c(3, 0, 2, 2, stone), mat));
+    const root = group(
+      crag,
+      at(body, 0, 0.8),
+      at(top, 0, 3.05),
+      at(crown, 0.9, 4.2),
+      ...flames,
+      falling,
+      bricks,
     );
-    const bricks = orbit(6, () => part('tor-brick', 0.12, (v) => v.c(3, 0, 2, 2, '#736a7e'), mat));
-    const root = group(base, at(body, 0, 0.75), at(crown, 0, 2.66), at(flame, 0, 3.02), bricks);
     root.tick = (dt, time, { angry }) => {
-      body.rotation.z = sin(time * 1.2) * (angry ? 0.07 : 0.025);
-      crown.rotation.z = sin(time * 1.2 + 0.6) * (angry ? 0.16 : 0.06);
-      crown.position.y = 2.66 + (angry ? 0.3 + sin(time * 16) * 0.1 : abs(sin(time * 2)) * 0.06);
-      flame.position.y = crown.position.y + 0.36;
-      flame.scale.set(1, (angry ? 1.8 : 1) + sin(time * 13) * 0.18, 1);
-      door.scale.y = angry ? 2.4 : 1;
-      bricks.spin(time, angry ? 3.5 : 0.8, angry ? 2.2 : 1.7, 1.5, 0.6);
+      body.rotation.z = sin(time * 1.2) * (angry ? 0.05 : 0.015);
+      crown.position.y = 4.2 + sin(time * 2) * 0.15 + (angry ? 0.4 : 0);
+      crown.rotation.z = 0.45 + sin(time * 1.3) * 0.12;
+      crown.rotation.y = time * (angry ? 3 : 0.5);
+      flames.forEach((f, i) =>
+        f.scale.set(1, (angry ? 1.7 : 1) + sin(time * 13 + i * 2) * 0.22, 1),
+      );
+      falling.spin(time, 1.1, 1.9, 2.2, 0.9);
+      falling.children.forEach((c, i) => (c.rotation.z = sin(time * 3 + i) * 0.6));
+      bricks.spin(time, angry ? 3.5 : 0.8, angry ? 2.3 : 1.6, 0.9, 0.6);
       gaze.look(time, angry, 3.1);
     };
     return root;

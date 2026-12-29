@@ -1,6 +1,16 @@
 // O que mudou em cada versão, da mais nova para a mais antiga.
 export const NEWS = [
   {
+    version: '1.16',
+    title: 'O trono, a lanterna e a queda',
+    items: [
+      'O Imperador ergue muralhas e faz marchar as lanças',
+      'O Eremita apaga a luz e procura você com a lanterna',
+      'A Torre desaba andar por andar',
+      'O Mundo Invertido tem o dobro de vida',
+    ],
+  },
+  {
     version: '1.15',
     title: 'As duas metades do Mundo',
     items: [

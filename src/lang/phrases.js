@@ -171,6 +171,31 @@ export default [
     'From map 4 on, much bigger hordes every wave',
     'Desde el mapa 4, hordas mucho mayores en cada oleada',
   ],
+  [
+    'O trono, a lanterna e a queda',
+    'The throne, the lantern and the fall',
+    'El trono, la linterna y la caída',
+  ],
+  [
+    'O Imperador ergue muralhas e faz marchar as lanças',
+    'The Emperor raises walls and marches his spears',
+    'El Emperador levanta murallas y hace marchar sus lanzas',
+  ],
+  [
+    'O Eremita apaga a luz e procura você com a lanterna',
+    'The Hermit puts out the light and hunts you with his lantern',
+    'El Ermitaño apaga la luz y te busca con la linterna',
+  ],
+  [
+    'A Torre desaba andar por andar',
+    'The Tower collapses floor by floor',
+    'La Torre se derrumba piso por piso',
+  ],
+  [
+    'O Mundo Invertido tem o dobro de vida',
+    'The Reversed World has twice the health',
+    'El Mundo Invertido tiene el doble de vida',
+  ],
   ['As duas metades do Mundo', 'The two halves of the World', 'Las dos mitades del Mundo'],
   [
     'No último mapa, a Guirlanda e a Dançarina se fundem no Mundo Invertido',

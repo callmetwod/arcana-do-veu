@@ -5,8 +5,9 @@ import * as THREE from 'three';
 const TURN = Math.PI * 2;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-export function createFinals({ scene, geos, material, player, hurt, boss, ring, quake }) {
+export function createFinals({ scene, geos, material, player, hurt, boss, ring, quake, dark }) {
   let list = [];
+  let night = 0;
   const flat = (color, opacity) =>
     new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
   const bar = new THREE.BoxGeometry(1, 0.06, 1).translate(0, 0, 0.5);
@@ -20,6 +21,7 @@ export function createFinals({ scene, geos, material, player, hurt, boss, ring, 
     m.scale.setScalar(scale);
     return m;
   };
+  const disc = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
   const push = (act) => {
     list.push(act);
     return act;
@@ -211,17 +213,245 @@ export function createFinals({ scene, geos, material, player, hurt, boss, ring, 
     },
   };
 
+  Object.assign(make, {
+    // Quatro muralhas sobem e apertam: quem está dentro fica dentro.
+    walls({ x, z, from = 6.5, to = 3.2, warn = 1, time = 4.6, dmg = 12 }) {
+      const owner = boss();
+      const n = 11;
+      const meshes = Array.from({ length: n * 4 }, () => cube('stone', 1));
+      let age = 0;
+      return {
+        meshes,
+        update(dt) {
+          age += dt;
+          const live = age > warn;
+          const h = from + (to - from) * Math.min(1, Math.max(0, age - warn) / (time * 0.7));
+          meshes.forEach((m, i) => {
+            const side = Math.floor(i / n);
+            const along = (((i % n) + 0.5) / n) * 2 * h - h;
+            const wx = side < 2 ? along : side === 2 ? -h : h;
+            const wz = side < 2 ? (side ? h : -h) : along;
+            m.scale.set((2 * h) / n / 0.7, live ? 2.3 : 0.25, (2 * h) / n / 0.7);
+            m.position.set(x + wx, 0, z + wz);
+            m.rotation.y = side < 2 ? 0 : Math.PI / 2;
+          });
+          if (live) {
+            const p = player();
+            const edge = h - 0.55;
+            if (Math.abs(p.x - x) > edge || Math.abs(p.z - z) > edge) {
+              p.x = Math.max(x - edge, Math.min(x + edge, p.x));
+              p.z = Math.max(z - edge, Math.min(z + edge, p.z));
+              hurt(dmg);
+            }
+          }
+          return age < warn + time && owner.hp > 0;
+        },
+      };
+    },
+    // Uma fileira de lanças marcha pela arena; só há uma brecha.
+    march({ x, z, angle, warn = 1.1, speed = 4.6, span = 16, dmg = 18, color = '#d9a83c' }) {
+      const owner = boss();
+      const dx = Math.sin(angle),
+        dz = Math.cos(angle);
+      const n = 17;
+      const gap = (Math.random() - 0.5) * 6;
+      const meshes = Array.from({ length: n }, () => cube('spear', 1.15));
+      const line = add(new THREE.Mesh(bar, flat(color, 0.3)));
+      let age = 0;
+      return {
+        meshes: [...meshes, line],
+        update(dt) {
+          age += dt;
+          const s = Math.max(0, age - warn) * speed - span / 2;
+          const cx = x + dx * s,
+            cz = z + dz * s;
+          meshes.forEach((m, i) => {
+            const off = (i - (n - 1) / 2) * 0.85;
+            m.visible = Math.abs(off - gap) > 1.25;
+            m.position.set(
+              cx + dz * off,
+              age > warn ? Math.abs(Math.sin(age * 9 + i)) * 0.12 : -0.4,
+              cz - dx * off,
+            );
+            m.rotation.y = angle;
+          });
+          line.visible = age <= warn;
+          line.position.set(cx + dz * 7, 0.1, cz - dx * 7);
+          line.rotation.y = angle - Math.PI / 2;
+          line.scale.set(0.5, 1, 14);
+          const p = player();
+          const ahead = (p.x - cx) * dx + (p.z - cz) * dz;
+          const off = (p.x - cx) * dz - (p.z - cz) * dx;
+          if (age > warn && Math.abs(ahead) < 0.5 && Math.abs(off) < 7 && Math.abs(off - gap) > 1.1)
+            hurt(dmg);
+          return s < span / 2 && owner.hp > 0;
+        },
+      };
+    },
+    // Tudo escurece e o cone da lanterna procura você.
+    lantern({ length = 10, half = 0.42, warn = 1, time = 4.2, speed = 1.15, dmg = 15 }) {
+      const owner = boss();
+      const cone = add(
+        new THREE.Mesh(
+          new THREE.CircleGeometry(1, 24, -Math.PI / 2 - half, half * 2).rotateX(-Math.PI / 2),
+          flat('#ffe9a0', 0.2),
+        ),
+      );
+      let age = 0;
+      let at = null;
+      const act = {
+        meshes: [cone],
+        dark: 0,
+        update(dt) {
+          age += dt;
+          const q = owner.m.position;
+          const p = player();
+          const want = Math.atan2(p.x - q.x, p.z - q.z);
+          if (at === null) at = want + 2;
+          const live = age > warn;
+          if (live) at += Math.max(-speed * dt, Math.min(speed * dt, wrap(want - at)));
+          act.dark = 0.88 * Math.min(1, age / 0.6, (warn + time - age) / 0.5);
+          cone.position.set(q.x, 0.22, q.z);
+          cone.rotation.y = at;
+          cone.scale.setScalar(length);
+          cone.material.opacity = live ? 0.55 + Math.sin(age * 20) * 0.08 : 0.22;
+          const d = Math.hypot(p.x - q.x, p.z - q.z);
+          if (live && d < length && Math.abs(wrap(want - at)) < half) hurt(dmg);
+          return age < warn + time && owner.hp > 0;
+        },
+      };
+      return act;
+    },
+    // No breu, só quem está numa luz acesa escapa.
+    refuge({ x, z, lights = 3, r = 1.5, warn = 2.4, dmg = 24 }) {
+      const owner = boss();
+      const turn = Math.random() * TURN;
+      const spots = Array.from({ length: lights }, (_, i) => {
+        const a = turn + (i / lights) * TURN;
+        const m = add(new THREE.Mesh(disc, flat('#ffe9a0', 0.6)));
+        m.position.set(x + Math.sin(a) * 3.4, 0.2, z + Math.cos(a) * 3.4);
+        return m;
+      });
+      let age = 0;
+      let struck = false;
+      const act = {
+        meshes: spots,
+        dark: 0,
+        update(dt) {
+          age += dt;
+          act.dark = 0.9 * Math.min(1, age / 0.5, Math.max(0, warn + 0.6 - age) / 0.4);
+          const k = Math.min(1, age / warn);
+          spots.forEach((m) => m.scale.setScalar(r * (1.25 - k * 0.25)));
+          if (!struck && age >= warn) {
+            struck = true;
+            const p = player();
+            const safe = spots.some((m) => Math.hypot(p.x - m.position.x, p.z - m.position.z) < r);
+            for (let i = 0; i < 14; i++)
+              quake('eremita', x + (Math.random() - 0.5) * 12, z + (Math.random() - 0.5) * 12, 0.8);
+            if (!safe) hurt(dmg);
+          }
+          return age < warn + 0.6 && owner.hp > 0;
+        },
+      };
+      return act;
+    },
+    // Um andar inteiro da torre tomba na sua direção; o entulho fica.
+    slab({ angle, length = 9, warn = 1.2, stay = 2.4, dmg = 26 }) {
+      const owner = boss();
+      const q = { x: owner.m.position.x, z: owner.m.position.z };
+      const lane = add(new THREE.Mesh(bar, flat('#ff7a3d', 0.3)));
+      lane.position.set(q.x, 0.1, q.z);
+      lane.rotation.y = angle;
+      lane.scale.set(2, 1, length);
+      const floors = Math.round(length / 1.1);
+      const meshes = Array.from({ length: floors }, () => cube('floorblock', 1));
+      let age = 0;
+      let hit = false;
+      return {
+        meshes: [lane, ...meshes],
+        update(dt) {
+          age += dt;
+          // De pé até quase o fim do aviso, depois tomba de uma vez.
+          const k = Math.min(1, Math.max(0, age - warn * 0.55) / (warn * 0.45));
+          const tilt = k * k * (Math.PI / 2);
+          meshes.forEach((m, i) => {
+            const d = 0.7 + i * 1.1;
+            m.position.set(
+              q.x + Math.sin(angle) * Math.sin(tilt) * d,
+              Math.cos(tilt) * d * (age < warn ? 1 : 0.2),
+              q.z + Math.cos(angle) * Math.sin(tilt) * d,
+            );
+            m.rotation.set(0, angle, 0);
+            m.rotateX(tilt);
+          });
+          lane.material.opacity = age < warn ? 0.28 + Math.sin(age * 18) * 0.12 : 0.12;
+          const p = player();
+          const ahead = (p.x - q.x) * Math.sin(angle) + (p.z - q.z) * Math.cos(angle);
+          const off = (p.x - q.x) * Math.cos(angle) - (p.z - q.z) * Math.sin(angle);
+          const under = ahead > 0.5 && ahead < length && Math.abs(off) < 1.1;
+          if (!hit && age >= warn) {
+            hit = true;
+            for (let d = 1.5; d < length; d += 2)
+              quake('torre', q.x + Math.sin(angle) * d, q.z + Math.cos(angle) * d, 1.4);
+            if (under) hurt(dmg);
+          } else if (hit && under) hurt(8);
+          return age < warn + stay && owner.hp > 0;
+        },
+      };
+    },
+    // O tremor da queda se abre em roda: passe pela brecha.
+    wave({ warn = 0.7, speed = 4.2, max = 11, dmg = 18, gaps = 2 }) {
+      const owner = boss();
+      const q = { x: owner.m.position.x, z: owner.m.position.z };
+      const n = 44;
+      const meshes = Array.from({ length: n }, () => cube('rubble', 1));
+      const turn = Math.random() * TURN;
+      const open = (a) =>
+        Array.from({ length: gaps }, (_, i) => turn + (i / gaps) * TURN).some(
+          (g) => Math.abs(wrap(a - g)) < 0.42,
+        );
+      let age = 0;
+      return {
+        meshes,
+        update(dt) {
+          age += dt;
+          const r = 1.6 + Math.max(0, age - warn) * speed;
+          meshes.forEach((m, i) => {
+            const a = (i / n) * TURN;
+            m.visible = !open(a) && (age > warn || Math.sin(age * 30) > 0);
+            m.position.set(q.x + Math.sin(a) * r, age > warn ? 0.1 : -0.3, q.z + Math.cos(a) * r);
+            m.rotation.y = a + i;
+          });
+          const p = player();
+          const d = Math.hypot(p.x - q.x, p.z - q.z);
+          if (age > warn && Math.abs(d - r) < 0.4 && !open(Math.atan2(p.x - q.x, p.z - q.z)))
+            hurt(dmg);
+          return r < max && owner.hp > 0;
+        },
+      };
+    },
+  });
+
+  const shade = () => {
+    const want = list.reduce((k, act) => Math.max(k, act.dark || 0), 0);
+    if (want !== night) dark((night = want));
+  };
+
   return {
     cast(kind, opts) {
+      // Sem chefe em campo (ele caiu no mesmo instante), não há golpe.
+      if (!boss()) return null;
       if (opts.x !== undefined) ring(opts.color || '#e0b23c', opts.x, opts.z, 0.4, 3, 0.6);
       return push(make[kind](opts));
     },
     update(dt) {
       list = list.filter((act) => act.update(dt) || (drop(act), false));
+      shade();
     },
     clear() {
       list.forEach(drop);
       list = [];
+      shade();
     },
   };
 }

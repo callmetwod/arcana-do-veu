@@ -478,8 +478,8 @@ test('com o servidor configurado, a pontuação vai para o ranking geral', async
     if (request.method() === 'POST')
       (isHit ? hits : isRun ? runs : sent).push(request.postDataJSON());
     const scores = [
-      { name: 'Duda', board: 6, won: true, time: 390, kills: 300, v: '1.15' },
-      { name: 'Ivo', board: 1, won: true, time: 290, kills: 300, v: '1.14' },
+      { name: 'Duda', board: 6, won: true, time: 390, kills: 300, v: '1.16' },
+      { name: 'Ivo', board: 1, won: true, time: 290, kills: 300, v: '1.15' },
     ];
     return route.fulfill({ headers, json: { scores, place: 2 } });
   });

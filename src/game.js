@@ -204,6 +204,7 @@ const finals = createFinals({
   boss: () => G.boss,
   ring,
   quake: (...args) => quake(...args),
+  dark: setDark,
 });
 const think = createFoes({
   cast: (...args) => finals.cast(...args),

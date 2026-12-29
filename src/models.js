@@ -1000,6 +1000,22 @@ export const MODEL = {
   },
   // As peças que os golpes dos chefes largam na arena.
   finals: {
+    stone: () =>
+      Vox().c(5, 0, 5, 5, '#7d7688').c(5, 5, 1, 5, '#948da0').c(2, 6, 1, 2, '#d9a83c').geo(0.14),
+    spear: () =>
+      Vox()
+        .c(3, 0, 5, 3, '#8a2f3a')
+        .c(3, 5, 2, 3, '#c9c3d4')
+        .box(2, 0, 0, 1, 11, 1, '#8a6a4a')
+        .box(2, 11, 0, 1, 3, 1, '#e0b23c')
+        .geo(0.11),
+    floorblock: () =>
+      Vox()
+        .c(11, -4, 8, 11, '#736a7e')
+        .c(13, -4, 2, 13, '#857c90')
+        .c(3, -1, 3, 1, '#ff7a3d', 0, 6)
+        .geo(0.13),
+    rubble: () => Vox().c(4, 0, 3, 4, '#736a7e').c(2, 3, 2, 2, '#857c90').geo(0.13),
     leaf: () =>
       Vox().c(5, 0, 3, 5, '#3f7a4a').c(3, 3, 1, 3, '#6aa85a').c(1, 4, 1, 1, '#ffd23f').geo(0.14),
     lion: () => {
