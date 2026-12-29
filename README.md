@@ -11,18 +11,19 @@ atacam sozinhas, e a sua build nasce das escolhas que faz.
 
 ## O que tem no jogo
 
-- 5 cartomantes (4 para desbloquear) e 5 orixás (3 para desbloquear), escolhidos ou sorteados
-- 5 ataques automáticos, um por personagem
-- Os 22 arcanos maiores do tarô, ilustrados, com 16 combos (até 9 por partida)
-- Tutorial que pausa para explicar e Grimório com tudo o que combina
-- 3 mapas de 3 fases, com 9 chefes inspirados em maldições e arcanos invertidos; cada mapa abre ao vencer o anterior, e o modo infinito depois dos três
-- Ranking por mapa e no modo infinito, com [servidor opcional](server/README.md) para o ranking geral
+Versão atual: **1.18**.
+
+- 6 cartomantes, cada uma com seu ataque, e 5 orixás como proteção
+- Os 22 arcanos maiores do tarô e os quatro Ases, ilustrados, com 24 combos
 - Cada arcano segue o significado no tarô (o Enforcado congela, a Lua confunde)
-- Modo leve automático para celulares modestos, também nos Ajustes
-- Trilha sonora para menu, partida e chefes
-- 5 ervas que viram banhos, com 4 misturas especiais
-- 5 cristais, 2 chefes, melhorias permanentes e 5 níveis de dificuldade
-- Progresso salvo no navegador, com código para levar a outro aparelho
+- 7 mapas com 21 chefes inspirados em maldições e arcanos, mais o modo infinito
+- 5 ervas que viram banhos, com 4 misturas especiais, e 5 cristais
+- Desafio do dia com ranking próprio e 23 metas com prêmio em moedas
+- Mascotes, skins das personagens e melhorias no Altar
+- Ranking por mapa e no modo infinito, com [servidor opcional](server/README.md) para o ranking geral
+- Português, inglês e espanhol
+- Telas próprias para celular e computador, modo leve para aparelhos modestos e modo aracnofobia
+- Tutorial, Grimório, trilha sonora e progresso salvo no navegador, com código para outro aparelho
 
 ## Como jogar
 

@@ -1,5 +1,6 @@
 # Roadmap
 
+- [x] 1.18: telas diagramadas para computador e ajuste no ranking
 - [x] 1.18: chefes novos no mapa 6 (areia e rastro, chão que entorta, sombra e olho)
 - [x] 1.17: chefes novos no mapa 5 (espelhos, fio vermelho, enchente)
 - [x] 1.16: chefes novos no mapa 4 (muralhas, lanterna, queda da Torre) e Mundo com o dobro de vida
@@ -52,7 +53,7 @@ celular fraco.
 - [x] Fase 5, Salão dos Espelhos (1.11)
 - [x] Fase 6, Deserto do Meio-Dia (1.12)
 - [x] Chefão final, O Mundo Invertido (1.13)
-- [ ] Skins para as personagens
+- [x] Skins para as personagens
 
 ## Depois da fase 6
 
