@@ -182,11 +182,6 @@ export default [
     'El Mundo Invertido te atrapa en la guirnalda y suelta las cuatro fieras',
   ],
   [
-    'Na chegada do último chefe, o jogo conta a carta dele',
-    'When the last boss arrives, the game tells you about its card',
-    'Cuando llega el último jefe, el juego te cuenta su carta',
-  ],
-  [
     'A última carta da jornada. Em pé, é conclusão: um ciclo que se fecha e alguém que se sente inteiro.',
     'The last card of the journey. Upright, it means completion: a cycle closing and someone who feels whole.',
     'La última carta del viaje. Al derecho, es conclusión: un ciclo que se cierra y alguien que se siente pleno.',
@@ -218,6 +213,84 @@ export default [
   ['Enfrentar', 'Face it', 'Enfrentar'],
   ['Não explicar mais as cartas', 'Stop explaining the cards', 'No explicar más las cartas'],
   ['Explicar as cartas dos chefes', 'Explain the boss cards', 'Explicar las cartas de los jefes'],
+  [
+    'Na chegada de cada chefe de carta, o jogo conta o que ela representa',
+    'When each card boss arrives, the game tells you what the card stands for',
+    'Cuando llega cada jefe de carta, el juego te cuenta qué representa',
+  ],
+  [
+    'Carta invertida: o sentido vira.',
+    'Reversed card: the meaning turns around.',
+    'Carta invertida: el sentido se voltea.',
+  ],
+  ['As cartas dos chefes', 'The boss cards', 'Las cartas de los jefes'],
+  [
+    'Quando um chefe chegar, quer que o jogo conte qual é a carta dele e o que ela representa?',
+    'When a boss arrives, do you want the game to tell you its card and what it stands for?',
+    'Cuando llegue un jefe, ¿quieres que el juego te cuente su carta y lo que representa?',
+  ],
+  ['Quero saber', 'Tell me', 'Quiero saber'],
+  ['Agora não', 'Not now', 'Ahora no'],
+  [
+    'Em pé, a Lua é intuição, sonho e o que ainda não se vê. Invertida, vira confusão e medo vindo à tona.',
+    'Upright, the Moon is intuition, dreams and what is not yet seen. Reversed, it turns into confusion and fear rising to the surface.',
+    'Al derecho, la Luna es intuición, sueño y lo que aún no se ve. Invertida, se vuelve confusión y miedo que sale a flote.',
+  ],
+  [
+    'Em pé, o Diabo é o que prende: vício e tentação. Invertido, é a hora de se soltar, e as correntes lutam para não largar você.',
+    'Upright, the Devil is what binds: addiction and temptation. Reversed, it is time to break free, and the chains fight not to let you go.',
+    'Al derecho, el Diablo es lo que ata: vicio y tentación. Invertido, es hora de soltarse, y las cadenas luchan para no dejarte ir.',
+  ],
+  [
+    'Em pé, a Roda é a sorte que gira e os ciclos da vida. Invertida, vira azar e resistência a mudar.',
+    'Upright, the Wheel is turning luck and the cycles of life. Reversed, it becomes bad luck and resistance to change.',
+    'Al derecho, la Rueda es la suerte que gira y los ciclos de la vida. Invertida, se vuelve mala suerte y resistencia al cambio.',
+  ],
+  [
+    'A Torre é a queda repentina, que derruba o que estava mal construído. Aqui ela aparece em pé, desabando sobre você.',
+    'The Tower is the sudden fall that brings down what was badly built. Here it stands upright, collapsing on you.',
+    'La Torre es la caída repentina que derriba lo mal construido. Aquí aparece al derecho, derrumbándose sobre ti.',
+  ],
+  [
+    'Em pé, o Eremita se recolhe para achar a própria luz. Invertido, o recolhimento vira isolamento e solidão.',
+    'Upright, the Hermit withdraws to find his own light. Reversed, withdrawal turns into isolation and loneliness.',
+    'Al derecho, el Ermitaño se recoge para hallar su propia luz. Invertido, el recogimiento se vuelve aislamiento y soledad.',
+  ],
+  [
+    'Em pé, o Imperador é ordem e proteção. Invertido, vira tirania, rigidez e controle demais.',
+    'Upright, the Emperor is order and protection. Reversed, it becomes tyranny, rigidity and too much control.',
+    'Al derecho, el Emperador es orden y protección. Invertido, se vuelve tiranía, rigidez y demasiado control.',
+  ],
+  [
+    'Em pé, a Imperatriz é beleza, cuidado e fartura. Invertida, a beleza se fecha em si mesma e só quer se ver.',
+    'Upright, the Empress is beauty, care and abundance. Reversed, beauty closes in on itself and only wants to be seen.',
+    'Al derecho, la Emperatriz es belleza, cuidado y abundancia. Invertida, la belleza se encierra en sí misma y solo quiere verse.',
+  ],
+  [
+    'Em pé, os Enamorados são união e escolha de coração. Invertidos, vira desarmonia: o laço que aperta.',
+    'Upright, the Lovers are union and a choice of the heart. Reversed, it turns into discord: the knot that tightens.',
+    'Al derecho, los Enamorados son unión y elección del corazón. Invertidos, se vuelve desarmonía: el lazo que aprieta.',
+  ],
+  [
+    'Em pé, a Temperança é a medida certa. Invertida, é desequilíbrio e exagero: ele não sabe parar.',
+    'Upright, Temperance is the right measure. Reversed, it is imbalance and excess: it cannot stop.',
+    'Al derecho, la Templanza es la medida justa. Invertida, es desequilibrio y exceso: no sabe parar.',
+  ],
+  [
+    'Em pé, a Estrela é esperança e renovação. Invertida, é a fé perdida: a água que você vê não está lá.',
+    'Upright, the Star is hope and renewal. Reversed, it is lost faith: the water you see is not there.',
+    'Al derecho, la Estrella es esperanza y renovación. Invertida, es la fe perdida: el agua que ves no está allí.',
+  ],
+  [
+    'Em pé, a Justiça é verdade e equilíbrio. Invertida, é injustiça: os pratos pesam para um lado só.',
+    'Upright, Justice is truth and balance. Reversed, it is injustice: the pans weigh to one side only.',
+    'Al derecho, la Justicia es verdad y equilibrio. Invertida, es injusticia: los platos pesan hacia un solo lado.',
+  ],
+  [
+    'Em pé, o Sol é alegria e clareza. Invertido, a luz se apaga por dentro e o que sobra é o peso.',
+    'Upright, the Sun is joy and clarity. Reversed, the light goes out inside and what is left is the weight.',
+    'Al derecho, el Sol es alegría y claridad. Invertido, la luz se apaga por dentro y lo que queda es el peso.',
+  ],
   ['O deserto de verdade', 'The true desert', 'El desierto de verdad'],
   [
     'A Miragem abre areia movediça e some, deixando um rastro',

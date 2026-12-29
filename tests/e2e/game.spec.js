@@ -34,6 +34,7 @@ async function startRun(page, map) {
   await page.locator('[data-id=mare]').tap();
   await expect(page.locator('#screen')).toBeHidden();
   await page.getByRole('button', { name: 'Pular tutorial' }).tap();
+  await page.getByRole('button', { name: 'Quero saber' }).tap();
   // A pergunta sobre aranhas tem teste próprio; nos outros já está respondida.
   await page.evaluate(() => (window.arcana.save.calm = false));
 }
@@ -159,6 +160,7 @@ test('o tutorial avança conforme o jogador aprende', async ({ page }) => {
   });
   await expect(coach).toContainText('Seu ataque age sozinho');
   await page.getByRole('button', { name: 'Pular tutorial' }).tap();
+  await page.getByRole('button', { name: 'Quero saber' }).tap();
   await expect(coach).toBeHidden();
   expect(await page.evaluate(() => window.arcana.save.tutorial)).toBe(true);
 });

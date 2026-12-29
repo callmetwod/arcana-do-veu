@@ -803,7 +803,27 @@ function endTutorial() {
   save.tutorial = true;
   persist();
   showCoach();
-  toast('Agora é pra valer', 2000);
+  askLore();
+}
+// No fim do tutorial: quer conhecer a carta de cada chefe?
+function askLore() {
+  state = 'lore';
+  hideCtx();
+  screen(
+    `<div class="spacer"></div>
+    <h2>As cartas dos chefes</h2>
+    <p>Quando um chefe chegar, quer que o jogo conte qual é a carta dele e o que ela representa?</p>
+    <button class="main" data-lore="yes">Quero saber</button>
+    <button class="quiet" data-lore="no">Agora não</button>
+    <div class="spacer"></div>`,
+    'lore',
+  );
+  on('[data-lore]', (b) => {
+    save.loreOff = b.dataset.lore === 'no';
+    persist();
+    resume();
+    toast('Agora é pra valer', 2000);
+  });
 }
 function tutorialTick(dt) {
   // Aprendendo: a dificuldade não sobe e a vida não zera.
@@ -969,7 +989,7 @@ function showLore(type, index = 0) {
   screen(
     `<div class="spacer"></div>
     <div class="card${page.reversed ? ' reversed' : ''}"><img src="${cardArt(card)}" alt=""></div>
-    <h2>${page.title}</h2>${body}
+    <h2>${page.title}</h2>${page.reversed && pages.length === 1 ? '<small>Carta invertida: o sentido vira.</small>' : ''}${body}
     <button class="main" data-next>${last ? 'Enfrentar' : 'Próximo'}</button>
     <button class="quiet" data-off>Não explicar mais as cartas</button>
     <div class="spacer"></div>`,
