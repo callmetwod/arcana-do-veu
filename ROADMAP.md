@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] 1.15: Guirlanda e Dançarina no mapa 7, chefe antecipado com tudo no máximo, limite de ervas
+
 - [x] 1.14: espíritos próprios em cada mapa e hordas maiores do 4 em diante
 
 ## Feito

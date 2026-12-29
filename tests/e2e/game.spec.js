@@ -43,6 +43,23 @@ async function openSaveCode(page) {
   await page.getByRole('button', { name: 'Código de save' }).tap();
 }
 
+test('com tudo no máximo o chefe vem em 20 s e a erva cheia não nasce', async ({ page }) => {
+  await page.goto('/index.html?test');
+  await startRun(page, 1);
+  const due = await page.evaluate(async () => {
+    const A = window.arcana;
+    const { CARDS } = await import('/src/data.js');
+    const G = A.run;
+    G.slots = 9;
+    for (const id of Object.keys(CARDS).slice(0, 9)) G.cards[id] = CARDS[id].max;
+    G.inv = 1e9;
+    A.update(1 / 30);
+    return G.hurry - G.t;
+  });
+  expect(due).toBeGreaterThan(19);
+  expect(due).toBeLessThanOrEqual(20);
+});
+
 test('menu, partida, arrastar para andar e pausa', async ({ page }) => {
   await startRun(page);
   const before = await page.evaluate(() => window.arcana.player.position.x);
@@ -461,8 +478,8 @@ test('com o servidor configurado, a pontuação vai para o ranking geral', async
     if (request.method() === 'POST')
       (isHit ? hits : isRun ? runs : sent).push(request.postDataJSON());
     const scores = [
-      { name: 'Duda', board: 6, won: true, time: 390, kills: 300, v: '1.14' },
-      { name: 'Ivo', board: 1, won: true, time: 290, kills: 300, v: '1.13' },
+      { name: 'Duda', board: 6, won: true, time: 390, kills: 300, v: '1.15' },
+      { name: 'Ivo', board: 1, won: true, time: 290, kills: 300, v: '1.14' },
     ];
     return route.fulfill({ headers, json: { scores, place: 2 } });
   });

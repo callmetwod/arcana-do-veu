@@ -171,6 +171,31 @@ export default [
     'From map 4 on, much bigger hordes every wave',
     'Desde el mapa 4, hordas mucho mayores en cada oleada',
   ],
+  ['As duas metades do Mundo', 'The two halves of the World', 'Las dos mitades del Mundo'],
+  [
+    'No último mapa, a Guirlanda e a Dançarina se fundem no Mundo Invertido',
+    'On the last map, the Garland and the Dancer merge into the Reversed World',
+    'En el último mapa, la Guirnalda y la Bailarina se funden en el Mundo Invertido',
+  ],
+  [
+    'Com tudo no máximo, o próximo chefe vem em 20 s',
+    'With everything maxed, the next boss arrives in 20 s',
+    'Con todo al máximo, el próximo jefe llega en 20 s',
+  ],
+  [
+    'Com o bastante de uma erva, ela para de nascer',
+    'Once you hold enough of an herb, it stops sprouting',
+    'Con suficiente de una hierba, deja de brotar',
+  ],
+  ['A Guirlanda', 'The Garland', 'La Guirnalda'],
+  ['Guirlanda', 'Garland', 'Guirnalda'],
+  ['A Dançarina', 'The Dancer', 'La Bailarina'],
+  ['Dançarina', 'Dancer', 'Bailarina'],
+  [
+    'Tudo no máximo! O chefe vem em 20 s',
+    'Everything maxed! The boss arrives in 20 s',
+    '¡Todo al máximo! El jefe llega en 20 s',
+  ],
   ['Jornada completa ✓', 'Journey complete ✓', 'Viaje completo ✓'],
   [
     'Novo mapa aberto: O Fim da Jornada.',

@@ -978,21 +978,48 @@ export const MODEL = {
     return v.geo(0.14);
   },
   mundo() {
-    const v = Vox();
-    for (let i = 0; i < 36; i++) {
-      const a = (i / 36) * 6.283;
-      v.box(
-        Math.round(Math.cos(a) * 10),
-        12 + Math.round(Math.sin(a) * 11),
-        -1,
-        2,
-        2,
-        2,
-        '#3f7a4a',
-      );
-    }
-    v.c(6, 6, 8, 4, '#6a2f8a').c(6, 14, 5, 4, '#efe6d8').pair(1, 16, 2, 1, 1, 1, '#ff3d6e');
-    return v.geo(0.15);
+    const v = Vox().c(6, 0, 12, 5, '#6a2f8a').c(10, 4, 3, 7, '#e0b23c').c(8, 12, 6, 7, '#efe6d8');
+    v.pair(1, 14, 3, 2, 2, 1, '#ff3d6e').pair(6, 3, -1, 2, 14, 1, '#3f7a4a');
+    v.pair(3, 17, -1, 3, 2, 1, '#3f7a4a').pair(3, 1, -1, 3, 2, 1, '#3f7a4a');
+    return v.geo(0.14);
+  },
+  guirlanda() {
+    const v = Vox()
+      .c(8, 1, 6, 9, '#3f7a4a')
+      .c(6, 7, 2, 7, '#6aa85a')
+      .c(6, 0, 2, 7, '#e0b23c', 0, 2);
+    v.pair(3, 5, 3, 2, 2, 2, '#ffd23f').pair(4, 8, -2, 2, 4, 3, '#6aa85a');
+    v.c(2, 0, 1, 3, '#d9364f', 0, 6);
+    return v.geo(0.14);
+  },
+  dancarina() {
+    const v = Vox().pair(1, 0, -1, 2, 7, 2, '#efe6d8').c(6, 7, 8, 4, '#6a2f8a');
+    v.c(6, 15, 5, 5, '#efe6d8').c(8, 19, 2, 6, '#e0b23c').pair(1, 17, 2, 1, 1, 1, '#1a1030');
+    v.pair(3, 13, -1, 4, 2, 2, '#efe6d8').pair(7, 9, 0, 1, 12, 1, '#ffd23f');
+    return v.geo(0.13);
+  },
+  // As peças que os golpes dos chefes largam na arena.
+  finals: {
+    leaf: () =>
+      Vox().c(5, 0, 3, 5, '#3f7a4a').c(3, 3, 1, 3, '#6aa85a').c(1, 4, 1, 1, '#ffd23f').geo(0.14),
+    lion: () => {
+      const v = Vox()
+        .c(6, 3, 6, 9, '#d9a83c')
+        .c(10, 5, 8, 3, '#a8501f', 0, 4)
+        .c(6, 6, 6, 3, '#e8c060', 0, 6);
+      v.pair(1, 9, 7, 1, 2, 1, '#1a0b10')
+        .pair(1, 0, -4, 2, 3, 2, '#b8822c')
+        .pair(1, 0, 2, 2, 3, 2, '#b8822c');
+      return v.geo(0.13);
+    },
+    bull: () => {
+      const v = Vox().c(8, 3, 6, 10, '#6a3a2a').c(6, 5, 6, 4, '#8a4a34', 0, 6);
+      v.pair(3, 10, 5, 3, 1, 1, '#f4ecd8')
+        .pair(5, 10, 5, 1, 3, 1, '#f4ecd8')
+        .pair(1, 8, 8, 1, 1, 1, '#ff3d6e');
+      v.pair(2, 0, -4, 2, 3, 2, '#3a1c16').pair(2, 0, 3, 2, 3, 2, '#3a1c16');
+      return v.geo(0.13);
+    },
   },
   candle() {
     return Vox()

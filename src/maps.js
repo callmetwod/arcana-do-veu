@@ -298,7 +298,7 @@ export const MAPS = [
   {
     // O fim da jornada: a Lua e o Diabo voltam, e depois vem o Mundo.
     name: 'O Fim da Jornada',
-    bosses: ['lua', 'diabo', 'mundo'],
+    bosses: ['guirlanda', 'dancarina', 'mundo'],
     horde: { crowd: 2.8, swarm: 2.3, hp: 0.42, pace: 1.4, bite: 0.38 },
     base: 'carta',
     heavy: 'valete',

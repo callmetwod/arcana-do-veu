@@ -1,6 +1,15 @@
 // O que mudou em cada versão, da mais nova para a mais antiga.
 export const NEWS = [
   {
+    version: '1.15',
+    title: 'As duas metades do Mundo',
+    items: [
+      'No último mapa, a Guirlanda e a Dançarina se fundem no Mundo Invertido',
+      'Com tudo no máximo, o próximo chefe vem em 20 s',
+      'Com o bastante de uma erva, ela para de nascer',
+    ],
+  },
+  {
     version: '1.14',
     title: 'Espíritos de cada lugar',
     items: [

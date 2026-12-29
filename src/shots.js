@@ -134,6 +134,19 @@ export const SHOTS = {
     draw: (v) => v.c(3, -1, 3, 3, '#14060e').c(5, 0, 1, 1, '#ff7a1f').c(1, -2, 5, 1, '#ffb13d'),
     turn: (m, t, dt) => (m.rotation.z += dt * 8),
   },
+  // Folhas de louro arremessadas.
+  guirlanda: {
+    draw: (v) => v.c(3, -1, 3, 1, '#6aa85a').c(1, 0, 1, 5, '#ffd23f'),
+    turn: (m, t, dt) => (m.rotation.y += dt * 11),
+  },
+  // A águia que mergulha.
+  eagle: {
+    draw: (v) => {
+      v.c(3, -1, 3, 4, '#8a5a34').c(3, 1, 2, 2, '#f4ecd8', 0, 3).c(1, 1, 1, 1, '#ffd23f', 0, 5);
+      v.pair(2, 0, -1, 4, 1, 3, '#6a3a1a').pair(5, 1, -1, 2, 1, 2, '#8a5a34');
+    },
+    turn: () => {},
+  },
   mundo: {
     draw: (v) => v.c(3, -1, 3, 3, '#e0b23c').c(5, 0, 1, 1, '#3f7a4a').c(1, -2, 5, 1, '#3f7a4a'),
     turn: (m, t, dt) => (m.rotation.y += dt * 9),

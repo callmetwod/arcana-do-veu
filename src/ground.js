@@ -18,6 +18,8 @@ export const GROUNDS = {
   balanca: { shape: 'rays', line: '#d9a83c', chip: '#ffe45c' },
   solNegro: { shape: 'craters', line: '#ff7a1f', chip: '#14060e' },
   mundo: { shape: 'wheel', line: '#e0b23c', chip: '#3f7a4a' },
+  guirlanda: { shape: 'roots', line: '#2f5a32', chip: '#6aa85a' },
+  dancarina: { shape: 'rays', line: '#c04bd9', chip: '#f0b0ff' },
   imperador: { shape: 'rays', line: '#2c2734', chip: '#d9b98a' },
   eremita: { shape: 'rays', line: '#ffe9a0', chip: '#3c3f5c' },
   torre: { shape: 'craters', line: '#ff7a3d', chip: '#857c90' },

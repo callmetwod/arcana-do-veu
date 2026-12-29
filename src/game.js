@@ -56,6 +56,7 @@ import { $, pickOne, rand } from './utils.js';
 import { beginMarks, endMarks, mark } from './overlay.js';
 import { createArsenal } from './weapons.js';
 import { deal } from './deal.js';
+import { createFinals } from './finals.js';
 import { INFINITE, addScore, boardOf, boardOfMap, champions, cleanName } from './ranking.js';
 import {
   ALTAR_EVERY,
@@ -194,7 +195,18 @@ function travel() {
   veil.classList.add('crossing');
   return biome.name;
 }
+const finals = createFinals({
+  scene,
+  geos: (key) => geo('fin-' + key, MODEL.finals[key]),
+  material: vmat,
+  player: () => player.position,
+  hurt: (amt) => hurt(amt),
+  boss: () => G.boss,
+  ring,
+  quake: (...args) => quake(...args),
+});
 const think = createFoes({
+  cast: (...args) => finals.cast(...args),
   shot: (...args) => enemyShot(...args),
   // Invocações respeitam o limite da luta, para sobrar espaço até o chefe.
   summon: (type, pos) => enemies.length < crowdCap() + BOSS_CALLS && spawn(type, pos),
@@ -612,6 +624,7 @@ function startRun(daily = null) {
     purify: false,
     bossAge: 0,
     bossN: 0,
+    hurry: 0,
     area: inf ? 0 : (map - 1) * 3,
     booms: [],
     hazards: [],
@@ -707,7 +720,7 @@ function hud() {
   setText('vida', `Vida ${Math.ceil(Math.max(0, G.hp))}${shield ? ` · escudo ${shield}` : ''}`);
   const boss =
     G.bossN < BOSS_TIMES.length
-      ? [TYPES[bossFor(G.map, G.bossN, G.inf)].short, BOSS_TIMES[G.bossN]]
+      ? [TYPES[bossFor(G.map, G.bossN, G.inf)].short, G.hurry || BOSS_TIMES[G.bossN]]
       : null;
   setText(
     'next',
@@ -937,6 +950,7 @@ function playIntro(dt) {
   G.inv = Math.max(G.inv, 1);
   e.cool = Math.max(e.cool, 1.2);
 }
+const HURRY = 20;
 // Longe o bastante para a horda entrar andando na tela.
 const FAR = 11;
 // Uma roda de espíritos se fecha em volta, puxada por um ancestral.
@@ -1185,6 +1199,7 @@ function addPool(h) {
   G.pools.push({ ...h, m, t: h.linger });
 }
 function clearTraps() {
+  finals.clear();
   for (const h of G?.hazards || []) if (h.m) scene.remove(h.m);
   for (const q of G?.pools || []) {
     scene.remove(q.m);
@@ -1277,6 +1292,7 @@ const herbHalo = (id) =>
     opacity: 0.85,
     depthWrite: false,
   }));
+const HERB_ENOUGH = 10;
 function dropItem(kind, x, z, v) {
   x = Math.max(-ARENA, Math.min(ARENA, x));
   z = Math.max(-ARENA, Math.min(ARENA, z));
@@ -1293,7 +1309,10 @@ function dropItem(kind, x, z, v) {
     }
     m = M(geo('orb', MODEL.orb), glowMat);
   } else if (kind === 'herb') {
-    id = v || pickOne(Object.keys(HERBS));
+    // Com o bastante de uma erva na bolsa, ela para de brotar.
+    const short = Object.keys(HERBS).filter((k) => G.herbs[k] < HERB_ENOUGH);
+    if (!v && !short.length) return;
+    id = v || pickOne(short);
     m = M(geo('herb-' + id, () => MODEL.herb(id)));
   } else {
     id = pickOne(Object.keys(CRYSTALS));
@@ -1614,11 +1633,26 @@ function update(dt) {
     siege();
   }
   // Os três chefes têm hora marcada; no infinito, depois deles vem um a cada 90 s.
-  const due = G.bossN < BOSS_TIMES.length ? BOSS_TIMES[G.bossN] : G.nextBoss;
+  let due = G.bossN < BOSS_TIMES.length ? BOSS_TIMES[G.bossN] : G.nextBoss;
+  // Sem mais nada para evoluir, o próximo chefe não faz esperar.
+  if (
+    !G.hurry &&
+    !G.boss &&
+    !G.purify &&
+    !G.arena &&
+    G.tut === null &&
+    due - G.t > HURRY &&
+    !rules.drawArcana(G.cards, () => 0, false, G.slots).length
+  ) {
+    G.hurry = G.t + HURRY;
+    toast(`Tudo no máximo! O chefe vem em ${HURRY} s`, 3000);
+  }
+  if (G.hurry) due = Math.min(G.hurry, due);
   if (due && G.t >= due && !G.boss && !G.purify && !G.arena) {
     // Antes da primeira Viúva, pergunta sobre aracnofobia; ela só chega depois da resposta.
     if (bossFor(G.map, G.bossN, G.inf) === 'widow' && save.calm === undefined) return askSpiders();
     G.nextBoss = 0;
+    G.hurry = 0;
     G.bossN++;
     spawn(bossFor(G.map, G.bossN - 1, G.inf));
   }
@@ -1716,6 +1750,7 @@ function update(dt) {
     }
   }
   updateHazards(dt);
+  finals.update(dt);
   G.slowT -= dt;
 
   // inimigos

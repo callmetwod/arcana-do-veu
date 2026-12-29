@@ -124,13 +124,28 @@ export const TYPES = {
     size: 1.15,
     tough: 1.25,
   },
+  guirlanda: {
+    boss: 'A Guirlanda',
+    short: 'Guirlanda',
+    sp: 1.9,
+    g: MODEL.guirlanda,
+    size: 1.2,
+    move: 'slither',
+  },
+  dancarina: {
+    boss: 'A Dançarina',
+    short: 'Dançarina',
+    sp: 1.3,
+    g: MODEL.dancarina,
+    size: 1.25,
+  },
   mundo: {
     boss: 'O Mundo Invertido',
     short: 'Mundo Invertido',
-    sp: 1.15,
+    sp: 0.9,
     g: MODEL.mundo,
-    size: 1.25,
-    tough: 2.1,
+    size: 1.6,
+    tough: 2.2,
   },
   imperador: {
     boss: 'O Imperador Invertido',
@@ -156,7 +171,7 @@ export const TYPES = {
   },
 };
 
-export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pull }) {
+export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pull, cast }) {
   const circle = (e, n, turn, speed, dmg) => {
     const q = e.m.position;
     for (let i = 0; i < n; i++) shot(q.x, q.z, (i / n) * 6.283 + turn, speed, dmg, e.type);
@@ -539,54 +554,78 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pu
       });
       return e.hp < e.max / 2 ? 1.8 : 2.6;
     },
-    // O Mundo joga os quatro naipes, um de cada vez; ferido, joga dois juntos.
+    // A Guirlanda serpenteia arrastando o corpo, e fecha anéis de louro em você.
+    guirlanda(e, aim) {
+      const p = player();
+      if (!e.tail) e.tail = cast('tail', {});
+      if (e.n % 3 === 0) charge(e, '#6aa85a', 0.7, 0.8);
+      else if (e.n % 3 === 1) {
+        cast('noose', { x: p.x, z: p.z, color: '#6aa85a' });
+        return e.hp < e.max / 2 ? 3.2 : 4.4;
+      } else fan(e, aim, 5, 4.4, 12);
+      return e.hp < e.max / 2 ? 1.8 : 2.6;
+    },
+    // A Dançarina gira as varinhas e marca o compasso no chão.
+    dancarina(e) {
+      const p = player();
+      const hurtful = e.hp < e.max / 2;
+      if (e.n % 3 === 1) {
+        cast('beams', { count: hurtful ? 4 : 2, speed: e.n % 2 ? 0.8 : -0.8, color: '#e07af0' });
+        return 5;
+      }
+      if (e.n % 3 === 2) {
+        cast('floor', { x: p.x, z: p.z, beats: hurtful ? 5 : 4 });
+        return 5.2;
+      }
+      charge(e, '#e07af0', 0.6, 0.6);
+      return 1.6;
+    },
+    // O Mundo junta as duas metades e soma as quatro feras dos cantos da carta.
     mundo(e, aim) {
       const q = e.m.position;
       const p = player();
-      const suits = [
-        // Paus: rodas de fogo que se abrem.
-        () =>
-          [2.8, 5.4, 8].forEach((radius, wave) => {
-            const n = Math.round(radius * 3);
-            for (let i = 0; i < n; i++)
-              hazard({
-                x: q.x + Math.sin((i / n) * 6.283 + wave) * radius,
-                z: q.z + Math.cos((i / n) * 6.283 + wave) * radius,
-                r: 0.8,
-                warn: 0.9 + wave * 0.45,
-                dmg: 19,
-                color: '#ff7a1f',
-              });
-          }),
-        // Copas: a água sobe em poças que seguram.
-        () => traps(6, 4.5, { r: 1.7, warn: 1.1, dmg: 10, slow: 2, linger: 6, color: '#4ab8ff' }),
-        // Espadas: cortes em cruz por onde você está.
+      const hurtful = e.hp < e.max / 2;
+      // Leão e touro atravessam a arena.
+      const stampede = (key, color, across) => {
+        for (let i = -1; i <= 1; i += hurtful ? 1 : 2) {
+          const side = Math.random() < 0.5 ? 1 : -1;
+          cast('beast', {
+            key,
+            color,
+            x: across ? p.x : p.x + i * 3.2,
+            z: across ? p.z + i * 3.2 : p.z,
+            angle: across ? side * 1.5708 : side > 0 ? 0 : 3.1416,
+            warn: 1.1 + (i + 1) * 0.3,
+          });
+        }
+      };
+      const moves = [
+        () => stampede('lion', '#ff7a1f', true),
+        () => cast('noose', { x: p.x, z: p.z, color: '#6aa85a', time: hurtful ? 2.8 : 3.4 }),
+        // A águia mergulha onde você está.
         () => {
-          const turn = rand(0, 1.57);
-          for (let arm = 0; arm < 4; arm++)
-            for (let i = 0; i < 6; i++)
-              hazard({
-                x: p.x + Math.sin(turn + arm * 1.571) * i * 1.15,
-                z: p.z + Math.cos(turn + arm * 1.571) * i * 1.15,
-                r: 0.7,
-                warn: 1 + i * 0.05,
-                dmg: 20,
-                spikes: '#c9d4ff',
-                color: '#e8f4ff',
-              });
-          fan(e, aim, 5, 4.6, 13);
+          for (let i = 0; i < 6; i++)
+            hazard({
+              x: p.x + (i ? rand(-3, 3) : 0),
+              z: p.z + (i ? rand(-3, 3) : 0),
+              r: 1.3,
+              warn: 0.8 + i * 0.28,
+              dmg: 20,
+              fall: 'eagle',
+              color: '#ffd23f',
+            });
         },
-        // Ouros: moedas do alto.
-        () => traps(10, 5, { r: 1.3, warn: 1.1, dmg: 20, fall: 'ouro', color: '#ffd23f' }),
+        () => stampede('bull', '#d9364f', false),
+        () => cast('beams', { count: hurtful ? 4 : 3, speed: 0.6, time: 3.2, color: '#ffe9a0' }),
+        () => cast('floor', { x: p.x, z: p.z, beats: 4, color: '#4ab8ff' }),
       ];
-      if (e.n % 5 === 0) {
-        charge(e, '#e0b23c', 0.8, 0.8);
-        around(q, 'escaravelho', 5, 3);
-        return 2.4;
-      }
-      suits[e.n % 4]();
-      if (e.hp < e.max / 2) suits[(e.n + 2) % 4]();
-      return 3.1;
+      e.act = ((e.act ?? -1) + 1) % moves.length;
+      moves[e.act]();
+      // Ferido, o Mundo vira: chama as feras enquanto faz o resto.
+      if (hurtful && e.act % 2) stampede(e.act === 1 ? 'bull' : 'lion', '#ff3d6e', e.act !== 1);
+      ring('#e0b23c', q.x, q.z, 0.5, 5, 0.5);
+      fan(e, aim, hurtful ? 7 : 3, 4.2, 12);
+      return hurtful ? 3.4 : 4.2;
     },
     // A Roda atropela: investidas longas, uma atrás da outra.
     roda(e) {
@@ -616,6 +655,12 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pu
       }
       e.leap = Math.max(0, (e.leap || 0) - dt);
       if (e.running) step(e, aim + e.heading, sp * (e.leap ? 2.6 : 2.1) * dt);
+    },
+    // Serpente: vai ondulando na sua direção, sem parar.
+    slither(e, dt, aim, d, sp) {
+      e.age = (e.age || 0) + dt;
+      step(e, aim + Math.sin(e.age * 2.6) * (d < 3 ? 0.5 : 1.4), sp * 1.3 * dt);
+      e.running = true;
     },
     // Mosca: voa em zigue-zague e fecha o cerco quando chega perto.
     flutter(e, dt, aim, d, sp) {
@@ -677,7 +722,7 @@ export function createFoes({ shot, summon, hazard, ring, beep, player, quake, pu
         e.dz = dz / d;
       }
     }
-    if (e.d.move && !stunned) {
+    if (e.d.move && !stunned && !(e.dash > 0) && !(e.wind > 0)) {
       MOVES[e.d.move](e, dt, Math.atan2(dx, dz), d, sp);
       sp = 0;
     }

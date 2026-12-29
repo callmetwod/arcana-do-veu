@@ -458,6 +458,63 @@ const SCENES = {
       });
     };
   },
+  // As folhas rodam no chão, fecham a coroa e a serpente sobe de dentro dela.
+  guirlanda({ body, add, fx, x, z }) {
+    const leaves = many(20, (i) => {
+      const leaf = add(cube(i % 2 ? '#3f7a4a' : '#6aa85a', 0.5, 0.18, 0.3));
+      leaf.userData.a = (i / 20) * 6.283;
+      return leaf;
+    });
+    const when = once();
+    return (k, t) => {
+      const close = ease(span(k, 0.05, 0.65));
+      leaves.forEach((leaf, i) => {
+        const a = leaf.userData.a + t * 2.4,
+          r = 7 - close * 5.4;
+        leaf.position.set(
+          x + Math.cos(a) * r,
+          0.2 + Math.abs(Math.sin(t * 5 + i)) * (1 - close),
+          z + Math.sin(a) * r,
+        );
+        leaf.rotation.y = -a;
+        leaf.visible = k < 0.7;
+      });
+      body.visible = k >= 0.6;
+      body.position.y = -2 * (1 - ease(span(k, 0.6, 0.88)));
+      body.scale.setScalar(Math.max(0.1, pop(span(k, 0.6, 0.9))));
+      when('rise', k >= 0.66, () => {
+        fx.burst(x, 1.2, z, '#6aa85a', 46, 8);
+        fx.ring('#6aa85a', x, z, 0.4, 6, 0.6);
+        fx.shatter(x, z, 1.8);
+        fx.shake(0.7);
+      });
+    };
+  },
+  // Dois fachos descem, se cruzam no palco e ela aparece no meio do giro.
+  dancarina({ body, add, fx, dark, x, z }) {
+    const spots = [-1, 1].map((s) => {
+      const spot = add(cube('#f0b0ff', 0.3, 7, 0.3));
+      spot.userData.s = s;
+      return spot;
+    });
+    const when = once();
+    return (k) => {
+      dark(Math.min(ease(span(k, 0, 0.2)), 1 - ease(span(k, 0.72, 0.95))) * 0.85);
+      const meet = ease(span(k, 0.1, 0.62));
+      spots.forEach((spot) => {
+        spot.position.set(x + spot.userData.s * 5 * (1 - meet), 3.5, z);
+        spot.rotation.z = spot.userData.s * 0.35 * (1 - meet);
+        spot.visible = k < 0.68;
+      });
+      body.visible = k >= 0.64;
+      body.scale.setScalar(Math.max(0.1, pop(span(k, 0.64, 0.9))));
+      when('bow', k >= 0.66, () => {
+        fx.burst(x, 2, z, '#f0b0ff', 50, 8);
+        fx.ring('#c04bd9', x, z, 0.4, 7, 0.7);
+        fx.shake(0.5);
+      });
+    };
+  },
   // Uma luz de cada canto; as quatro se encontram e o Mundo se abre.
   mundo({ body, add, fx, dark, x, z }) {
     const lights = ['#ff7a1f', '#4ab8ff', '#e8f4ff', '#ffd23f'].map((color, i) => {

@@ -857,63 +857,229 @@ const BOSSES = {
     return root;
   },
 
-  // O Mundo de ponta-cabeça: a coroa de louros gira, a dançarina pende ao contrário
-  // e as quatro figuras dos cantos (anjo, águia, leão e touro) rondam em volta.
-  mundo(mat, glow) {
-    const wreath = group(
-      ...Array.from({ length: 20 }, (_, i) => {
+  // A serpente de louros: cabeça coroada, mandíbula que abre antes do bote.
+  guirlanda(mat, glow) {
+    const skull = part(
+      'gui-head',
+      0.17,
+      (v) => {
+        v.c(9, 3, 5, 9, '#3f7a4a').c(7, 8, 2, 8, '#2f5a32').c(5, 4, 1, 3, '#e0b23c', 0, 5);
+        v.pair(4, 8, -1, 2, 3, 3, '#6aa85a').pair(2, 0, 4, 1, 3, 1, '#f4ecd8');
+      },
+      mat,
+    );
+    const jaw = part(
+      'gui-jaw',
+      0.17,
+      (v) => v.c(7, 0, 2, 8, '#6aa85a').pair(1, 2, 3, 1, 1, 1, '#f4ecd8').c(3, 2, 1, 5, '#d9364f'),
+      mat,
+    );
+    const gaze = eyes('gui', 0.17, '#ffd23f', 0.5, 2, 2, glow);
+    const crown = group(
+      ...Array.from({ length: 9 }, (_, i) => {
         const leaf = part(
-          'mun-leaf',
-          0.14,
-          (v) => v.c(3, -1, 3, 3, '#3f7a4a').c(1, 2, 1, 3, '#6aa85a'),
+          'gui-leaf',
+          0.15,
+          (v) => v.c(3, -1, 4, 1, '#6aa85a').c(1, 3, 2, 1, '#ffd23f'),
           mat,
         );
-        const a = (i / 20) * 6.283;
-        leaf.position.set(Math.sin(a) * 1.75, Math.cos(a) * 2.05, 0);
-        leaf.rotation.z = -a + 0.5;
+        const a = (i / 8) * 4.4 - 2.2;
+        leaf.position.set(Math.sin(a) * 0.95, Math.cos(a) * 0.95, 0);
+        leaf.rotation.z = -a;
         return leaf;
       }),
     );
+    const head = group(
+      at(crown, 0, 0.75, -0.4),
+      skull,
+      at(gaze, 0, 1.1, 0.84),
+      at(jaw, 0, 0, 0.15),
+    );
+    const root = group(at(head, 0, 0.55));
+    root.tick = (dt, time, { angry }) => {
+      head.position.y = 0.55 + sin(time * 3) * 0.14;
+      head.rotation.z = sin(time * 2.2) * 0.12;
+      head.rotation.x = angry ? -0.35 : 0;
+      jaw.position.y = angry ? -0.4 : -0.08 - abs(sin(time * 2)) * 0.1;
+      crown.scale.setScalar(angry ? 1.25 + sin(time * 18) * 0.05 : 1);
+      gaze.look(time, angry, 3);
+    };
+    return root;
+  },
+
+  // A Dançarina: suspensa numa perna, rodopia com uma varinha em cada mão.
+  dancarina(mat, glow) {
+    const body = part(
+      'dan-body',
+      0.15,
+      (v) => v.c(5, 0, 7, 3, '#efe6d8').c(6, 0, 3, 4, '#6a2f8a').c(3, 7, 1, 3, '#efe6d8'),
+      mat,
+    );
+    const hair = part(
+      'dan-head',
+      0.15,
+      (v) => v.c(6, 0, 5, 5, '#efe6d8').c(8, 4, 2, 6, '#e0b23c').c(8, 0, 6, 1, '#c9952c', 0, -3),
+      mat,
+    );
+    const gaze = eyes('dan', 0.15, '#ff3d6e', 0.27, 1, 1, glow);
+    const head = group(hair, at(gaze, 0, 0.42, 0.4));
+    const leg = () =>
+      part('dan-leg', 0.15, (v) => v.c(2, 0, 9, 2, '#efe6d8').c(3, 0, 1, 4, '#e0b23c'), mat);
+    const standing = leg();
+    const folded = leg();
+    folded.rotation.z = 1.9;
+    const arms = [-1, 1].map((side) => {
+      const arm = group(
+        at(
+          part('dan-arm', 0.15, (v) => v.c(8, -1, 2, 2, '#efe6d8'), mat),
+          side * 0.55,
+          0,
+        ),
+        at(
+          part(
+            'dan-wand',
+            0.15,
+            (v) => v.c(1, -7, 15, 1, '#ffd23f').c(3, 8, 3, 3, '#f0b0ff').c(3, -10, 3, 3, '#f0b0ff'),
+            mat,
+          ),
+          side * 1.25,
+          0,
+        ),
+      );
+      arm.position.set(side * 0.3, 2.2, 0);
+      return arm;
+    });
+    const sash = orbit(14, (i) =>
+      part(`dan-sash`, 0.15, (v) => v.c(3, -1, 2, 2, i % 2 ? '#c04bd9' : '#6a2f8a'), mat),
+    );
+    const figure = group(
+      at(standing, 0.14, 0),
+      at(folded, -0.1, 1.15),
+      at(body, 0, 1.3),
+      at(head, 0, 2.45),
+      ...arms,
+    );
+    const root = group(figure, sash);
+    let spin = 0;
+    root.tick = (dt, time, { angry }) => {
+      if (angry) spin += dt * 9;
+      else spin *= Math.max(0, 1 - dt * 6);
+      figure.rotation.y = spin;
+      figure.position.y = 0.25 + abs(sin(time * 2.4)) * 0.3;
+      arms.forEach((arm, i) => {
+        const side = i ? 1 : -1;
+        arm.rotation.z = side * (angry ? 0.05 : 0.45 + sin(time * 2.4) * 0.35);
+      });
+      sash.spin(time, angry ? 5 : 1.4, 1.25, 1.5, 0.55);
+      gaze.look(time, angry, 3.2);
+    };
+    return root;
+  },
+
+  // O Mundo Invertido: a serpente fecha a coroa mordendo o próprio rabo, a dançarina pende
+  // de ponta-cabeça no meio, e anjo, águia, leão e touro guardam os quatro cantos.
+  mundo(mat, glow) {
+    const wreath = group(
+      ...Array.from({ length: 26 }, (_, i) => {
+        const leaf = part(
+          'mun-leaf',
+          0.15,
+          (v) =>
+            v.c(3, -2, 4, 3, '#3f7a4a').c(1, 2, 1, 3, '#6aa85a').c(1, -1, 2, 1, '#e0b23c', 0, 2),
+          mat,
+        );
+        const a = ((i + 1) / 28) * 6.283;
+        leaf.position.set(Math.sin(a) * 1.7, Math.cos(a) * 2.1, 0);
+        leaf.rotation.z = -a + 1.57;
+        return leaf;
+      }),
+    );
+    const snake = part(
+      'mun-snake',
+      0.15,
+      (v) => {
+        v.c(5, -2, 4, 5, '#2f5a32')
+          .c(3, -3, 1, 4, '#d9364f', 0, 1)
+          .pair(1, 0, 2, 1, 1, 1, '#ffd23f');
+        v.pair(2, 2, -1, 1, 2, 2, '#e0b23c');
+      },
+      mat,
+    );
+    const biter = group(snake);
+    biter.position.set(0, 2.1, 0);
+    biter.rotation.z = -1.57;
+    wreath.add(biter);
     const dancer = group(
-      part('mun-body', 0.14, (v) => v.c(6, 0, 9, 4, '#6a2f8a').c(8, 3, 2, 5, '#e0b23c'), mat),
+      part('mun-body', 0.16, (v) => v.c(6, 0, 9, 4, '#6a2f8a').c(8, 3, 2, 5, '#e0b23c'), mat),
       at(
-        part('mun-legs', 0.14, (v) => v.pair(1, 0, -1, 2, 7, 2, '#efe6d8'), mat),
+        part('mun-legs', 0.16, (v) => v.pair(1, 0, -1, 2, 7, 2, '#efe6d8'), mat),
         0,
-        1.27,
+        1.45,
       ),
     );
-    const head = group(part('mun-head', 0.14, (v) => v.c(8, 0, 6, 6, '#efe6d8'), mat));
-    const gaze = eyes('mun', 0.14, '#ff3d6e', 0.3, 2, 2, glow);
-    head.add(at(gaze, 0, 0.4, 0.46));
-    dancer.add(at(head, 0, -0.86));
-    const colors = [
-      ['#efe6d8', '#ffd23f'],
-      ['#8a6a4a', '#ffd23f'],
-      ['#d9a83c', '#a8501f'],
-      ['#59536a', '#e6ddc8'],
-    ];
-    const four = orbit(4, (i) => {
-      const [skin, trim] = colors[i];
-      const figure = part(
-        `mun-four-${i}`,
-        0.11,
-        (v) =>
-          v.c(6, 0, 5, 5, skin).pair(2, 5, -1, 1, 2, 2, trim).pair(1, 2, 3, 1, 1, 1, '#1a1030'),
+    const head = group(
+      part('mun-head', 0.16, (v) => v.c(7, 0, 6, 5, '#efe6d8').c(9, -2, 2, 6, '#e0b23c'), mat),
+    );
+    const gaze = eyes('mun', 0.16, '#ff3d6e', 0.32, 2, 2, glow);
+    head.add(at(gaze, 0, 0.5, 0.48));
+    dancer.add(at(head, 0, -1));
+    const wands = [-1, 1].map((side) => {
+      const wand = part(
+        'mun-wand',
+        0.15,
+        (v) => v.c(1, -6, 13, 1, '#ffd23f').c(3, 7, 3, 3, '#ff3d6e').c(3, -9, 3, 3, '#ff3d6e'),
         mat,
       );
-      return figure;
+      wand.position.set(side * 0.95, 0.6, 0.2);
+      dancer.add(wand);
+      return wand;
     });
-    const stand = group(at(wreath, 0, 2.5), at(dancer, 0, 2.25));
-    const root = group(stand, four);
+    // anjo, águia, leão e touro
+    const draws = [
+      (v) => {
+        v.c(5, 0, 5, 4, '#f4ecd8').c(5, 6, 1, 5, '#ffd23f').pair(3, 0, -1, 3, 6, 1, '#cfd6ee');
+        v.pair(1, 2, 2, 1, 1, 1, '#1a1030');
+      },
+      (v) => {
+        v.c(5, 0, 5, 4, '#8a5a34').c(5, 3, 2, 5, '#f4ecd8').c(1, 2, 1, 2, '#ffd23f', 0, 3);
+        v.pair(3, 1, -1, 4, 2, 1, '#6a3a1a').pair(1, 3, 2, 1, 1, 1, '#1a1030');
+      },
+      (v) => {
+        v.c(9, -1, 7, 2, '#a8501f').c(5, 0, 5, 4, '#d9a83c', 0, 1).c(3, 0, 2, 1, '#e8c060', 0, 3);
+        v.pair(1, 3, 3, 1, 1, 1, '#1a1030');
+      },
+      (v) => {
+        v.c(5, 0, 5, 4, '#6a3a2a').c(3, 0, 2, 1, '#8a4a34', 0, 2);
+        v.pair(3, 4, 0, 2, 1, 1, '#f4ecd8').pair(4, 4, 0, 1, 3, 1, '#f4ecd8');
+        v.pair(1, 3, 2, 1, 1, 1, '#ff3d6e');
+      },
+    ];
+    const corners = [
+      [-2, 4.5],
+      [2, 4.5],
+      [2, 0.45],
+      [-2, 0.45],
+    ];
+    const four = draws.map((draw, i) => {
+      const beast = group(part(`mun-four-${i}`, 0.15, draw, mat));
+      beast.position.set(corners[i][0], corners[i][1], 0.1);
+      return beast;
+    });
+    const stand = group(at(wreath, 0, 2.6), at(dancer, 0, 2.35), ...four);
+    const root = group(stand);
     let turn = 0;
     root.tick = (dt, time, { angry }) => {
-      turn += dt * (angry ? 2.6 : 0.5);
+      turn += dt * (angry ? 2.2 : 0.35);
       wreath.rotation.z = turn;
-      // a coroa fica sempre de frente: de lado ela some
+      // sempre de frente: de lado a coroa some
       stand.rotation.y = -root.rotation.y;
       dancer.rotation.z = sin(time * 1.4) * (angry ? 0.3 : 0.14);
-      dancer.position.y = 2.25 + sin(time * 2) * 0.1;
-      four.spin(time, angry ? 3 : 0.8, angry ? 2.9 : 2.4, 2, 0.6);
+      dancer.position.y = 2.35 + sin(time * 2) * 0.1;
+      wands.forEach((w, i) => (w.rotation.z = (i ? -1 : 1) * (turn * 1.5 + 0.5)));
+      four.forEach((beast, i) => {
+        beast.position.y = corners[i][1] + sin(time * 2 + i * 1.6) * 0.14;
+        beast.scale.setScalar(angry ? 1.3 + sin(time * 14 + i) * 0.08 : 1);
+      });
       gaze.look(time, angry, 3.5);
     };
     return root;
