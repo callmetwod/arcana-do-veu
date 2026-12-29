@@ -1,8 +1,0 @@
-// O mesmo servidor de server/wrangler.jsonc, visto da raiz: é daqui que a Cloudflare publica.
-{
-  "name": "arcana-ranking",
-  "main": "server/worker.js",
-  "compatibility_date": "2026-12-01",
-  "durable_objects": { "bindings": [{ "name": "RANKING", "class_name": "Ranking" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ranking"] }],
-}
