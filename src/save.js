@@ -5,6 +5,7 @@ import { GOALS } from './goals.js';
 import { SKINS } from './skins.js';
 import { sanitizeDailyRows, validDay } from './daily.js';
 import { cleanName, sanitizeScores } from './ranking.js';
+import { LORE } from './lore.js';
 
 export const SAVE_KEY = 'arcana-veu-v1';
 const PREFIX = 'AV1';
@@ -55,6 +56,8 @@ export const freshSave = () => ({
   scores: [],
   slow: false,
   tutorial: false,
+  lore: [],
+  loreOff: false,
   combos: [],
   goals: [],
   heroes: [],
@@ -95,6 +98,9 @@ export function sanitize(input) {
   save.shake = input.shake !== false;
   save.buzz = input.buzz !== false;
   save.tutorial = input.tutorial === true;
+  if (Array.isArray(input.lore))
+    save.lore = Object.keys(LORE).filter((k) => input.lore.includes(k));
+  save.loreOff = input.loreOff === true;
   if (['auto', 'alta', 'leve'].includes(input.quality)) save.quality = input.quality;
   for (const look of ['outline', 'night'])
     if (typeof input[look] === 'boolean') save[look] = input[look];

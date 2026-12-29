@@ -181,6 +181,43 @@ export default [
     'The Inverted World traps you in the wreath and frees the four beasts',
     'El Mundo Invertido te atrapa en la guirnalda y suelta las cuatro fieras',
   ],
+  [
+    'Na chegada do último chefe, o jogo conta a carta dele',
+    'When the last boss arrives, the game tells you about its card',
+    'Cuando llega el último jefe, el juego te cuenta su carta',
+  ],
+  [
+    'A última carta da jornada. Em pé, é conclusão: um ciclo que se fecha e alguém que se sente inteiro.',
+    'The last card of the journey. Upright, it means completion: a cycle closing and someone who feels whole.',
+    'La última carta del viaje. Al derecho, es conclusión: un ciclo que se cierra y alguien que se siente pleno.',
+  ],
+  ['O que há na carta', 'What the card shows', 'Lo que hay en la carta'],
+  ['A guirlanda', 'The wreath', 'La guirnalda'],
+  [
+    'O ciclo completo. Você já enfrentou essa metade.',
+    'The full cycle. You have already faced this half.',
+    'El ciclo completo. Ya enfrentaste esta mitad.',
+  ],
+  ['A dançarina', 'The dancer', 'La bailarina'],
+  [
+    'A alma em harmonia no centro. A outra metade.',
+    'The soul in harmony at the center. The other half.',
+    'El alma en armonía en el centro. La otra mitad.',
+  ],
+  ['Anjo, águia, leão e touro', 'Angel, eagle, lion and bull', 'Ángel, águila, león y toro'],
+  [
+    'Os quatro elementos, sustentando o equilíbrio.',
+    'The four elements, holding the balance.',
+    'Los cuatro elementos, sosteniendo el equilibrio.',
+  ],
+  [
+    'Carta de cabeça para baixo tem o sentido virado. A guirlanda vira prisão, a dança perde o compasso e as feras atacam: um ciclo que não se fecha.',
+    'An upside-down card turns its meaning around. The wreath becomes a prison, the dance loses its beat and the beasts attack: a cycle that will not close.',
+    'Una carta boca abajo invierte su sentido. La guirnalda se vuelve prisión, la danza pierde el compás y las fieras atacan: un ciclo que no se cierra.',
+  ],
+  ['Enfrentar', 'Face it', 'Enfrentar'],
+  ['Não explicar mais as cartas', 'Stop explaining the cards', 'No explicar más las cartas'],
+  ['Explicar as cartas dos chefes', 'Explain the boss cards', 'Explicar las cartas de los jefes'],
   ['O deserto de verdade', 'The true desert', 'El desierto de verdad'],
   [
     'A Miragem abre areia movediça e some, deixando um rastro',

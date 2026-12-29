@@ -8,6 +8,7 @@ export const NEWS = [
       'A Balança entorta o chão, solta os pratos e a espada',
       'O Sol Negro queima fora das sombras e vigia quem se mexe',
       'O Excesso estoura muito maior',
+      'Na chegada do último chefe, o jogo conta a carta dele',
       'O Mundo Invertido prende você na guirlanda e solta as quatro feras',
     ],
   },

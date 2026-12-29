@@ -411,6 +411,44 @@ button.quiet:active:not(:disabled) {
 #screen > * {
   animation: rise 0.25s;
 }
+/* a carta do chefe */
+#screen.lore {
+  align-items: center;
+  text-align: center;
+}
+#screen.lore .card img {
+  display: block;
+  height: min(34vh, 280px);
+  border-radius: 10px;
+  box-shadow: 0 0 0 2px #e0b23c;
+}
+#screen.lore .card.reversed img {
+  animation: flip 0.9s ease-in-out 0.25s both;
+}
+@keyframes flip {
+  to {
+    transform: rotate(180deg);
+  }
+}
+#screen.lore p,
+#screen.lore ul {
+  max-width: 34ch;
+  margin: 0;
+}
+#screen.lore ul {
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#screen.lore li b {
+  display: block;
+  color: #e0b23c;
+}
+#screen.lore button.main {
+  align-self: stretch;
+}
 #screen.menu {
   background: linear-gradient(#0e1030 12%, #0e103000 40%, #0e103000 55%, #0e1030 82%);
   padding-inline: 28px;

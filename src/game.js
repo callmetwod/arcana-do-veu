@@ -117,6 +117,7 @@ import {
 } from './maps.js';
 import { initMusic, playTrack, refreshMusic } from './music.js';
 import { STEPS, isReading, nextStep } from './tutorial.js';
+import { LORE, wantsLore } from './lore.js';
 import { flag } from './icons.js';
 import {
   CREDITS,
@@ -952,6 +953,38 @@ function playIntro(dt) {
   cine(false);
   G.inv = Math.max(G.inv, 1);
   e.cool = Math.max(e.cool, 1.2);
+  // No endereço de teste a carta aparece sempre, para dar para rever.
+  if (wantsLore(save, e.type, TESTING)) showLore(e.type);
+}
+// A carta do chefe, em páginas curtas, com o jogo parado.
+function showLore(type, index = 0) {
+  state = 'lore';
+  hideCtx();
+  const { card, pages } = LORE[type],
+    page = pages[index],
+    last = index === pages.length - 1;
+  const body = page.parts
+    ? `<ul>${page.parts.map(([n, d]) => `<li><b>${n}</b><span>${d}</span></li>`).join('')}</ul>`
+    : `<p>${page.text}</p>`;
+  screen(
+    `<div class="spacer"></div>
+    <div class="card${page.reversed ? ' reversed' : ''}"><img src="${cardArt(card)}" alt=""></div>
+    <h2>${page.title}</h2>${body}
+    <button class="main" data-next>${last ? 'Enfrentar' : 'Próximo'}</button>
+    <button class="quiet" data-off>Não explicar mais as cartas</button>
+    <div class="spacer"></div>`,
+    'lore',
+  );
+  const done = () => {
+    if (!save.lore.includes(type)) save.lore.push(type);
+    persist();
+    resume();
+  };
+  on('[data-next]', () => (last ? done() : showLore(type, index + 1)));
+  on('[data-off]', () => {
+    save.loreOff = true;
+    done();
+  });
 }
 const HURRY = 20;
 // Longe o bastante para a horda entrar andando na tela.
@@ -2310,6 +2343,7 @@ function settings(message = '') {
     ${toggle('shake', 'shake', 'Tremor de tela', save.shake)}
     ${toggle('buzz', 'phone', 'Vibração', save.buzz)}
     ${toggle('calm', 'web', 'Modo aracnofobia', save.calm)}
+    ${toggle('lore', 'scroll', 'Explicar as cartas dos chefes', !save.loreOff)}
     <h4>Ajuda e jogo salvo</h4>
     <div class="quad">${tile('howto', 'scroll', 'Como jogar')}${tile('tutorial', 'redo', 'Rever tutorial')}${tile('code', 'seal', 'Código de save')}${tile('credits', 'heart', 'Créditos')}</div>
     <p aria-live="polite">${message}</p>`);
@@ -2326,6 +2360,13 @@ function settings(message = '') {
       persist();
       if (a === 'buzz' && save.buzz) impact({}, 'level');
       settings();
+    }
+    if (a === 'lore') {
+      save.loreOff = !save.loreOff;
+      // Ligar de novo faz as cartas já vistas voltarem.
+      if (!save.loreOff) save.lore = [];
+      persist();
+      return settings();
     }
     if (a === 'calm') {
       save.calm = !save.calm;
