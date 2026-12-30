@@ -18,7 +18,10 @@ function output() {
 
 export function initAudio(isMuted) {
   let held = false;
-  muted = () => held || isMuted();
+  let off = false;
+  muted = () => held || off || isMuted();
+  // Portal com o som desligado: fica mudo sem pausar.
+  addEventListener('arcana:mute', (e) => (off = e.detail));
   // Anúncio de portal ou janela sem foco: silêncio até voltar.
   addEventListener('arcana:hold', (e) => {
     held = e.detail;

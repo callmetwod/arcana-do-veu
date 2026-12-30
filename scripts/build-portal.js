@@ -2,9 +2,18 @@
 import { execFileSync } from 'node:child_process';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 
-// `node scripts/build-portal.js y8` gera o pacote com o SDK do Y8.
+// `node scripts/build-portal.js <portal>` gera o pacote com o SDK daquele portal.
+// Em todos os pacotes de portal o jogo abre em inglês; o seletor de idioma continua.
 const PORTAL = process.argv[2] ?? '';
-if (!['', 'y8'].includes(PORTAL)) throw new Error(`portal desconhecido: ${PORTAL}`);
+// Tags que precisam existir antes dos outros scripts da página.
+const HEAD = {
+  crazygames: '<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>',
+  gamepix:
+    "<script>window.GamePixConfig = { lifecycle: 'manual' };</script>\n    " +
+    '<script src="https://integration.gamepix.com/sdk/v3/gamepix.sdk.js"></script>',
+};
+if (!['', 'y8', 'crazygames', 'gamepix', 'gamemonetize'].includes(PORTAL))
+  throw new Error(`portal desconhecido: ${PORTAL}`);
 const NAME = PORTAL || 'portal';
 const OUT = `dist-${NAME}`;
 await rm(OUT, { recursive: true, force: true });
@@ -21,12 +30,19 @@ const swap = (from, to) => {
 };
 swap(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@[^"]+/, './vendor/three.module.js');
 // Portais não aceitam servidor de fora: o ranking fica só no aparelho.
-swap(/<script type="importmap">/, "<script>window.ARCANA_API = '';</script>\n    $&");
+swap(
+  /<script type="importmap">/,
+  "<script>window.ARCANA_API = ''; window.ARCANA_LANG = 'en';</script>\n    $&",
+);
+swap(/<html lang="pt-BR">/, '<html lang="en">');
+swap(/<title>Arcana do Véu<\/title>/, '<title>Arcana of the Veil</title>');
+if (HEAD[PORTAL]) swap(/<meta charset="utf-8" \/>/, `$&\n    ${HEAD[PORTAL]}`);
 if (PORTAL) {
-  await cp(`portal/${PORTAL}.js`, `${OUT}/${PORTAL}.js`);
+  const files = PORTAL === 'y8' ? [PORTAL] : ['common', PORTAL];
+  for (const file of files) await cp(`portal/${file}.js`, `${OUT}/${file}.js`);
   swap(
     /<script type="module" src="src\/game.js"><\/script>/,
-    `<script src="${PORTAL}.js"></script>\n    $&`,
+    `${files.map((file) => `<script src="${file}.js"></script>\n    `).join('')}$&`,
   );
 }
 await writeFile(`${OUT}/index.html`, html);

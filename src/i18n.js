@@ -89,7 +89,8 @@ const read = () => {
   }
 };
 
-export const lang = pickLang(read(), globalThis.navigator?.language);
+// Nos pacotes de portal, ARCANA_LANG define o idioma inicial no lugar do navegador.
+export const lang = pickLang(read(), globalThis.ARCANA_LANG ?? globalThis.navigator?.language);
 
 export function setLang(code) {
   if (!Object.hasOwn(LANGS, code)) return;

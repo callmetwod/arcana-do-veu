@@ -14,6 +14,7 @@ let context = 'menu';
 let enabled = () => true;
 let unlocked = false;
 let held = false;
+let off = false;
 let timer;
 
 const current = () => PLAYLISTS[context][turn[context] % PLAYLISTS[context].length];
@@ -52,7 +53,7 @@ function fade() {
 
 export function refreshMusic() {
   if (!unlocked) return;
-  if (enabled() && !document.hidden && !held) {
+  if (enabled() && !document.hidden && !held && !off) {
     // O navegador pode recusar o play; o próximo toque tenta de novo.
     player(current())
       .play()
@@ -84,6 +85,11 @@ export function initMusic(isEnabled) {
   };
   for (const event of ['pointerup', 'touchend', 'click', 'keydown'])
     addEventListener(event, unlock, true);
+  addEventListener('arcana:mute', (e) => {
+    off = e.detail;
+    if (off) for (const audio of Object.values(players)) audio.pause();
+    else refreshMusic();
+  });
   addEventListener('arcana:hold', (e) => {
     held = e.detail;
     if (held) for (const audio of Object.values(players)) audio.pause();
