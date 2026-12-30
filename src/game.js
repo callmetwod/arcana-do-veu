@@ -3013,9 +3013,10 @@ function showEnd(won) {
       if (saveName()) $('placed').innerHTML = `<p class="lead">${submit()}</p>`;
       return;
     }
-    if (b.dataset.a !== 'again') return menu();
-    // Nos portais, o intervalo entre partidas é onde cabe anúncio.
-    daily ? playDaily() : chooseEnt();
+    // Nos portais, o intervalo entre partidas é onde cabe anúncio, indo jogar ou não.
+    if (b.dataset.a !== 'again') menu();
+    else if (daily) playDaily();
+    else chooseEnt();
     window.arcanaAd?.('next', 'run-end');
   });
 }

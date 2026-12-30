@@ -1,6 +1,6 @@
 // Pacote para portais de jogos: um zip que roda sozinho, sem pedir nada de fora.
 import { execFileSync } from 'node:child_process';
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 
 // `node scripts/build-portal.js <portal>` gera o pacote com o SDK daquele portal.
 // Em todos os pacotes de portal o jogo abre em inglês; o seletor de idioma continua.
@@ -47,6 +47,25 @@ if (PORTAL) {
 }
 await writeFile(`${OUT}/index.html`, html);
 
+// O GameMonetize recusou o pacote apontando uma carta em .webp: para ele, as cartas vão em JPG.
+if (PORTAL === 'gamemonetize') {
+  const dir = `${OUT}/assets/arcanos`;
+  for (const file of await readdir(dir)) {
+    execFileSync('convert', [
+      `${dir}/${file}`,
+      '-quality',
+      '90',
+      `${dir}/${file.replace('.webp', '.jpg')}`,
+    ]);
+    await rm(`${dir}/${file}`);
+  }
+  const art = `${OUT}/src/grimoire.js`;
+  const code = await readFile(art, 'utf8');
+  if (!code.includes('.webp')) throw new Error('grimoire.js mudou: não achei as cartas em .webp');
+  await writeFile(art, code.replace('.webp', '.jpg'));
+}
+
 await rm(`arcana-${NAME}.zip`, { force: true });
-execFileSync('zip', ['-qr', `../arcana-${NAME}.zip`, '.'], { cwd: OUT });
+// Sem pastas soltas nem atributos do sistema: alguns portais recusam o zip por isso.
+execFileSync('zip', ['-qrXD', `../arcana-${NAME}.zip`, '.'], { cwd: OUT });
 console.log(`arcana-${NAME}.zip pronto`);
