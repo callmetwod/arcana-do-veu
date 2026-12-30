@@ -21,11 +21,8 @@ test('a pausa mostra os atributos e os volumes mudam separados', async ({ page }
     .catch(() => {});
   await page.keyboard.press('Escape');
   await expect(page.locator('.stats')).toContainText('Ataques por segundo');
-  await page.screenshot({ path: '/home/claude/shots/pausa.png' });
   await page.locator('[data-vol=musicVol]').fill('40');
   await page.locator('[data-vol=sfxVol]').fill('160');
   const save = await page.evaluate(() => JSON.parse(localStorage.getItem('arcana-veu-v1')));
   expect([save.musicVol, save.sfxVol]).toEqual([40, 160]);
-  await page.locator('[data-vol=sfxVol]').scrollIntoViewIfNeeded();
-  await page.screenshot({ path: '/home/claude/shots/pausa2.png' });
 });
