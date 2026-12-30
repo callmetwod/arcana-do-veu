@@ -28,10 +28,18 @@ async function call(options, path = 'scores') {
 
 export const fetchScores = async () => sanitizeScores((await call()).scores);
 
+// Com a conta aberta, o envio leva a sessão e a linha ganha o selo.
+let sessionOf = () => '';
+export const useSession = (fn) => (sessionOf = fn);
+const sending = () => ({
+  'Content-Type': 'application/json',
+  ...(sessionOf() && { Authorization: `Bearer ${sessionOf()}` }),
+});
+
 export async function sendScore(entry) {
   const result = await call({
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: sending(),
     body: JSON.stringify(entry),
   });
   return Number.isInteger(result.place) ? result.place : 0;
@@ -44,7 +52,7 @@ export async function sendDaily(entry) {
   const result = await call(
     {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: sending(),
       body: JSON.stringify(entry),
     },
     'daily',

@@ -65,6 +65,8 @@ export function sanitizeScores(input) {
       kills: count(raw.kills),
       v,
     };
+    // Selo de quem enviou logado. Quem marca é o servidor.
+    if (raw.g === true) entry.g = true;
     scores = addScore(scores, entry).scores;
   }
   return scores;

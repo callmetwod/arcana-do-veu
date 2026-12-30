@@ -10,6 +10,8 @@ import {
 } from '../src/ranking.js';
 import { HISTORY_SIZE, cleanRun } from '../src/history.js';
 import { betterDaily, dayOf, validDay } from '../src/daily.js';
+import { GOOGLE_CLIENT_ID } from '../src/config.js';
+import { digest, googleKeys, hex, verifyGoogle } from './auth.js';
 
 const SITE = 'https://callmetwod.github.io';
 const TEST_SITE = 'https://raw.githack.com';
@@ -24,6 +26,9 @@ const MIN_WIN = 150;
 const KINDS = ['visit', 'start', 'end'];
 const STATS_DAYS = 400;
 const HIT_WAIT_MS = 2000;
+const SAVE_LIMIT = 20_000;
+const SESSIONS = 10;
+const LOGIN_WAIT_MS = 3000;
 const emptyDay = () => ({ visits: 0, people: 0, starts: 0, ends: 0, wins: 0 });
 // O dia vira à meia-noite de Brasília.
 const today = (now = Date.now()) =>
@@ -89,9 +94,9 @@ export function validateDaily(input, now = Date.now()) {
   return { name, day, time, kills, won };
 }
 
-export function mergeDaily(rows, { name, time, kills, won }) {
+export function mergeDaily(rows, { name, time, kills, won, g }) {
   const same = (r) => r.name.toLowerCase() === name.toLowerCase();
-  let best = { name, time, kills, won };
+  let best = { name, time, kills, won, ...(g && { g }) };
   const old = rows.find(same);
   if (old && !betterDaily(best, old)) best = old;
   const top = [...rows.filter((r) => !same(r)), best]
@@ -104,9 +109,86 @@ export function mergeDaily(rows, { name, time, kills, won }) {
 const visible = (scores) => scores.filter((s) => isRanked(versionOf(s)));
 
 export class Ranking {
-  constructor(ctx) {
+  constructor(ctx, env, keys = googleKeys) {
     this.ctx = ctx;
+    this.keys = keys;
     this.recent = new Map();
+  }
+
+  // Quem está logado neste pedido: { key: resumo da sessão, uid } ou null.
+  async who(request) {
+    const token = request.headers.get('Authorization')?.match(/^Bearer ([0-9a-f]{64})$/)?.[1];
+    if (!token) return null;
+    const key = `session:${await digest(token)}`;
+    const session = await this.ctx.storage.get(key);
+    return session ? { key, ...session } : null;
+  }
+
+  async login(request) {
+    const who = 'login:' + (request.headers.get('CF-Connecting-IP') ?? 'local');
+    if (Date.now() - (this.recent.get(who) ?? 0) < LOGIN_WAIT_MS)
+      return Response.json({ error: 'muitos envios' }, { status: 429 });
+    this.recent.set(who, Date.now());
+    const text = await request.text();
+    let credential;
+    try {
+      credential = text.length < 5000 ? JSON.parse(text).credential : '';
+    } catch {
+      credential = '';
+    }
+    const sub = await verifyGoogle(credential, GOOGLE_CLIENT_ID, this.keys);
+    if (!sub) return Response.json({ error: 'login inválido' }, { status: 401 });
+    const uid = await digest(`google:${sub}`);
+    const session = hex(crypto.getRandomValues(new Uint8Array(32)));
+    const key = `session:${await digest(session)}`;
+    const open = [...((await this.ctx.storage.get(`sessions:${uid}`)) ?? []), key];
+    // Os aparelhos mais antigos saem quando passa do limite.
+    for (const old of open.slice(0, -SESSIONS)) await this.ctx.storage.delete(old);
+    await this.ctx.storage.put(`sessions:${uid}`, open.slice(-SESSIONS));
+    // A sessão carrega onde nasceu: uma aberta no endereço de teste nunca toca o save de verdade.
+    const test = request.headers.get('Origin') !== SITE;
+    await this.ctx.storage.put(key, { uid, test });
+    return Response.json({ session });
+  }
+
+  // O save na nuvem. O endereço de teste tem o seu, para não misturar com o de verdade.
+  async cloud(request, path) {
+    const user = await this.who(request);
+    if (!user) return Response.json({ error: 'entre de novo' }, { status: 401 });
+    const slot = user.test ? 'save-test' : 'save';
+    const key = `${slot}:${user.uid}`;
+    if (path === '/logout') {
+      await this.ctx.storage.delete(user.key);
+      return Response.json({ ok: true });
+    }
+    if (request.method === 'DELETE') {
+      if (user.test) {
+        await this.ctx.storage.delete(key);
+        await this.ctx.storage.delete(user.key);
+        return Response.json({ ok: true });
+      }
+      for (const s of (await this.ctx.storage.get(`sessions:${user.uid}`)) ?? [])
+        await this.ctx.storage.delete(s);
+      for (const name of [`sessions:`, `save:`, `save-test:`])
+        await this.ctx.storage.delete(name + user.uid);
+      return Response.json({ ok: true });
+    }
+    const stored = (await this.ctx.storage.get(key)) ?? { data: null, rev: 0 };
+    if (request.method === 'GET') return Response.json(stored);
+    const text = await request.text();
+    let body;
+    try {
+      body = text.length < SAVE_LIMIT ? JSON.parse(text) : null;
+    } catch {
+      body = null;
+    }
+    const { data, rev } = body ?? {};
+    if (!data || typeof data !== 'object' || Array.isArray(data) || !Number.isInteger(rev))
+      return Response.json({ error: 'save inválido' }, { status: 400 });
+    // Gravar por cima de uma versão que o aparelho não viu apagaria progresso.
+    if (rev !== stored.rev) return Response.json(stored, { status: 409 });
+    await this.ctx.storage.put(key, { data, rev: rev + 1 });
+    return Response.json({ rev: rev + 1 });
   }
 
   // Guarda as últimas partidas, só com a data por conta do servidor.
@@ -170,6 +252,7 @@ export class Ranking {
     }
     if (!entry) return Response.json({ error: 'pontuação inválida' }, { status: 400 });
     this.recent.set(who, Date.now());
+    if (await this.who(request)) entry.g = true;
     const result = mergeDaily(days[entry.day] ?? [], entry);
     const kept = Object.entries({ ...days, [entry.day]: result.rows })
       .sort()
@@ -180,6 +263,8 @@ export class Ranking {
 
   async fetch(request) {
     const path = new URL(request.url).pathname;
+    if (path === '/login') return this.login(request);
+    if (path === '/save' || path === '/logout') return this.cloud(request, path);
     if (path === '/runs') return this.runs(request);
     if (path === '/daily') return this.daily(request);
     if (path === '/hit' || path === '/stats') return this.count(request);
@@ -210,6 +295,7 @@ export class Ranking {
     if (!entry) return Response.json({ error: 'pontuação inválida' }, { status: 400 });
 
     this.recent.set(who, Date.now());
+    if (await this.who(request)) entry.g = true;
     const result = merge(scores, entry);
     await this.ctx.storage.put('scores', result.scores);
     return Response.json({ scores: visible(result.scores), place: result.place });
@@ -221,8 +307,8 @@ export default {
     const origin = request.headers.get('Origin');
     const cors = {
       'Access-Control-Allow-Origin': ORIGINS.includes(origin) ? origin : ORIGINS[0],
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
       Vary: 'Origin',
     };
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
@@ -233,11 +319,16 @@ export default {
       '/daily': ['GET', 'POST'],
       '/hit': ['POST'],
       '/stats': ['GET'],
+      '/login': ['POST'],
+      '/logout': ['POST'],
+      '/save': ['GET', 'PUT', 'DELETE'],
     };
     if (!methods[pathname]?.includes(request.method))
       return new Response('Não encontrado', { status: 404, headers: cors });
     const allowed = ['/scores', '/daily'].includes(pathname) ? [SITE] : ORIGINS;
-    if (request.method === 'POST' && !allowed.includes(origin))
+    const account = ['/login', '/logout', '/save'].includes(pathname);
+    // A conta só atende o jogo: nem leitura vinda de outro endereço.
+    if ((request.method !== 'GET' || account) && !allowed.includes(origin))
       return new Response('Origem não permitida', { status: 403, headers: cors });
 
     const stub = env.RANKING.get(env.RANKING.idFromName('geral'));

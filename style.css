@@ -2986,3 +2986,27 @@ nav button.tile {
     zoom: 1.75;
   }
 }
+
+/* Selo de quem entrou com o Google, ao lado do nome no ranking. */
+.gseal {
+  display: inline-block;
+  min-width: 1.35em;
+  border-radius: 4px;
+  background: #fff;
+  color: #1a73e8;
+  font:
+    600 0.72em/1.35em Jost,
+    sans-serif;
+  font-style: normal;
+  text-align: center;
+  vertical-align: 0.1em;
+}
+#google {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
+
+#screen a {
+  color: #e6c27a;
+}

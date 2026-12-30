@@ -20,3 +20,14 @@ O desafio do dia tem ranking próprio em `/daily`, guardado por 7 dias.
 
 As validações barram resultados impossíveis e envios em série, mas um jogo que
 roda no navegador não consegue provar a pontuação. Os nomes são públicos.
+
+## Conta Google (só no site)
+
+- `POST /login` recebe `{ credential }` (o token do botão do Google), confere a assinatura e
+  devolve `{ session }`. Só o hash do identificador da conta é guardado; e-mail e nome não.
+- `GET /save` e `PUT /save` (`{ data, rev }`, 409 se a revisão mudou) usam
+  `Authorization: Bearer <session>`. Sessões abertas no endereço de teste usam um save à parte.
+- `DELETE /save` apaga save e sessões; `POST /logout` encerra só a sessão.
+- Quem envia pontuação logado ganha `g: true` (o selo no ranking).
+
+O Client ID fica em `src/config.js`. O Client secret não é usado.
