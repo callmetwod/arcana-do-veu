@@ -804,8 +804,14 @@ test('em inglês, as telas do menu não mostram frases em português', async ({ 
     viewport: { width: 390, height: 760 },
   });
   const page = await context.newPage();
+  // O site abre em português, mesmo em navegador em inglês, até a pessoa escolher.
   await page.goto('/?test');
-  await expect(page.getByRole('button', { name: 'Cross the Veil' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Atravessar o Véu' })).toBeVisible();
+  await page.evaluate(() => localStorage.setItem('arcana-lang', 'en'));
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Cross the Veil' })).toBeVisible({
+    timeout: 20000,
+  });
   await page.locator('[data-a=pets]').click();
   await expect(page.locator('[data-pet]')).toHaveCount(4);
   await page.locator('[data-pet=coruja]').click();
