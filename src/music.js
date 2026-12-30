@@ -12,6 +12,7 @@ const players = {};
 const turn = { menu: 0, partida: 0, chefe: 0 };
 let context = 'menu';
 let enabled = () => true;
+let level = () => 1;
 let unlocked = false;
 let held = false;
 let off = false;
@@ -40,7 +41,7 @@ function fade() {
   timer = setInterval(() => {
     let done = true;
     for (const [name, audio] of Object.entries(players)) {
-      const target = name === current() && enabled() ? VOLUME : 0;
+      const target = name === current() && enabled() ? VOLUME * level() : 0;
       const step = (VOLUME * 50) / FADE_MS;
       const next = audio.volume + Math.sign(target - audio.volume) * step;
       audio.volume = Math.abs(target - audio.volume) <= step ? target : next;
@@ -75,8 +76,9 @@ export function playTrack(name) {
   refreshMusic();
 }
 
-export function initMusic(isEnabled) {
+export function initMusic(isEnabled, volume = () => 1) {
   enabled = isEnabled;
+  level = volume;
   // Navegadores só liberam áudio depois de um toque completo: no celular,
   // o "pointerdown" ainda não conta, por isso escutamos o fim do toque.
   const unlock = () => {

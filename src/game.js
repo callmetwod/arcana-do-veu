@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { HERBS, CHARS, ENTITIES, CARDS, CRYSTALS, ALTAR, WEAPONS } from './data.js';
 import { MODEL } from './models.js';
 import * as rules from './rules.js';
+import { PICKUP, STEP, sheet } from './sheet.js';
 import { exportCode, importCode, loadSave, storeSave, openMaps } from './save.js';
 import { beep, chord, initAudio, noise } from './audio.js';
 import {
@@ -178,8 +179,14 @@ if (TESTING) {
   dispatchEvent(new Event('resize'));
 }
 translatePage();
-initAudio(() => save.mute);
-initMusic(() => save.music);
+initAudio(
+  () => save.mute,
+  () => save.sfxVol / 100,
+);
+initMusic(
+  () => save.music,
+  () => save.musicVol / 100,
+);
 
 /* ---------- estado da partida ---------- */
 let G = null,
@@ -385,7 +392,7 @@ function petTick(dt, time) {
   pet.cool -= dt;
   if (pet.id === 'gato' && !pet.goal && pet.cool <= 0) {
     // O item mais perto entre os que estão fora do alcance.
-    const reach = 2.3 * (1 + G.s.magnet);
+    const reach = PICKUP * (1 + G.s.magnet);
     const far = drops.filter((d) => !d.pull && d.m.position.distanceTo(p) > reach + 1);
     far.sort((a, b) => a.m.position.distanceTo(p) - b.m.position.distanceTo(p));
     if (far[0]) pet.goal = far[0];
@@ -1624,7 +1631,7 @@ function update(dt) {
   const l = Math.hypot(x, z);
   if (l > 0.12) {
     const drag = G.slowT > 0 ? G.slowF : 1;
-    const v = (4.3 * (1 + s.speed) * drag * dt * Math.min(1, l)) / l;
+    const v = (STEP * (1 + s.speed) * drag * dt * Math.min(1, l)) / l;
     p.x = Math.max(-ARENA, Math.min(ARENA, p.x + x * v));
     p.z = Math.max(-ARENA, Math.min(ARENA, p.z + z * v));
     G.moved += Math.hypot(x, z) * v;
@@ -1930,7 +1937,7 @@ function update(dt) {
   petTick(dt, G.t);
 
   // coleta
-  const reach = 2.3 * (1 + s.magnet);
+  const reach = PICKUP * (1 + s.magnet);
   drops = drops.filter((d) => {
     const q = d.m.position,
       dx = p.x - q.x,
@@ -2379,12 +2386,30 @@ function ranking(board) {
     },
   );
 }
+const volume = (key, label, value) =>
+  `<label class="volume"><span>${label}</span><input type="range" min="0" max="200" step="10" value="${value}" data-vol="${key}"><output>${value}%</output></label>`;
+function bindVolume() {
+  for (const input of $('screen').querySelectorAll('[data-vol]')) {
+    input.oninput = () => {
+      save[input.dataset.vol] = Number(input.value);
+      input.nextElementSibling.textContent = `${input.value}%`;
+      refreshMusic();
+    };
+    // Só grava quando o dedo solta, para não salvar a cada passo.
+    input.onchange = () => {
+      persist();
+      if (input.dataset.vol === 'sfxVol') beep(660, 0.12, 'triangle', 0.06);
+    };
+  }
+}
 const QUALITY = { auto: 'automático', alta: 'bonito', leve: 'leve' };
 function settings(message = '') {
   screen(`${head('Ajustes')}
     <section class="group"><h4>Som</h4>
     ${toggle('music', 'music', 'Música', save.music)}
     ${toggle('mute', 'sound', 'Efeitos sonoros', !save.mute)}
+    ${volume('musicVol', 'Volume da música', save.musicVol)}
+    ${volume('sfxVol', 'Volume dos efeitos', save.sfxVol)}
     </section>
     <section class="group"><h4>Imagem</h4>
     <button class="row" data-a="quality">${pix('gem', 30)}<span>Gráficos</span><b class="val">${QUALITY[save.quality]}</b></button>
@@ -2397,6 +2422,7 @@ function settings(message = '') {
     ${cloudOn() ? `<button class="row" data-a="account">${pix('seal', 30)}<span>Conta Google</span><b class="val">${signedIn() ? 'Conectada' : 'Entrar'}</b></button>` : ''}
     <div class="quad">${tile('howto', 'scroll', 'Como jogar')}${tile('tutorial', 'redo', 'Rever tutorial')}${tile('code', 'seal', 'Código de save')}${tile('credits', 'heart', 'Créditos')}</div></section>
     <p aria-live="polite">${message}</p>`);
+  bindVolume();
   on('[data-a]', (b) => {
     const a = b.dataset.a;
     if (a === 'music' || a === 'mute') {
@@ -2900,9 +2926,17 @@ function pauseGame() {
    }</p>
    ${G.combos.length ? `<p>Combos: ${G.combos.map((c) => c.n).join(', ')}</p>` : ''}
    <button class="main" data-a="go">Continuar</button>
+   <section class="group"><h4>Som</h4>${volume('musicVol', 'Música', save.musicVol)}${volume('sfxVol', 'Efeitos sonoros', save.sfxVol)}</section>
    ${toggle('outline', 'gem', 'Contorno', looks.outline)}
    ${toggle('night', 'altar', 'Luz da noite', looks.night)}
-   <button data-a="quit">${G.arena ? 'Sair da arena' : 'Encerrar partida'}</button><div class="spacer"></div>`);
+   <button data-a="quit">${G.arena ? 'Sair da arena' : 'Encerrar partida'}</button>
+   <section class="group stats"><h4>Atributos</h4><dl>${sheet(G.s, G.ch.weapon, {
+     hp: G.hp,
+     healing: G.omen.heal * pressure().healing,
+     locale: lang === 'pt' ? 'pt-BR' : lang,
+   })
+     .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
+     .join('')}</dl></section><div class="spacer"></div>`);
   on('[data-a]', (b) => {
     const a = b.dataset.a;
     if (a === 'go') return resume();
@@ -2913,6 +2947,7 @@ function pauseGame() {
     state = 'play';
     pauseGame();
   });
+  bindVolume();
 }
 const unlockCard = (x) => {
   const art = PORTRAIT[x.id]

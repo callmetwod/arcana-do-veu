@@ -2,6 +2,7 @@
 let context;
 let muted = () => false;
 let master;
+let level = () => 1;
 
 // Todos os efeitos passam por aqui: um reforço, com um limite para não estourar.
 function output() {
@@ -13,10 +14,12 @@ function output() {
     limit.ratio.value = 8;
     master.connect(limit).connect(context.destination);
   }
+  master.gain.value = 2.4 * level();
   return master;
 }
 
-export function initAudio(isMuted) {
+export function initAudio(isMuted, volume = () => 1) {
+  level = volume;
   let held = false;
   let off = false;
   muted = () => held || off || isMuted();
