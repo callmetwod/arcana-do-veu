@@ -2926,17 +2926,17 @@ function pauseGame() {
    }</p>
    ${G.combos.length ? `<p>Combos: ${G.combos.map((c) => c.n).join(', ')}</p>` : ''}
    <button class="main" data-a="go">Continuar</button>
+   <section class="group"><h4>Som</h4>${volume('musicVol', 'Música', save.musicVol)}${volume('sfxVol', 'Efeitos sonoros', save.sfxVol)}</section>
+   ${toggle('outline', 'gem', 'Contorno', looks.outline)}
+   ${toggle('night', 'altar', 'Luz da noite', looks.night)}
+   <button data-a="quit">${G.arena ? 'Sair da arena' : 'Encerrar partida'}</button>
    <section class="group stats"><h4>Atributos</h4><dl>${sheet(G.s, G.ch.weapon, {
      hp: G.hp,
      healing: G.omen.heal * pressure().healing,
      locale: lang === 'pt' ? 'pt-BR' : lang,
    })
      .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
-     .join('')}</dl></section>
-   <section class="group"><h4>Som</h4>${volume('musicVol', 'Música', save.musicVol)}${volume('sfxVol', 'Efeitos sonoros', save.sfxVol)}</section>
-   ${toggle('outline', 'gem', 'Contorno', looks.outline)}
-   ${toggle('night', 'altar', 'Luz da noite', looks.night)}
-   <button data-a="quit">${G.arena ? 'Sair da arena' : 'Encerrar partida'}</button><div class="spacer"></div>`);
+     .join('')}</dl></section><div class="spacer"></div>`);
   on('[data-a]', (b) => {
     const a = b.dataset.a;
     if (a === 'go') return resume();
