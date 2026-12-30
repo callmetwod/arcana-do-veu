@@ -5,6 +5,8 @@ import { sanitize } from './save.js';
 const LOCAL = [
   'mute',
   'music',
+  'musicVol',
+  'sfxVol',
   'shake',
   'buzz',
   'quality',

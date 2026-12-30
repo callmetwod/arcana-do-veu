@@ -47,6 +47,8 @@ export const freshSave = () => ({
   altar: {},
   mute: false,
   music: true,
+  musicVol: 100,
+  sfxVol: 100,
   shake: true,
   buzz: true,
   quality: 'auto',
@@ -95,6 +97,8 @@ export function sanitize(input) {
   if (save.pets[input.pet]) save.pet = input.pet;
   save.mute = input.mute === true;
   save.music = input.music !== false;
+  for (const key of ['musicVol', 'sfxVol'])
+    if (Number.isFinite(input[key])) save[key] = Math.round(Math.min(200, Math.max(0, input[key])));
   save.shake = input.shake !== false;
   save.buzz = input.buzz !== false;
   save.tutorial = input.tutorial === true;
