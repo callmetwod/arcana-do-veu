@@ -2062,8 +2062,14 @@ renderer.domElement.addEventListener('webglcontextlost', () => {
 });
 const reading = () => G.tut !== null && G.tutRead;
 let prev = performance.now();
+let playing = false;
 function loop(now) {
   requestAnimationFrame(loop);
+  // Alguns portais querem saber quando há partida rolando.
+  if ((state === 'play') !== playing) {
+    playing = !playing;
+    window.arcanaPlay?.(playing);
+  }
   const elapsed = (now - prev) / 1000,
     dt = Math.min(0.05, elapsed);
   prev = now;
@@ -3018,6 +3024,7 @@ initControls({ canPlay: () => state === 'play', onPause: pauseGame });
 menu();
 count('visit');
 requestAnimationFrame(loop);
+window.arcanaReady?.();
 
 // Acesso para os testes de navegador: só existe com ?test na URL.
 if (new URLSearchParams(location.search).has('test')) {

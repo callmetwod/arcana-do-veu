@@ -14,7 +14,8 @@
     "build": "node scripts/build.js",
     "check": "npm run format:check && npm run lint && npm test && npm run test:e2e",
     "build:portal": "node scripts/build-portal.js",
-    "build:y8": "node scripts/build-portal.js y8"
+    "build:y8": "node scripts/build-portal.js y8",
+    "build:sdks": "for p in crazygames gamepix gamemonetize; do node scripts/build-portal.js $p; done"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

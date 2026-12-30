@@ -89,7 +89,9 @@ const read = () => {
   }
 };
 
-export const lang = pickLang(read(), globalThis.navigator?.language);
+// O site abre em português e os pacotes de portal em inglês (ARCANA_LANG). A escolha de
+// quem joga vale mais que os dois.
+export const lang = pickLang(read(), globalThis.ARCANA_LANG ?? 'pt');
 
 export function setLang(code) {
   if (!Object.hasOwn(LANGS, code)) return;
