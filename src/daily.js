@@ -136,6 +136,7 @@ export function sanitizeDailyRows(input) {
       won: raw?.won === true,
       time: count(raw?.time),
       kills: count(raw?.kills),
+      ...(raw?.g === true && { g: true }),
     }))
     .filter((row) => row.name);
 }

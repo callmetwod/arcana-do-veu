@@ -92,7 +92,21 @@ import {
   sendDaily,
   sendRun,
   sendScore,
+  useSession,
 } from './online.js';
+import {
+  cloudOn,
+  erase,
+  googleButton,
+  inApp,
+  initCloud,
+  session,
+  signIn,
+  signOut,
+  signedIn,
+  sync,
+  touch,
+} from './cloud.js';
 import { createMonitor, decideLite, perf } from './perf.js';
 import { attempt, report, watchErrors } from './report.js';
 import { BUILD, PREVIOUS, VERSION } from './version.js';
@@ -141,7 +155,10 @@ const storage = (() => {
   }
 })();
 let save = loadSave(storage);
-const persist = () => storeSave(storage, save);
+const persist = () => {
+  storeSave(storage, save);
+  touch();
+};
 const unlocked = (c) => TESTING || rules.isUnlocked(save, c);
 // No teste: todos os mapas, personagens e bênçãos, e moedas para o Altar.
 if (TESTING) {
@@ -2131,6 +2148,8 @@ function menu() {
   state = 'menu';
   clearRun();
   G = null;
+  // O que mudou na partida sobe para a nuvem ao voltar ao menu.
+  touch();
   hideCtx();
   playTrack('menu');
   $('hud').hidden = true;
@@ -2198,7 +2217,7 @@ const dailyRows = (rows) =>
     ? `<ol class="board">${rows
         .map(
           (s, i) =>
-            `<li class="place${i + 1}"><b>${i + 1}º</b><span>${s.name}<small>${s.won ? 'venceu' : 'caiu'} · ${s.kills} espíritos</small></span><em>${clock(s.time)}</em></li>`,
+            `<li class="place${i + 1}"><b>${i + 1}º</b><span>${s.name}${seal(s)}<small>${s.won ? 'venceu' : 'caiu'} · ${s.kills} espíritos</small></span><em>${clock(s.time)}</em></li>`,
         )
         .join('')}</ol>`
     : '<p>Ninguém jogou o desafio de hoje ainda.</p>';
@@ -2312,11 +2331,13 @@ function askName(back) {
   on('[data-back]', () => back());
 }
 const boardName = (board) => (board === INFINITE ? 'Infinito' : MAPS[board - 6].name);
+const seal = (s) =>
+  s.g ? ' <i class="gseal" role="img" aria-label="Entrou com Google">G</i>' : '';
 const rankRows = (scores, board) => {
   const rows = boardOf(scores, board)
     .map(
       (s, i) =>
-        `<li class="place${i + 1}"><b>${i + 1}º</b><span>${s.name}<small>${s.won ? 'venceu' : board === INFINITE ? 'resistiu' : 'caiu'} · ${s.kills} espíritos</small></span><em>${clock(s.time)}</em></li>`,
+        `<li class="place${i + 1}"><b>${i + 1}º</b><span>${s.name}${seal(s)}<small>${s.won ? 'venceu' : board === INFINITE ? 'resistiu' : 'caiu'} · ${s.kills} espíritos</small></span><em>${clock(s.time)}</em></li>`,
     )
     .join('');
   return rows
@@ -2327,7 +2348,7 @@ const championRows = (scores) => {
   const rows = champions(scores)
     .map(
       (s) =>
-        `<li><b>1º</b><span>${s.name}<small>${s.board > 0 && s.board < boardOfMap(1) ? `Noite ${s.board}` : boardName(s.board)}</small></span><em>${clock(s.time)}</em></li>`,
+        `<li><b>1º</b><span>${s.name}${seal(s)}<small>${s.board > 0 && s.board < boardOfMap(1) ? `Noite ${s.board}` : boardName(s.board)}</small></span><em>${clock(s.time)}</em></li>`,
     )
     .join('');
   return rows ? `<h3>Campeões da v${PREVIOUS}</h3><ul class="board">${rows}</ul>` : '';
@@ -2373,6 +2394,7 @@ function settings(message = '') {
     ${toggle('lore', 'scroll', 'Explicar as cartas dos chefes', !save.loreOff)}
     </section>
     <section class="group"><h4>Ajuda e jogo salvo</h4>
+    ${cloudOn() ? `<button class="row" data-a="account">${pix('seal', 30)}<span>Conta Google</span><b class="val">${signedIn() ? 'Conectada' : 'Entrar'}</b></button>` : ''}
     <div class="quad">${tile('howto', 'scroll', 'Como jogar')}${tile('tutorial', 'redo', 'Rever tutorial')}${tile('code', 'seal', 'Código de save')}${tile('credits', 'heart', 'Créditos')}</div></section>
     <p aria-live="polite">${message}</p>`);
   on('[data-a]', (b) => {
@@ -2418,8 +2440,61 @@ function settings(message = '') {
     if (a === 'howto') page('Como jogar', HOW_TO, settings);
     if (a === 'credits') page('Créditos', CREDITS, settings);
     if (a === 'code') saveCode();
+    if (a === 'account') accountScreen();
   });
   on('[data-back]', menu);
+}
+const PRIVACY = '<p><a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>';
+function accountScreen(message = '') {
+  const inside = signedIn();
+  const body = inside
+    ? `<p>Seu progresso vai para a nuvem sozinho. Entre com a mesma conta em outro aparelho para continuar de onde parou.</p>
+      <button class="main" data-a="now">Sincronizar agora</button><button data-a="out">Sair da conta</button>
+      <button class="quiet" data-a="erase">Apagar meus dados da nuvem</button>`
+    : inApp()
+      ? '<p>O Google não deixa entrar por dentro deste aplicativo. Abra o jogo no Chrome ou no Safari e entre por lá.</p>'
+      : `<p>Entre para guardar o progresso na nuvem e continuar em qualquer aparelho. É opcional.</p>
+        <div id="google"></div>`;
+  screen(`${head('Conta Google')}${body}<p id="msg" aria-live="polite">${message}</p>${PRIVACY}`);
+  on('[data-back]', () => settings());
+  on('[data-a]', (b) => {
+    const a = b.dataset.a;
+    if (a === 'now') sync();
+    if (a === 'out') {
+      signOut();
+      accountScreen('Você saiu. O progresso continua neste aparelho.');
+    }
+    if (a === 'erase') {
+      // Dois toques: apagar não tem volta.
+      if (b.dataset.sure)
+        return erase().then(
+          () => accountScreen('Dados da nuvem apagados.'),
+          () => accountScreen('Não deu para apagar. Tente de novo.'),
+        );
+      b.dataset.sure = '1';
+      b.textContent = 'Toque de novo para apagar';
+    }
+  });
+  if (inside || inApp()) return;
+  const fail = () => {
+    if ($('msg')) $('msg').textContent = 'Não deu para entrar. Confira a internet e tente de novo.';
+  };
+  googleButton($('google'), (credential) => {
+    if ($('msg')) $('msg').textContent = 'Entrando…';
+    signIn(credential).then(() => $('msg') && accountScreen(), fail);
+  }).catch(fail);
+}
+// Primeira vez com progresso dos dois lados: quem joga escolhe as moedas e as compras.
+function askSide(local, cloud) {
+  const line = (s) =>
+    `<small>${s.coins} moedas · ${s.wins} vitórias · ${s.kills} espíritos</small>`;
+  return new Promise((resolve) => {
+    screen(`<div class="spacer"></div><h2>Dois progressos</h2>
+      <p>Este aparelho e a nuvem têm moedas e compras diferentes. Escolha quais manter. Desbloqueios e recordes dos dois são somados.</p>
+      <button class="pick" data-side="local"><span><b>Deste aparelho</b>${line(local)}</span></button>
+      <button class="pick" data-side="cloud"><span><b>Da nuvem</b>${line(cloud)}</span></button>`);
+    on('[data-side]', (b) => resolve(b.dataset.side));
+  });
 }
 function page(title, body, back) {
   screen(`${head(title)}${body}`);
@@ -3013,15 +3088,33 @@ function showEnd(won) {
       if (saveName()) $('placed').innerHTML = `<p class="lead">${submit()}</p>`;
       return;
     }
-    if (b.dataset.a !== 'again') return menu();
-    // Nos portais, o intervalo entre partidas é onde cabe anúncio.
-    daily ? playDaily() : chooseEnt();
+    // Nos portais, o intervalo entre partidas é onde cabe anúncio, indo jogar ou não.
+    if (b.dataset.a !== 'again') menu();
+    else if (daily) playDaily();
+    else chooseEnt();
     window.arcanaAd?.('next', 'run-end');
   });
 }
 
 initControls({ canPlay: () => state === 'play', onPause: pauseGame });
 menu();
+useSession(session);
+initCloud({
+  read: () => save,
+  write: (next) => {
+    save = next;
+    storeSave(storage, save);
+  },
+  // Só mexe no save fora da partida.
+  idle: () => state === 'menu',
+  ask: askSide,
+  done: (ok) => {
+    // No menu (ou depois de escolher o lado), redesenha com o progresso que chegou.
+    if ($('screen').querySelector('[data-side], [data-a=lang]')) return menu();
+    const msg = $('screen').querySelector('#msg');
+    if (msg) msg.textContent = ok ? 'Sincronizado.' : 'Sem conexão com a nuvem.';
+  },
+});
 count('visit');
 requestAnimationFrame(loop);
 window.arcanaReady?.();

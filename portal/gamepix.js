@@ -30,6 +30,13 @@
     g.events.on('resume', function () {
       portal.hold('portal', false);
     });
+    // Botão de som do portal: cala ou devolve o som sem pausar a partida.
+    g.events.on('soundOff', function () {
+      dispatchEvent(new CustomEvent('arcana:mute', { detail: true }));
+    });
+    g.events.on('soundOn', function () {
+      dispatchEvent(new CustomEvent('arcana:mute', { detail: false }));
+    });
   });
   window.arcanaPlay = function (on) {
     playing = on;
