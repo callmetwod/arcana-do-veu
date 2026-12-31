@@ -84,6 +84,13 @@ const save = (extra) => ({ eco: 2, tutorial: true, ...extra });
 test('o progresso segue a conta de um aparelho para o outro', async ({ browser }) => {
   const device = await fakeCloud();
   const phone = await device(browser, save({ coins: 70, kills: 500 }));
+  // Quem já jogou vê o convite uma vez só.
+  await expect(phone.getByRole('dialog')).toBeVisible();
+  await phone.screenshot({ path: 'test-results/aviso.png' });
+  await phone.getByRole('button', { name: 'Agora não' }).click();
+  await phone.reload();
+  await expect(phone.locator('[data-a=gear]')).toBeVisible();
+  await expect(phone.getByRole('dialog')).toHaveCount(0);
   await signIn(phone);
   await expect(phone.getByRole('button', { name: 'Sair da conta' })).toBeVisible();
 
@@ -93,7 +100,7 @@ test('o progresso segue a conta de um aparelho para o outro', async ({ browser }
   await expect.poll(() => coins(fresh)).toBe(70);
 
   // Aparelho com outras compras: pergunta qual lado manter.
-  const computer = await device(browser, save({ coins: 15, kills: 900 }));
+  const computer = await device(browser, save({ coins: 15, kills: 900, cloudTip: true }));
   await signIn(computer);
   await computer.getByRole('button', { name: /Da nuvem/ }).waitFor();
   await computer.getByRole('button', { name: /Da nuvem/ }).click();

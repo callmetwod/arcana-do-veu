@@ -2155,4 +2155,11 @@ export default [
   ['Bônus de experiência', 'Experience bonus', 'Bono de experiencia'],
   ['Volume da música', 'Music volume', 'Volumen de la música'],
   ['Volume dos efeitos', 'Effects volume', 'Volumen de los efectos'],
+  ['Guarde seu progresso', 'Keep your progress', 'Guarda tu progreso'],
+  [
+    'Entre com o Google e mantenha seu save salvo em qualquer aparelho.',
+    'Sign in with Google and keep your save safe on any device.',
+    'Entra con Google y mantén tu partida guardada en cualquier dispositivo.',
+  ],
+  ['Entrar com Google', 'Sign in with Google', 'Entrar con Google'],
 ];

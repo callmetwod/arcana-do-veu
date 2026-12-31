@@ -2217,6 +2217,20 @@ function menu() {
     if (a === 'book') book();
     if (a === 'gear') settings();
   });
+  // Uma vez só, para quem já jogou e ainda não entrou.
+  if (cloudOn() && !signedIn() && !save.cloudTip && save.kills > 0) cloudTip();
+}
+function cloudTip() {
+  $('screen').insertAdjacentHTML(
+    'beforeend',
+    `<div class="modal"><div class="sheet" role="dialog" aria-modal="true" aria-label="Guarde seu progresso"><h3>Guarde seu progresso</h3><p>Entre com o Google e mantenha seu save salvo em qualquer aparelho.</p><button class="main" data-tip="yes">Entrar com Google</button><button class="quiet" data-tip="no">Agora não</button></div></div>`,
+  );
+  on('[data-tip]', (b) => {
+    save.cloudTip = true;
+    persist();
+    if (b.dataset.tip === 'yes') return accountScreen();
+    $('screen').querySelector('.modal').remove();
+  });
 }
 const OMEN_NAMES = ['A favor', 'Contra', 'A virada'];
 const dailyRows = (rows) =>
