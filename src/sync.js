@@ -16,6 +16,7 @@ const LOCAL = [
   'calm',
   'loreOff',
   'seen',
+  'cloudTip',
 ];
 // O que se compra com moedas: tem que vir inteiro de um lado só, senão a compra duplica.
 const SPENT = ['coins', 'altar', 'pets', 'pet'];

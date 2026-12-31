@@ -9,8 +9,12 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  # Os testes de navegador são lentos (sem placa de vídeo): rodam em 4 máquinas ao mesmo tempo.
+  e2e:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,10 +23,21 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --fully-parallel --shard=${{ matrix.shard }}/4
+
+  test:
+    needs: e2e
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npm run format:check
       - run: npm run lint
       - run: npm test
-      - run: npm run test:e2e
       - run: npm run build
       # Pacote do Y8 num endereço fixo, sempre igual ao jogo publicado.
       - run: npm run build:y8 && mkdir -p dist/downloads && cp arcana-y8.zip dist/downloads/
