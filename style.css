@@ -3052,3 +3052,310 @@ nav button.tile {
   min-width: 3.2em;
   text-align: right;
 }
+
+/* No celular o bloco principal da pausa segue em fila com o resto. */
+.pmain {
+  display: contents;
+}
+
+/* ---------- computador: preencher e centralizar ---------- */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 561px) {
+  /* Telas curtas ficam no meio; se não couberem, começam do alto. */
+  #screen:not(.menu, .pets, .arcana, .lore):not(:has(> .tabs), :has(> .release)) {
+    justify-content: safe center;
+    align-content: safe center;
+  }
+
+  /* menu: título grande no meio do espaço e tudo na mesma largura */
+  #screen.menu {
+    padding: 28px 72px 36px calc(100% - 620px);
+    gap: 14px;
+    background: linear-gradient(90deg, #0e103000 32%, #0e1030 58%);
+  }
+  .menu .title {
+    margin-top: auto;
+  }
+  .menu h1 {
+    font-size: 104px;
+  }
+  .menu h1 span {
+    font-size: 44px;
+    margin-top: 10px;
+  }
+  #screen.menu > .spacer {
+    flex: 0 0 40px;
+  }
+  .menu > button {
+    flex: none;
+    width: 100%;
+  }
+  .menu button.main {
+    min-height: 76px;
+    font-size: 28px;
+  }
+  .menu button.daily {
+    min-height: 60px;
+    font-size: 21px;
+  }
+  #screen.menu button.quiet {
+    min-height: 40px;
+    font-size: 17px;
+    margin: 0;
+  }
+  .menu nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    width: 100%;
+    margin-bottom: auto;
+  }
+  .menu nav button.tile {
+    width: 100%;
+    max-width: none;
+    height: 100px;
+    font-size: 15px;
+  }
+
+  /* ajustes: três colunas, com margem em cima e embaixo */
+  #screen.settings {
+    --col: 1160px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto auto auto;
+    column-gap: 28px;
+  }
+  #screen.settings > .group:nth-of-type(n) {
+    grid-row: 2;
+    align-self: start;
+  }
+  #screen.settings > .group:nth-of-type(1) {
+    grid-column: 1;
+  }
+  #screen.settings > .group:nth-of-type(2) {
+    grid-column: 2;
+  }
+  #screen.settings > .group:nth-of-type(3) {
+    grid-column: 3;
+  }
+  .settings .head {
+    margin-bottom: 12px;
+  }
+  #screen.settings > .group button {
+    min-height: 60px;
+    font-size: 17px;
+  }
+  #screen.settings > .group h4 {
+    font-size: 17px;
+  }
+
+  /* altar e destinos: texto e botões maiores */
+  #screen .upgrade {
+    min-height: 108px;
+  }
+  #screen .upgrade b {
+    font-size: 22px;
+  }
+  #screen .upgrade small {
+    font-size: 16px;
+  }
+
+  /* nome: bloco único no centro da tela */
+  #screen.ask {
+    --col: 560px;
+    gap: 24px;
+  }
+  .ask .head h2 {
+    text-align: center;
+    padding-right: 60px;
+  }
+  .ask > p {
+    font-size: 20px;
+  }
+  #screen.ask input#name {
+    font-size: 26px;
+    padding: 18px;
+  }
+  #screen.ask > .main {
+    min-height: 68px;
+    font-size: 26px;
+  }
+
+  /* cartomante: as duas metades centradas na tela */
+  #screen.cast {
+    --col: 1100px;
+    column-gap: 72px;
+    row-gap: 4px;
+  }
+  .cast .head h2 {
+    text-align: center;
+    padding-right: 60px;
+  }
+  #screen.cast > .stage {
+    max-width: 500px;
+    margin-top: 0;
+  }
+  #screen.cast > .stage > img {
+    height: 320px;
+  }
+  #screen.cast > .roster,
+  #screen.cast > .wardrobe,
+  #screen.cast > .main {
+    max-width: 520px;
+  }
+  .cast .roster {
+    grid-template-columns: repeat(6, minmax(0, 78px));
+    gap: 10px;
+  }
+  .cast .roster button {
+    height: 92px;
+  }
+  .cast .wardrobe {
+    grid-template-columns: repeat(4, 100px);
+  }
+  .cast .wardrobe button {
+    height: 106px;
+  }
+
+  /* caldeirão: maior e no meio */
+  #screen.bath {
+    --col: 1120px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto;
+    column-gap: 64px;
+    row-gap: 20px;
+  }
+  .bath .head h2 {
+    text-align: center;
+    padding-right: 60px;
+  }
+  .bath .pot {
+    zoom: 1.5;
+    justify-self: center;
+  }
+  .bath .shelf {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+  }
+  #screen.bath button.herb {
+    min-height: 124px;
+    min-width: 0;
+    width: 100%;
+  }
+  .bath .herb svg {
+    width: 52px;
+    height: 52px;
+  }
+  .bath .herb b {
+    font-size: 15px;
+  }
+  .bath .effect {
+    grid-row: 2;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    font-size: 20px;
+  }
+  #screen.bath > .main {
+    grid-row: 3;
+    min-height: 68px;
+    font-size: 26px;
+  }
+
+  /* mascotes: a coluna inteira no meio da altura */
+  #screen.pets {
+    padding: 28px 72px 32px calc(100% - 632px);
+    justify-content: safe center;
+    gap: 16px;
+  }
+  #screen.pets > .spacer {
+    display: none;
+  }
+  .pets .head {
+    position: static;
+    margin: 0;
+    padding: 0;
+  }
+  .pets .petcard {
+    padding: 22px;
+  }
+  .pets .petcard h3 {
+    font-size: 32px;
+  }
+  .pets .petcard small {
+    font-size: 17px;
+  }
+  .pets .petrow {
+    gap: 12px;
+  }
+  #screen.pets .petrow button {
+    min-height: 132px;
+    font-size: 14px;
+  }
+  .pets .petacts button {
+    min-height: 66px;
+    font-size: 19px;
+  }
+
+  /* pausa: comandos de um lado, atributos do outro */
+  #screen.pause {
+    --col: 1040px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 64px;
+    align-items: center;
+  }
+  #screen.pause > .spacer {
+    display: none;
+  }
+  #screen.pause > .pmain {
+    grid-area: 1 / 1;
+  }
+  #screen.pause > .stats {
+    grid-area: 1 / 2;
+  }
+  .pause .pmain {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+  }
+  .pause .pmain > button,
+  .pause .pmain > .group {
+    width: 100%;
+  }
+  .pause .pmain > .group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .pause .pmain h2 {
+    font-size: 48px;
+  }
+  .pause .stats h4 {
+    margin: 0 0 14px;
+    font-size: 20px;
+    text-align: center;
+  }
+  .pause .stats dl {
+    gap: 12px;
+  }
+  .pause .stats dl div {
+    padding: 12px 16px;
+    background: var(--panel);
+  }
+  .pause .stats dt {
+    font-size: 15px;
+  }
+  .pause .stats dd {
+    font-size: 26px;
+  }
+
+  /* fim: o próximo objetivo não fica atrás dos botões */
+  #screen.end {
+    gap: 10px;
+    padding-block: 16px;
+  }
+}
