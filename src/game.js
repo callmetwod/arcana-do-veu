@@ -2005,9 +2005,14 @@ function draw(dt) {
     camera.lookAt(fx, 0, fz + 0.4);
     $('vig').classList.toggle('hurt', state === 'play' && G.hurt > 0);
   } else if (stage) {
-    const side = camera.aspect > 1 ? 2.2 : 0;
-    camera.position.set(side, STAGE_Y + 4.6, 11);
-    camera.lookAt(side, STAGE_Y + 0.15, 0);
+    // No computador a câmera chega mais perto e o mascote enche a metade esquerda.
+    const big = deskView.matches,
+      near = big ? 0.54 : 1,
+      lookY = STAGE_Y + (big ? 0.75 : 0.15),
+      half = Math.tan((camera.fov * Math.PI) / 360) * camera.aspect,
+      side = big ? 11.9 * near * half * 0.44 : camera.aspect > 1 ? 2.2 : 0;
+    camera.position.set(side, lookY + 4.45 * near, 11 * near);
+    camera.lookAt(side, lookY, 0);
     stage.m.rotation.y = Math.sin(t * 0.55) * 0.9;
     // De tempos em tempos ele se mexe, para mostrar o andar e o voo.
     const happy = t - (stage.cheer || -9) < 1.2;
@@ -2684,6 +2689,9 @@ function altar() {
 let stage = null;
 // A vitrine fica bem acima do mapa, para nada do cenário passar na frente.
 const STAGE_Y = 40;
+const deskView = matchMedia(
+  '(orientation: landscape) and (min-width: 900px) and (min-height: 561px)',
+);
 function setStage(id) {
   clearStage();
   const m = new THREE.Group(),

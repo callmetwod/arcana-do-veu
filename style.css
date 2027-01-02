@@ -3265,9 +3265,13 @@ nav button.tile {
 
   /* mascotes: a coluna inteira no meio da altura */
   #screen.pets {
-    padding: 28px 72px 32px calc(100% - 632px);
+    padding: 28px max(40px, calc(50% - 560px)) 32px 50%;
     justify-content: safe center;
     gap: 16px;
+    /* um brilho atrás do mascote separa os escuros do fundo */
+    background:
+      radial-gradient(ellipse 24% 38% at 28% 52%, #9a7be01c, #9a7be000),
+      linear-gradient(90deg, #0e103000 38%, #0e1030cc 54%);
   }
   #screen.pets > .spacer {
     display: none;
