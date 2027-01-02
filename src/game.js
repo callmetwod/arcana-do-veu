@@ -2005,9 +2005,14 @@ function draw(dt) {
     camera.lookAt(fx, 0, fz + 0.4);
     $('vig').classList.toggle('hurt', state === 'play' && G.hurt > 0);
   } else if (stage) {
-    const side = camera.aspect > 1 ? 2.2 : 0;
-    camera.position.set(side, STAGE_Y + 4.6, 11);
-    camera.lookAt(side, STAGE_Y + 0.15, 0);
+    // No computador a câmera chega mais perto e o mascote enche a metade esquerda.
+    const big = deskView.matches,
+      near = big ? 0.54 : 1,
+      lookY = STAGE_Y + (big ? 0.75 : 0.15),
+      half = Math.tan((camera.fov * Math.PI) / 360) * camera.aspect,
+      side = big ? 11.9 * near * half * 0.44 : camera.aspect > 1 ? 2.2 : 0;
+    camera.position.set(side, lookY + 4.45 * near, 11 * near);
+    camera.lookAt(side, lookY, 0);
     stage.m.rotation.y = Math.sin(t * 0.55) * 0.9;
     // De tempos em tempos ele se mexe, para mostrar o andar e o voo.
     const happy = t - (stage.cheer || -9) < 1.2;
@@ -2346,8 +2351,11 @@ function saveName() {
   return save.name;
 }
 function askName(back) {
-  screen(`${head('Como te chamam?')}<p>É o nome que aparece no ranking.${apiUrl() ? ' O ranking é público: prefira um apelido.' : ''}</p>${nameField()}
-    <button class="main" data-a="ok">Guardar nome</button>`);
+  screen(
+    `${head('Como te chamam?')}<p>É o nome que aparece no ranking.${apiUrl() ? ' O ranking é público: prefira um apelido.' : ''}</p>${nameField()}
+    <button class="main" data-a="ok">Guardar nome</button>`,
+    'ask',
+  );
   on('[data-a]', () => saveName() && back());
   on('[data-back]', () => back());
 }
@@ -2418,7 +2426,8 @@ function bindVolume() {
 }
 const QUALITY = { auto: 'automático', alta: 'bonito', leve: 'leve' };
 function settings(message = '') {
-  screen(`${head('Ajustes')}
+  screen(
+    `${head('Ajustes')}
     <section class="group"><h4>Som</h4>
     ${toggle('music', 'music', 'Música', save.music)}
     ${toggle('mute', 'sound', 'Efeitos sonoros', !save.mute)}
@@ -2435,7 +2444,9 @@ function settings(message = '') {
     <section class="group"><h4>Ajuda e jogo salvo</h4>
     ${cloudOn() ? `<button class="row" data-a="account">${pix('seal', 30)}<span>Conta Google</span><b class="val">${signedIn() ? 'Conectada' : 'Entrar'}</b></button>` : ''}
     <div class="quad">${tile('howto', 'scroll', 'Como jogar')}${tile('tutorial', 'redo', 'Rever tutorial')}${tile('code', 'seal', 'Código de save')}${tile('credits', 'heart', 'Créditos')}</div></section>
-    <p aria-live="polite">${message}</p>`);
+    <p aria-live="polite">${message}</p>`,
+    'settings',
+  );
   bindVolume();
   on('[data-a]', (b) => {
     const a = b.dataset.a;
@@ -2678,6 +2689,9 @@ function altar() {
 let stage = null;
 // A vitrine fica bem acima do mapa, para nada do cenário passar na frente.
 const STAGE_Y = 40;
+const deskView = matchMedia(
+  '(orientation: landscape) and (min-width: 900px) and (min-height: 561px)',
+);
 function setStage(id) {
   clearStage();
   const m = new THREE.Group(),
@@ -2932,7 +2946,8 @@ function pauseGame() {
   if (state !== 'play') return;
   state = 'pause';
   hideCtx();
-  screen(`<div class="spacer"></div><h2>Pausa</h2><p>${G.ch.n} · ${G.ent.n}<br>${WEAPONS[G.ch.weapon].n}</p>
+  screen(
+    `<div class="spacer"></div><div class="pmain"><h2>Pausa</h2><p>${G.ch.n} · ${G.ent.n}<br>${WEAPONS[G.ch.weapon].n}</p>
    <p>${
      Object.entries(G.cards)
        .map(([k, l]) => `${CARDS[k].n} ${l}`)
@@ -2943,14 +2958,16 @@ function pauseGame() {
    <section class="group"><h4>Som</h4>${volume('musicVol', 'Música', save.musicVol)}${volume('sfxVol', 'Efeitos sonoros', save.sfxVol)}</section>
    ${toggle('outline', 'gem', 'Contorno', looks.outline)}
    ${toggle('night', 'altar', 'Luz da noite', looks.night)}
-   <button data-a="quit">${G.arena ? 'Sair da arena' : 'Encerrar partida'}</button>
+   <button data-a="quit">${G.arena ? 'Sair da arena' : 'Encerrar partida'}</button></div>
    <section class="group stats"><h4>Atributos</h4><dl>${sheet(G.s, G.ch.weapon, {
      hp: G.hp,
      healing: G.omen.heal * pressure().healing,
      locale: lang === 'pt' ? 'pt-BR' : lang,
    })
      .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`)
-     .join('')}</dl></section><div class="spacer"></div>`);
+     .join('')}</dl></section><div class="spacer"></div>`,
+    'pause',
+  );
   on('[data-a]', (b) => {
     const a = b.dataset.a;
     if (a === 'go') return resume();
