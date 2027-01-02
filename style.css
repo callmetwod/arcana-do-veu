@@ -3363,3 +3363,15 @@ nav button.tile {
     padding-block: 16px;
   }
 }
+
+/* janela baixa (notebook com barras do navegador, quadro de portal): tudo um pouco menor */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 561px) and (max-height: 719px) {
+  #screen {
+    zoom: 0.82;
+  }
+}
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 561px) and (max-height: 619px) {
+  #screen {
+    zoom: 0.72;
+  }
+}
